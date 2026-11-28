@@ -2,43 +2,42 @@
 
 **Checkpoint ID:** GOODZ-REPO-PRESERVATION-001
 **Data:** 28/11/2026
-**Estado:** OWNER_APPROVED_FOR_MERGE
-**Base SHA:** `e36018330ccc743101e261db17a0bae9fbc8d106`
-**Último head de conteúdo auditado:** `898e200a7cc6cc673fcb89c94e0de260b758e75d`
-**Branch:** `docs/source-pack-v1.0`
-**Pull Request pública:** [#1 — Source Pack v1.0](https://github.com/KayzenRoot/goodz-acai/pull/1)
+**Estado:** APPROVED
+**Main SHA:** `259d21f28cb2fe461615392ccff702da1214871f`
+**PR pública #1:** MERGED por squash
+**PR privada #1:** MERGED por squash
 
 ## Estado confirmado
 
-- Repositório público `KayzenRoot/goodz-acai`, ID `1475482928`; visibilidade PUBLIC e permissão administrativa confirmadas.
-- Source Pack v1.0 com 38 arquivos na versão final auditada, incluindo AGENTS.md, modelos de governança e template de PR.
-- Os 12 originais estão preservados na Library privada em `/GOODZ_ACAI/Originals/` e no repositório privado `KayzenRoot/goodz-acai-private`.
-- Os 12 arquivos da Library foram materializados nesta revisão e conferidos por tamanho e SHA-256 contra o manifesto: 12/12 PASS. ZIP/XLSX/DOCX também passaram CRC/estrutura ZIP quando aplicável.
-- A PR privada #1 foi mesclada em `main` no commit `1314ffd948aede3a1b5eab62f560ba9992b9046d`. A árvore recursiva desse commit não estava truncada; 12/12 caminhos, tamanhos e Git blob IDs coincidem com `ARCHIVE_MANIFEST.csv`.
-- O clone limpo privado no head de correção `0cd7311955bcd47dd04a4280eac18651862b2d95` passou em 12/12 originais, 19/19 testes, auditor estrutural, scanner heurístico e `git diff --check`. Os commits posteriores alteram somente documentos de governança/relatórios; a árvore atual em main mantém os mesmos 12 blobs.
-- Finance, Operations, Management e Adesivos/Lacres v2.0 possuem snapshots duplicados com hashes idênticos.
-- O PDF avulso do Manual Completo difere do PDF homônimo dentro do ZIP; ambos foram preservados.
-- Conteúdo comercial, planilhas, ZIPs, PDFs e DOCX não foram publicados no repositório público.
+- Repositório público `KayzenRoot/goodz-acai`, ID `1475482928`, visibilidade PUBLIC.
+- Source Pack v1.0 consolidado em main com 38 arquivos na PR #1.
+- PR pública #1 mesclada em `259d21f28cb2fe461615392ccff702da1214871f`.
+- PR privada #1 mesclada em `1314ffd948aede3a1b5eab62f560ba9992b9046d`; repositório permanece PRIVATE.
+- 12 originais preservados na Library privada e no GitHub privado. Library: 12/12 tamanhos e SHA-256 verificados; GitHub privado main: 12/12 caminhos, tamanhos e Git blob IDs coincidem com o manifesto.
+- Clone limpo do head de correção privado `0cd7311`: 12/12 originais, 19/19 testes, auditor estrutural, scanner heurístico e diff check PASS. Commits documentais posteriores não alteraram originais, manifesto, scripts ou testes.
+- Duplicatas confirmadas por hash permanecem documentadas; PDFs divergentes permanecem preservados.
+- Nenhum original comercial foi publicado no repositório público.
 - Nenhum site ou aplicação foi planejado ou implementado.
 
-## CI e validação pública
+## CI e governança
 
-- Run #20: [GOODZ Documentation Quality](https://github.com/KayzenRoot/goodz-acai/actions/runs/46157231260) — PASS no head `898e200a7cc6cc673fcb89c94e0de260b758e75d`, Source Pack 38 arquivos, sintaxe Python e `git diff --check`.
-- A atualização final de evidência desta revisão exige o check obrigatório verde no head mais recente antes do merge.
-- O ruleset `GOODZ-Main-Protection` (ID `28293520`) está ativo em `main`, sem bypass; exige PR, resolução de conversas, histórico linear e check `Source Pack integrity and publication guard`; merge permitido somente por squash.
-- Os 25 commits da PR foram inspecionados. Não foram encontrados padrões de credenciais, emails, valores monetários comerciais ou caminhos sandbox reais. O único falso positivo de caminho local no primeiro commit é o literal de código do validador que detectava caminhos sandbox, não um caminho ou arquivo local publicado; o guard foi posteriormente corrigido para construir o marcador por fragmentos.
-- A inspeção contextual do diff atual não identificou telefone ou contato privado.
-- A revisão por Copilot não foi executada por quota insuficiente. Não há review formal de terceiro registrada no GitHub; esta limitação é aceita pelo proprietário para este marco, com a aprovação explícita registrada na PR.
+- Run #22: [GOODZ Documentation Quality](https://github.com/KayzenRoot/goodz-acai/actions/runs/46157401540) — PASS no head aprovado `bd5af01b031bb70bce81861d5ab9b48eb3d7bd6c`.
+- Source Pack validator: PASS (38 arquivos); sintaxe Python e `git diff --check`: PASS.
+- Ruleset público `GOODZ-Main-Protection` ID `28293520`: ativo, sem bypass, PR obrigatória, resolução de conversas, histórico linear, check obrigatório e squash.
+- Ruleset privado `GOODZ-Private-Archive-Protection` ID `28291723`: ativo, sem bypass, PR obrigatória, resolução de conversas, sem force-push/exclusão e squash.
+- Os 28 commits da PR pública foram inspecionados; nenhum padrão de segredo, email, valor monetário comercial ou caminho sandbox real foi encontrado. Um falso positivo histórico correspondia ao literal do próprio guard de caminhos.
+- Não houve review formal de terceiro no GitHub; Copilot não revisou por quota insuficiente. O proprietário autorizou explicitamente os merges em 28/11/2026.
 
-## Backup e riscos residuais
+## Riscos residuais aceitos
 
-- Library privada: 12/12 bytes verificados contra SHA-256 do manifesto.
-- Repositório privado em main: 12/12 blobs remotos correspondentes ao manifesto e restauração em clone limpo comprovada.
-- Terceira cópia independente sob controle do proprietário: ainda não verificada. A estratégia 3-2-1 não está implantada; risco MEDIUM aceito para este marco, com ação futura registrada.
-- Confirmação comercial, homologação física/sanitária, pesquisa bruta e implantação operacional permanecem pendentes.
+- MEDIUM: terceira cópia independente sob controle do proprietário ainda não verificada; 3-2-1 não está implantado.
+- MEDIUM: ausência de review formal de terceiro no GitHub.
+- LOW: scanner heurístico não substitui Secret Scanning/Gitleaks.
+- LOW: fórmulas e premissas comerciais não foram recalculadas/homologadas.
+- LOW: Dependabot/Secret Scanning privados indisponíveis ou desligados no estado/plano consultado.
 
-## Aprovação
+Nenhum finding HIGH ou CRITICAL conhecido permanece. Os riscos residuais acima foram aceitos pelo proprietário para este marco.
 
-O proprietário declarou “continue tudo aprovado” em 28/11/2026, autorizando a conclusão do Work Order e os merges após os gates finais. A PR privada #1 já foi mesclada; a PR pública #1 aguarda CI final e merge autorizado.
+## Encerramento
 
-A aprovação não altera os riscos residuais acima. O estado de merge e o SHA final da PR pública são determinados pela metadata da PR #1. Não iniciar planejamento ou implementação de site/aplicação.
+O Work Order GOODZ-REPO-PRESERVATION-001 está **APPROVED**. O Source Pack público e o arquivo privado foram mesclados e validados. Site e aplicação permanecem fora do escopo. A terceira cópia independente de backup permanece como ação futura.
