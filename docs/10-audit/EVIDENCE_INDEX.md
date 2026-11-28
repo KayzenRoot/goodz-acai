@@ -22,14 +22,13 @@ A aba de temperaturas do Operations possui 100 linhas disponíveis para registro
 
 ## CI e auditoria pública
 - PR #1: https://github.com/KayzenRoot/goodz-acai/pull/1
-- Run #10: https://github.com/KayzenRoot/goodz-acai/actions/runs/46141345412 — PASS no head `499414a3d44b337d83d9ea6eea7dbfeccbe9bd53`.
-- Run #17: https://github.com/KayzenRoot/goodz-acai/actions/runs/46157068915 — PASS no head `772f810c1a7f21a827e5ffbc73677242e546a8f0`; Source Pack 38 arquivos, sintaxe Python e `git diff --check` PASS.
-- 10 commits da PR inspecionados. Nenhum padrão de segredo, email, telefone ou valor monetário comercial encontrado. O único falso positivo de caminho local é um literal de teste/guard no código inicial, posteriormente corrigido; não representa arquivo ou caminho local publicado.
-- Diff público da versão-base: 35 arquivos, zero binários comerciais, zero padrão de segredo, zero email, zero valor monetário comercial.
+- Run #20: https://github.com/KayzenRoot/goodz-acai/actions/runs/46157231260 — PASS no head `898e200a7cc6cc673fcb89c94e0de260b758e75d`; Source Pack 38 arquivos, sintaxe Python e `git diff --check` PASS.
+- 25 commits da PR inspecionados em blocos: zero padrões de segredo, email, valor monetário comercial ou caminho sandbox real. O falso positivo de caminho local do primeiro commit é literal do guard, não arquivo/caminho publicado.
+- Diff público: 38 arquivos, zero binários; varredura do diff não encontrou padrões de segredo, email ou valores comerciais. Inspeção contextual não identificou telefone ou contato privado.
 
 ## Governança
 - Ruleset `GOODZ-Main-Protection` (ID `28293520`) ativo, sem bypass, check obrigatório e merge squash.
-- AGENTS.md, TEMPLATES.md e template de PR adicionados nesta atualização.
+- AGENTS.md, TEMPLATES.md e template de PR adicionados.
 - Ruleset privado `GOODZ-Private-Archive-Protection` (ID `28291723`) ativo e sem bypass; PR privada #1 mesclada.
 
 ## Limitações
