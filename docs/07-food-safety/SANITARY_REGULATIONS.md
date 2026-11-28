@@ -6,7 +6,7 @@
 ## Referências registradas
 - RDC Anvisa nº 216/2004 — boas práticas para serviços de alimentação: https://anvisalegis.datalegis.net/action/UrlPublicasAction.php?acao=abrirAtoPublico&cod_menu=8542&cod_modulo=310&num_ato=00000216&seq_ato=000&sgl_orgao=RDC%2FDC%2FANVISA%2FMS&sgl_tipo=RDC&vlr_ano=2004
 - Portaria CVS nº 5/2013 — referência estadual indicada pelo MBP-01: https://cvs.saude.sp.gov.br/zip/PORTARIA%20CVS-5_090413.pdf
-- Portaria CVS nº 3/2026 — publicação/republicação no DOE-SP: https://www.doe.sp.gov.br/executivo/secretaria-da-saude/portaria-cvs-n-03-de-3-de-julho-de-2026-20260925113712132141965199
+- Portaria CVS nº 3/2026 — publicação/republicação no DOE-SP: https://www.doe.sp.gov.br/executivo/secretaria-da-saude/portaria-cvs-n-03-de-3-de-julho-de-2026-20260925113712132142158476
 - Portaria CVS nº 9/2026 — adiamento registrado no MBP-01; autenticação indicada no DOE-SP: https://www.doe.sp.gov.br/autenticidade
 - Consulta complementar sobre transição: https://www.crn3.org.br/noticia/crn-3-destaca-conquista-com-prorrogacao-da-portaria-cvs-no-32026
 - Comunicado municipal de Vigilância Sanitária (Santo Anastácio, não Salto): https://www.santoanastacio.sp.gov.br/portal/noticias/0/3/4693/comunicado--vigilancia-sanitaria

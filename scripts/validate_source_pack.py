@@ -42,6 +42,11 @@ SECRET_PATTERNS = [
 ]
 LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 HASH_RE = re.compile(r"\b[a-fA-F0-9]{64}\b")
+# Construct local-path markers from fragments so the guard does not flag its own source.
+LOCAL_PATH_MARKERS = (
+    "sandbox:" + "/" + "mnt" + "/" + "data",
+    "/" + "mnt" + "/" + "data" + "/",
+)
 
 
 def main() -> int:
@@ -71,7 +76,7 @@ def main() -> int:
             if pattern.search(text):
                 errors.append(f"possible secret pattern in {rel}")
 
-        if "sandbox:/mnt/data" in text or "/mnt/data/" in text:
+        if any(marker in text for marker in LOCAL_PATH_MARKERS):
             errors.append(f"local sandbox path found in {rel}")
 
         if path.suffix.lower() == ".md":
