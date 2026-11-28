@@ -1,11 +1,11 @@
-# Design System — GOODZ Urban v0.5
+# Design System — GOODZ Urban v1.0
 
-Direção Urban aprovada (WEB-ADR-019), detalhamento proposto (WEB-ADR-020). Fonte: [Brand Guidelines](../01-brand/BRAND_GUIDELINES.md). GOODZ Mood, Berry Luxe e slogan preservados. Copos planejados transparentes com adesivo. Usar masters positivos/negativos adequados; ícone em tamanho pequeno, sem esticar, girar ou recolorir. Não recriar logo por texto.
+Direção Urban aprovada (WEB-ADR-019), detalhamento aprovado (WEB-ADR-020). Fonte: [Brand Guidelines](../01-brand/BRAND_GUIDELINES.md). GOODZ Mood, Berry Luxe e slogan preservados. Copos planejados transparentes com adesivo. Usar masters positivos/negativos adequados; ícone em tamanho pequeno, sem esticar, girar ou recolorir. Não recriar logo por texto.
 
 ## Expressão visual
 Tipografia de impacto para títulos, leitura confortável para descrição; blocos Berry/Lime alternados com respiro Cream, Deep Plum para texto. Grafismos de movimento cremoso e energia urbana como elementos decorativos, sem modificar símbolo oficial. Assimetria em hero e destaque, grid regular no cardápio. Produto domina fotografia: copo aprovado, luz e contraste controlados. Sem alegação de oferta, desconto ou disponibilidade em grafismo. Motion curto e opcional, sem autoplay/parallax obrigatório, respeitar reduced motion.
 
-| Token | Valor/regra propostos |
+| Token | Valor/regra aprovados |
 |---|---|
 | brand-primary | Berry Purple #450B65 |
 | brand-accent | Lime #DFFF51 |
@@ -17,7 +17,7 @@ Tipografia de impacto para títulos, leitura confortável para descrição; bloc
 | space | 4/8/12/16/24/32/48/64 px |
 | radius | 8/16/24 px; pill para chips/ações específicas |
 | typography | Fonte do kit somente com licença web verificada; fallback system-ui |
-| motion | 120–200 ms como proposta; reduzido/desabilitado conforme preferência |
+| motion | 120–200 ms como referência; reduzido/desabilitado conforme preferência |
 
 Tailwind CSS + CSS Variables aprovados; tokens como fonte única. Contraste WCAG 2.2 AA por combinação/estado; evitar Lime sobre Cream para texto normal. Verificar contraste real sobre fotografia e grafismos. Sem fonte definitiva antes de licença.
 

@@ -1,4 +1,4 @@
-# Content Governance — proposta
+# Content Governance — política aprovada (WEB-ADR-012)
 
 Fluxo: fonte empresarial privada > seleção manual de campos publicáveis > homologação comercial e de segurança alimentar > revisão de conteúdo/metadata e licença > release público autorizado. Não copiar planilha, masters, receitas, dados pessoais, custos ou preço interno. Conteúdo preliminar ausente de HTML, JSON, JS, assets, metadados e histórico público.
 Gate de produto: ID reconciliado, nome, descrição, volume, alergênicos, foto/licença, condições comerciais e preço publicável (se mostrado) aprovados. Gate de canal: URL oficial e propriedade, operação e autorização verificadas. Gate ACTIVE: operação e condições de delivery/atendimento, regularização e autorização do proprietário. Não inferir licença.

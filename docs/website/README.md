@@ -1,6 +1,6 @@
-# GOODZ AÇAÍ Digital — Source Pack v0.5 (rascunho)
+# GOODZ AÇAÍ Digital — Source Pack v1.0 (candidata à aprovação)
 
-Work Order GOODZ-WEB-DISCOVERY-001. Estado: DISCOVERY_IN_PROGRESS. Fonte específica do produto digital, subordinada às decisões empresariais aprovadas. Não autoriza implementação, deploy ou venda. [Checkpoint empresarial](../00-project/CHECKPOINT.md) preservado como histórico.
+Work Order GOODZ-WEB-DISCOVERY-001. Estado: REVIEW_PENDING. Fonte específica do produto digital, subordinada às decisões empresariais aprovadas. Não autoriza implementação, deploy ou venda. [Checkpoint empresarial](../00-project/CHECKPOINT.md) preservado como histórico.
 
 ## Índice e hierarquia
 1. [Checkpoint](CHECKPOINT.md)
@@ -13,4 +13,4 @@ Work Order GOODZ-WEB-DISCOVERY-001. Estado: DISCOVERY_IN_PROGRESS. Fonte especí
 8. [Data Model](DATA_MODEL.md), [UI/UX](UI_UX.md), [Design System](DESIGN_SYSTEM.md), [SEO](SEO.md), [Integration Contracts](INTEGRATION_CONTRACTS.md), [Content Governance](CONTENT_GOVERNANCE.md)
 9. [Work Order](WORK_ORDER.md), [Context Lock](CONTEXT_LOCK.md)
 
-Direção de produto, stack, arquitetura estática, toolchain, Cloudflare Pages, Direct Upload e GOODZ Urban aprovados. Wireframes, tokens, fail-closed e critérios finais em revisão. Plano/domínio/Access pendentes de preflight. Git, evidências e decisões aprovadas prevalecem; registrar conflitos, não sobrescrever.
+Direção de produto, stack, arquitetura estática, toolchain, Cloudflare Pages, Direct Upload e GOODZ Urban aprovados. Wireframes, UX, tokens e políticas fail-closed/publicação aprovados. Requisitos, DoD e backlog consolidados para aceite final. Plano/domínio/Access pendentes de preflight. Git, evidências e decisões aprovadas prevalecem; registrar conflitos, não sobrescrever.

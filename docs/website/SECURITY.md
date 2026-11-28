@@ -1,4 +1,4 @@
-# Security — proposta
+# Security — política aprovada (WEB-ADR-012)
 
 Repo goodz-acai permanece público durante implementação. Originais, receitas, custos, margens, dados pessoais, credenciais, material não licenciado e dados de fornecedores não entram em Git, CI, logs, builds, releases ou preview. Privatização posterior não revoga clones/forks existentes.
 Configuração de ambiente não é automaticamente secreta: qualquer valor incluído no client/bundle é público. Segredos futuros apenas no ambiente servidor autorizado, nunca em frontend. Nenhum token de marketplace na V1.

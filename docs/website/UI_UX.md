@@ -1,6 +1,6 @@
-# UI/UX — especificação funcional proposta v0.5
+# UI/UX — especificação funcional aprovada v1.0
 
-Mobile-first aprovado (WEB-ADR-006), GOODZ Urban aprovado como direção (WEB-ADR-019), GOODZ Mood/Berry Luxe herdados de [Brand Guidelines](../01-brand/BRAND_GUIDELINES.md). Wireframes textuais e comportamento ainda propostos (WEB-ADR-018/020), não layout final ou oferta comercial.
+Mobile-first aprovado (WEB-ADR-006), GOODZ Urban aprovado como direção (WEB-ADR-019), GOODZ Mood/Berry Luxe herdados de [Brand Guidelines](../01-brand/BRAND_GUIDELINES.md). Wireframes textuais e comportamento aprovados (WEB-ADR-018/020), não layout final ou oferta comercial.
 
 ## Rotas
 | Rota | Finalidade | PRE_LAUNCH | ACTIVE |
@@ -32,5 +32,5 @@ Resumo da seleção pública (produto/volume quando contextual), rótulo de dest
 PRE_LAUNCH: header institucional, hero GOODZ Urban com slogan, mensagem factual de pré-lançamento e rodapé institucional; sem cardápio, preço, produtos não liberados, promessa de data ou pedido. PREVIEW: ambiente protegido, indicação de protótipo e fixtures; nunca pedido real. 404: mensagem clara, link para Home e cardápio somente se disponível; status HTTP 404.
 
 ## Responsividade e acessibilidade
-Faixas propostas 320–767, 768–1023 e 1024px+; reflow/zoom e tamanhos intermediários. Alvos preferencialmente 44px, foco visível, skip link, teclado, leitor de tela, reduced motion. Navegação sem hover obrigatório. CTA persistente só se necessário e sem cobrir conteúdo/foco. Evitar autoplay, carrossel automático, popup invasivo e contagem regressiva sem data comprovada. A energia Urban vem de composição e grafismos, não de interação ruidosa.
-Pendências: aprovação destes wireframes, assets/licenças, textos, URLs, prioridade de canais, domínio e homologação. Nenhum SKU comprovadamente liberado. Não tratar protótipo como foto real.
+Faixas de referência 320–767, 768–1023 e 1024px+; reflow/zoom e tamanhos intermediários. Alvos preferencialmente 44px, foco visível, skip link, teclado, leitor de tela, reduced motion. Navegação sem hover obrigatório. CTA persistente só se necessário e sem cobrir conteúdo/foco. Evitar autoplay, carrossel automático, popup invasivo e contagem regressiva sem data comprovada. A energia Urban vem de composição e grafismos, não de interação ruidosa.
+Pendências de publicação: assets/licenças, textos, URLs, prioridade de canais, domínio e homologação. Nenhum SKU comprovadamente liberado. Não tratar protótipo como foto real.
