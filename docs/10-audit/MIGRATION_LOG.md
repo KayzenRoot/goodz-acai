@@ -22,11 +22,12 @@
 - A terceira cópia independente permanece pendente; a estratégia 3-2-1 não está implantada.
 
 ## Revalidação pública
-- 10 commits da PR #1 inspecionados; nenhum padrão de segredo, email, telefone ou valor comercial encontrado.
+- 25 commits da PR #1 inspecionados; zero padrões de segredo, email, valor monetário comercial ou caminho sandbox real.
 - O alerta de caminho local no primeiro commit é falso positivo do literal usado pelo próprio guard para detectar caminhos sandbox; o código foi posteriormente corrigido para construir o marcador por fragmentos.
+- A inspeção contextual do diff atual não identificou telefone ou contato privado.
 - AGENTS.md, TEMPLATES.md e template de PR foram adicionados ao Source Pack público.
-- Run #17 do CI público passou no head `772f810c1a7f21a827e5ffbc73677242e546a8f0`: Source Pack 38 arquivos, sintaxe Python e diff check PASS.
-- A PR pública #1 aguarda o CI do head final atualizado e merge autorizado pelo proprietário.
+- Run #20 do CI público passou no head `898e200a7cc6cc673fcb89c94e0de260b758e75d`: Source Pack 38 arquivos, sintaxe Python e diff check PASS.
+- A PR pública #1 aguarda CI do head final atualizado e merge autorizado pelo proprietário.
 
 ## Governança
 - Ruleset público `GOODZ-Main-Protection` ID `28293520`: ativo, sem bypass, PR obrigatória, resolução de conversas, histórico linear, check obrigatório e squash.
