@@ -30,3 +30,8 @@
 - Confirmar texto oficial consolidado e transição CVS diretamente no DOE-SP.
 - Confirmar enquadramento e exigências municipais com Vigilância Sanitária de Salto.
 - Revisar avisos de lacre e consumo imediato com autoridade competente antes de imprimir em escala.
+
+## Preservação e governança
+- Library privada e repositório GitHub privado: 12/12 originais verificados por SHA-256/tamanho; árvore remota confere com o manifesto.
+- A terceira cópia independente sob controle do proprietário ainda não foi verificada. A estratégia 3-2-1 permanece pendente.
+- A revisão formal de terceiro no GitHub não foi registrada; o proprietário aprovou o fechamento deste marco e aceitou os riscos residuais documentados.
