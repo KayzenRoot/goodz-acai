@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = [
     "README.md",
+    "AGENTS.md",
     "SECURITY.md",
     "CONTRIBUTING.md",
     "docs/00-project/PROJECT_OVERVIEW.md",
@@ -22,6 +23,7 @@ REQUIRED = [
     "docs/09-governance/DEPLOYMENT.md",
     "docs/09-governance/BACKLOG.md",
     "docs/09-governance/DECISIONS_LEDGER.md",
+    "docs/09-governance/TEMPLATES.md",
     "docs/10-audit/SOURCE_INVENTORY.md",
     "docs/10-audit/PUBLIC_PRIVATE_BOUNDARY.md",
     "docs/10-audit/MIGRATION_LOG.md",
