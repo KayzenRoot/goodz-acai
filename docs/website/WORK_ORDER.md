@@ -6,7 +6,7 @@ CONTEXT: preservação APPROVED; decisões e bases em Context Lock.
 SCOPE / OUT OF SCOPE: [Scope](SCOPE.md).
 FILES/SOURCES TO READ: [Context Lock](CONTEXT_LOCK.md), [AGENTS](../../AGENTS.md) e fontes empresariais autorizadas.
 REQUIREMENTS: [Requirements](REQUIREMENTS.md).
-ARCHITECTURE RULES: módulos simples, catálogo desacoplado de canais, sem backend antecipado.
+ARCHITECTURE RULES: Next.js + React + TypeScript aprovados; modo estático e toolchain em proposta; módulos simples, catálogo desacoplado de canais, sem backend antecipado.
 CONSTRAINTS: repo público durante desenvolvimento; arquivo privado separado; privatização futura não apaga exposição anterior; não publicar dados não homologados; PR obrigatória.
 ACCEPTANCE CRITERIA: [Definition of Done](DEFINITION_OF_DONE.md).
 TESTS: [Test/Benchmark Plan](TEST_BENCHMARK_PLAN.md); validar documentação, links, rastreabilidade, ausência de material restrito e CI.

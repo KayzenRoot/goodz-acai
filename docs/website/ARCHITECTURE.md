@@ -1,17 +1,27 @@
-# Architecture — proposta
+# Architecture — proposta técnica v0.3
 
-## Camadas
-Storefront estático e responsivo > componentes e tokens > domínio de catálogo e política de publicação > configuração de canais > links externos. Um build reproduzível gera apenas dados públicos autorizados; nenhum acesso ao arquivo privado no runtime ou CI público.
-Módulos lógicos: catalog, launch-policy, channels, design-system, content/SEO. Tipos e validação de schema, adaptadores simples e testes puros. Sem microserviços, banco, CMS, API própria, login de clientes ou filas na V1. Não criar interfaces vazias para futuro.
+## Stack aprovada
+Next.js + React + TypeScript (WEB-ADR-008). App Router e export estático propostos (WEB-ADR-013). A V1 não exige runtime de aplicação. Next.js gera HTML, CSS, JS e assets em out/ via next build. Server Components executados no build; Client Components somente onde interação exige, sem hidratação global desnecessária. Rotas de catálogo geradas a partir de slugs publicados com generateStaticParams; inexistentes retornam 404. Sem cookies/headers de requisição, Server Actions, rotas dinâmicas sem parâmetros gerados, ISR ou otimização padrão de next/image que exige servidor. Imagens previamente otimizadas ou loader compatível avaliado, dimensões e formatos responsivos.
 
-## Stack em avaliação (WEB-ADR-008)
-- Astro + TypeScript: candidato preferencial para vitrine estática, JavaScript apenas onde necessário; React opcional somente com necessidade.
-- Next.js + TypeScript, export estático: candidato se experiência React e evolução full-stack justificarem; recursos server-side exigem mudança de modo/infraestrutura.
-- HTML/CSS/TS sem framework: menor dependência; maior esforço manual para catálogo e evolução.
+## Camadas e estrutura proposta
+- src/app: layout e rotas; páginas iniciais, cardápio, produto, sobre, delivery e contato conforme UX aprovada.
+- src/components: componentes reutilizáveis; src/styles: tokens semânticos.
+- src/domain/catalog, launch-policy, channels: regras puras e tipadas sem dependência de React ou provedor.
+- src/content: exclusivamente dados públicos permitidos e fixtures identificadas; nenhum acesso ao arquivo empresarial.
+- public: assets autorizados mediante política e manifesto; não copiar kits integrais.
+- tests: unitários, integração/build e E2E. Não criar diretórios vazios para funcionalidades futuras.
+Estrutura final depende de preflight e desenho de rotas. Preservar documentação existente, sem monorepo ou microsserviços antecipados.
 
-Escolha pendente. Critérios: desempenho medido, simplicidade, experiência do executor, portabilidade, segurança e custo total para uso comercial. Não fixar versões sem preflight; lockfile obrigatório na implementação.
+## Toolchain candidata (WEB-ADR-014)
+Tailwind CSS e CSS Variables para tokens; CSS nativo onde suficiente; evitar duplicação de estilos. TypeScript strict; Zod para validação de dados/config na fronteira do build; pnpm com lockfile e instalação congelada; ESLint via CLI compatível; Vitest para regras puras; Playwright para E2E. Node LTS suportado pelo Next e host, versões estáveis e corrigidas fixadas no preflight; avaliar dependências e licenças. Não adicionar bibliotecas sem necessidade demonstrada.
 
-Referências oficiais consultadas em 28/11/2026: https://docs.astro.build/en/concepts/islands/ e https://nextjs.org/docs/app/guides/static-exports.
+## Política de lançamento e dados
+Build imutável por modo PREVIEW/PRE_LAUNCH/ACTIVE; padrão não comercial. Validar antes de renderizar. Config inválida falha fechado: abortar publicação ou produzir estado seguro, nunca ativar venda. Apenas conteúdo público aprovado no artefato; nenhum dado preliminar em bundles, payloads RSC, sitemap ou assets. Seleção e prioridade de canais por configuração versionada; mudanças exigem novo build e deploy, não disponibilidade em tempo real. Não usar armazenamento local ou parâmetro de URL para elevar estado comercial. Preview exige proteção de acesso do host em todos os aliases; site estático não implementa autenticação por si só.
 
 ## Evolução
-Preservar contratos de catálogo, IDs e canais. Loja própria futura exige novo Work Order, modelagem de pedidos, segurança de pagamentos e avaliação HIGH_ASSURANCE quando aplicável; nenhum checkout agora.
+Sem banco, login, backend, CMS, filas, checkout ou pagamentos na V1. Comércio próprio futuro exige novo Work Order, contratos de pedidos e avaliação de risco HIGH_ASSURANCE quando aplicável. Migração para runtime Next.js ou arquitetura alternativa mediante ADR, preservar componentes/domínio compatíveis, não prometer custo zero de migração.
+
+## Referências
+https://nextjs.org/docs/app/guides/static-exports
+https://nextjs.org/docs/app/getting-started/server-and-client-components
+https://nextjs.org/docs/app/getting-started/deploying

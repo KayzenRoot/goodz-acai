@@ -21,4 +21,8 @@ Referências: [decisões](DECISIONS_LEDGER.md), [catálogo](../03-menu/PRODUCT_C
 | WEB-R15 | Conteúdo de entrega | R08, R11 | Somente regiões, horários e condições confirmados; sem prometer disponibilidade em tempo real |
 | WEB-R16 | Privatização futura segura | WEB-ADR-010 | Verificar plano, rulesets, CI, acesso, hospedagem, forks e continuidade; não executar nesta fase |
 
+| WEB-R17 | Stack aprovada | WEB-ADR-008 | Next.js + React + TypeScript; versão estável fixada e build reproduzível |
+| WEB-R18 | Export estático proposto | WEB-ADR-013 | out/ funciona sem servidor Next, todas as rotas liberadas pré-geradas; 404 real e sem APIs runtime |
+| WEB-R19 | Qualidade e portabilidade | WEB-ADR-014/015 | Lockfile, typecheck strict, lint, testes, artefato e rollback validados no host escolhido |
+
 Metas propostas de desempenho e acessibilidade em [Test Plan](TEST_BENCHMARK_PLAN.md). Nenhuma homologação comercial foi presumida.

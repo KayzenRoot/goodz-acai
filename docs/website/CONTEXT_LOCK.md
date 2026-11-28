@@ -1,6 +1,6 @@
 # Context Lock — GOODZ-WEB-DISCOVERY-001
 
-Data: 28/11/2026. Estado: VALID para elaboração inicial.
+Data: 28/11/2026. Estado: VALID para delta v0.3; main pública e head anterior reconsultados antes do commit.
 Base pública: 7c2ea7b34f0ec3d674c0d82463e096c8b6988701.
 Branch: docs/GOODZ-WEB-DISCOVERY-001.
 Preservação privada: checkpoint aprovado, main consultada, sem escrita privada.
@@ -18,5 +18,7 @@ Preservação privada: checkpoint aprovado, main consultada, sem escrita privada
 | PRODUCT_CATALOG | 718c1957dc2dc34e3bc0844beebe36b3d6881f45 |
 | BRAND_GUIDELINES | 9977bcafc19606a9d407d6743dff9be1a73a1396 |
 | PUBLIC_PRIVATE_BOUNDARY | 6b6d92f9cf2497477c50f95e56d0d4df23f79dc0 |
+
+Head anterior do discovery: cb6fb52203ed1a770ecd237d1f998ba1a28592da (PR #4). Decisão nova: WEB-ADR-008 aprovada pelo proprietário; nenhuma mudança de fonte empresarial na mesma base.
 
 Identificadores de blob, não hashes SHA-256. Revalidar base e fontes críticas antes de cada delta; se mudarem, marcar STALE. Head e PR são obtidos do Git remoto, evitando autorreferência. Não anexar material privado ao público.

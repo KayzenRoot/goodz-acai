@@ -1,10 +1,10 @@
 # Scope — GOODZ-WEB-DISCOVERY-001
 
 ## NECESSARY
-Planejar V1: marca, navegação responsiva, cardápio e detalhes de SKUs liberados, tamanhos aprovados, informações de delivery, encaminhamento WhatsApp/iFood/99Food, SEO, acessibilidade, ciclo de lançamento configurável, privacidade, testes e gates de publicação. Repositório de desenvolvimento: goodz-acai público. Arquivo empresarial separado.
+Planejar V1: marca, navegação responsiva, cardápio e detalhes de SKUs liberados, tamanhos aprovados, informações de delivery, encaminhamento WhatsApp/iFood/99Food, SEO, acessibilidade, ciclo de lançamento configurável, privacidade, testes e gates de publicação. Stack aprovada: Next.js + React + TypeScript. Repositório de desenvolvimento: goodz-acai público. Arquivo empresarial separado.
 
 ## IMPORTANT
-Métricas proporcionais e minimizadas, quando aprovadas; avaliação de stack e hospedagem comercial. Não confundir clique com venda.
+Métricas proporcionais e minimizadas, quando aprovadas; avaliação de hospedagem comercial e métricas. Não confundir clique com venda.
 
 ## FUTURE
 Checkout próprio, pagamentos, carrinho, My Way transacional, autenticação, pedidos, integração operacional, PWA e fidelidade. Mudança de visibilidade após conclusão, em ação administrativa própria, com verificação de proteções, custos e continuidade do deploy. Não pressupor que cópias públicas anteriores desapareçam.

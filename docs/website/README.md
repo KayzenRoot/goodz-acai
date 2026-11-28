@@ -1,4 +1,4 @@
-# GOODZ AÇAÍ Digital — Source Pack v0.2 (rascunho)
+# GOODZ AÇAÍ Digital — Source Pack v0.3 (rascunho)
 
 Work Order GOODZ-WEB-DISCOVERY-001. Estado: DISCOVERY_IN_PROGRESS. Fonte específica do produto digital, subordinada às decisões empresariais aprovadas. Não autoriza implementação, deploy ou venda. [Checkpoint empresarial](../00-project/CHECKPOINT.md) preservado como histórico.
 
@@ -13,4 +13,4 @@ Work Order GOODZ-WEB-DISCOVERY-001. Estado: DISCOVERY_IN_PROGRESS. Fonte especí
 8. [Data Model](DATA_MODEL.md), [UI/UX](UI_UX.md), [Design System](DESIGN_SYSTEM.md), [SEO](SEO.md), [Integration Contracts](INTEGRATION_CONTRACTS.md), [Content Governance](CONTENT_GOVERNANCE.md)
 9. [Work Order](WORK_ORDER.md), [Context Lock](CONTEXT_LOCK.md)
 
-A direção de produto foi aprovada; arquitetura detalhada e critérios técnicos ainda são propostas. Git, evidências e decisões aprovadas prevalecem. Qualquer conflito com fontes empresariais deve ser registrado, não sobrescrito.
+Direção de produto e Next.js + React + TypeScript aprovados; modo de build, toolchain auxiliar, hospedagem e critérios técnicos ainda em revisão. Git, evidências e decisões aprovadas prevalecem. Qualquer conflito com fontes empresariais deve ser registrado, não sobrescrito.
