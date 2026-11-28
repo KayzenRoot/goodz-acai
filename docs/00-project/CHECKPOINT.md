@@ -1,11 +1,11 @@
 # Checkpoint — GOODZ AÇAÍ
 
-**Checkpoint ID:** GOODZ-REPO-PRESERVATION-001  
-**Data:** 28/11/2026  
-**Estado:** OWNER_APPROVED_FOR_MERGE  
-**Base SHA:** `e36018330ccc743101e261db17a0bae9fbc8d106`  
-**Último head de conteúdo auditado:** `499414a3d44b337d83d9ea6eea7dbfeccbe9bd53`  
-**Branch:** `docs/source-pack-v1.0`  
+**Checkpoint ID:** GOODZ-REPO-PRESERVATION-001
+**Data:** 28/11/2026
+**Estado:** OWNER_APPROVED_FOR_MERGE
+**Base SHA:** `e36018330ccc743101e261db17a0bae9fbc8d106`
+**Último head de conteúdo auditado:** `499414a3d44b337d83d9ea6eea7dbfeccbe9bd53`
+**Branch:** `docs/source-pack-v1.0`
 **Pull Request:** [#1 — Source Pack v1.0](https://github.com/KayzenRoot/goodz-acai/pull/1)
 
 ## Estado confirmado
