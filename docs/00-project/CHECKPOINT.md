@@ -4,9 +4,9 @@
 **Data:** 28/11/2026
 **Estado:** READY_FOR_REVIEW
 **Base SHA:** `e36018330ccc743101e261db17a0bae9fbc8d106`
-**Último head integralmente auditado:** `7ddc402547d64843d24d09534107b0282ed8083f`
 **Branch:** `docs/source-pack-v1.0`
 **Pull Request:** [#1 — Source Pack v1.0](https://github.com/KayzenRoot/goodz-acai/pull/1) (ready for review, não mesclada)
+**Head SHA atual:** consultar metadados da PR #1; o SHA muda a cada atualização documental.
 
 ## Estado confirmado
 - Repositório público `KayzenRoot/goodz-acai`, inicialmente vazio.
@@ -20,20 +20,20 @@
 - Fontes Goodz Menu/landing page e a imagem da pastelaria foram excluídas por escopo.
 - Nenhum site ou aplicação foi planejado ou implementado.
 
-## Evidência CI — último head integralmente auditado
-Run #4: [GOODZ Documentation Quality](https://github.com/KayzenRoot/goodz-acai/actions/runs/46139658332) — **PASS**.
+## CI
+A validação deve ser consultada sempre no último commit da PR, não em SHA anterior. Run #5 validou o commit `75f8779cf57ef17b2ec60736cf42718f69f393df` e passou:
 - Validador Source Pack: PASS (35 arquivos).
 - Sintaxe Python: PASS.
 - `git diff --check`: PASS.
 
-A PR pode receber atualizações documentais de status; o head atual e os checks mais recentes devem ser consultados na página da PR antes do merge.
+O commit que atualiza este checkpoint deve receber seu próprio CI. Não mesclar se o último head não estiver verde.
 
 ## Auditoria de publicação
-- 35 arquivos no diff auditado.
+No patch auditado:
 - Arquivos binários/comerciais bloqueados: 0.
 - Padrões de segredo detectados: 0.
-- Emails/telefones detectados no diff: 0.
-- Valores monetários comerciais detectados no diff: 0.
+- Emails/telefones detectados: 0.
+- Valores monetários comerciais detectados: 0.
 - Caminhos sandbox detectados: 0.
 
 ## Pendências para aprovação
