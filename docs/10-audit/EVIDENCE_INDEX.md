@@ -16,11 +16,14 @@ Ver SOURCE_INVENTORY.md para SHA-256, tamanhos, classificação e local de prese
 ## Registros vazios e modelos
 A aba de temperaturas do Operations possui 100 linhas disponíveis para registro, sem medições operacionais preenchidas. As abas de homologação e validação também contêm campos-modelo ainda não aprovados.
 
-## Evidência de integridade
-- SHA-256 de originais materializados.
-- Comparação de duplicatas e documentos avulsos com membros de ZIP.
-- Lista de fontes excluídas e justificativas.
-- CI do repositório após execução na PR.
+## CI e auditoria pública
+- PR #1: https://github.com/KayzenRoot/goodz-acai/pull/1
+- Head SHA validado: `13f993cb5d38b2ede6b6fb5f6b31244aa90ad815`
+- GitHub Actions run #3: https://github.com/KayzenRoot/goodz-acai/actions/runs/46139560177 — PASS.
+- Validador Source Pack: PASS (35 arquivos).
+- Sintaxe Python: PASS.
+- `git diff --check`: PASS.
+- Auditoria de diff: 0 binários bloqueados, 0 padrões de segredo, 0 emails/telefones, 0 valores monetários comerciais e 0 caminhos sandbox.
 
 ## Limitações
 Hashes de ZIP provam a identidade do pacote, não a conformidade física das artes. Contagem de fórmulas e abas prova estrutura de planilha, não a validade das premissas. A auditoria do GitHub não substitui homologação comercial, sanitária ou jurídica.

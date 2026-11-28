@@ -1,13 +1,16 @@
 # Backlog de preservação
 
-## NECESSARY — incremento atual
-- [x] Inspecionar repositório e confirmar estado vazio.
+## NECESSARY — incremento GOODZ-REPO-PRESERVATION-001
+- [x] Inspecionar repositório e confirmar estado inicial.
 - [x] Preservar originais selecionados em arquivo privado.
-- [ ] Concluir Source Pack canônico.
-- [ ] Concluir inventário de fontes e hashes.
-- [ ] Documentar exclusões e fronteira público/privado.
-- [ ] Configurar CI documental.
-- [ ] Abrir PR, executar CI e auditar.
+- [x] Criar Source Pack canônico por domínio.
+- [x] Concluir inventário de fontes, hashes, duplicatas e divergências.
+- [x] Documentar fronteira público/privado e fontes excluídas.
+- [x] Configurar CI documental com permissões mínimas.
+- [x] Corrigir falhas encontradas pelos primeiros testes do CI.
+- [x] Executar CI verde na revisão atual.
+- [x] Auditar diff público para extensões bloqueadas, padrões de segredo, dados de contato, valores comerciais e caminhos locais.
+- [ ] Revisão final do proprietário e autorização para merge da PR #1.
 
 ## IMPORTANT — após preservação
 - [ ] Recuperar bibliografia integral das pesquisas de mercado e fornecedores.
