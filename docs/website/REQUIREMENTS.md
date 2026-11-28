@@ -1,19 +1,24 @@
-# Requirements — proposta V1
+# Requirements — V1 (propostas de implementação)
 
-Todos os requisitos abaixo são propostos para revisão, exceto quando decorrem de decisão aprovada. Referências: [decisões](DECISIONS_LEDGER.md), [catálogo](../03-menu/PRODUCT_CATALOG.md), [requisitos empresariais](../00-project/REQUIREMENTS.md).
+Referências: [decisões](DECISIONS_LEDGER.md), [catálogo](../03-menu/PRODUCT_CATALOG.md), [requisitos empresariais](../00-project/REQUIREMENTS.md).
 
 | ID | Requisito | Origem | Critério proposto |
 |---|---|---|---|
-| WEB-R01 | Identidade consistente | ADR empresarial 001–004 | Masters e tokens aprovados; sem logotipo improvisado |
-| WEB-R02 | Catálogo público sanitizado | R03, R05, R11 | Só SKUs explicitamente liberados entram na vitrine comercial |
-| WEB-R03 | Identidade de produto e SKU estável | R03 | Não recriar IDs; manter relação produto/variante |
-| WEB-R04 | Encaminhamento multicanal | WEB-ADR-003 | Canal configurável; nenhum destino desabilitado é acionável |
-| WEB-R05 | Estado sem canais ativos | WEB-ADR-003 | Sem CTA de compra ou mensagem de pedido confirmado; informação verdadeira |
-| WEB-R06 | Destinos comerciais autorizados | R11, WEB-ADR-003 | Validar URL, propriedade, esquema e destino; não expor dados pessoais |
-| WEB-R07 | UX responsiva e acessível | WEB-ADR-006 proposto | Fluxos por teclado, contraste e leitura de tela; sem overflow |
-| WEB-R08 | SEO e metadados consistentes | Escopo proposto | Sem indexação de preview ou oferta fictícia |
-| WEB-R09 | Privacidade por padrão | ADR-009, R11 | Nenhum dado comercial privado, endereço de cliente ou pagamento coletado pela vitrine |
-| WEB-R10 | Separação de domínios | WEB-ADR-007 proposto | Catálogo não depende do provedor de pedidos |
-| WEB-R11 | Conversão mensurável quando aprovada | IMPORTANT | Clique externo não representa pedido confirmado |
+| WEB-R01 | Identidade consistente | ADR empresarial 001–004 | Masters e tokens aprovados |
+| WEB-R02 | Catálogo público sanitizado | R03, R05, R11 | Apenas conteúdo explicitamente liberado; dados preliminares ausentes do build |
+| WEB-R03 | IDs estáveis | R03 | Preservar produto/variante e SKU |
+| WEB-R04 | Conversão multicanal | WEB-ADR-003/011 | WhatsApp, iFood, 99Food configuráveis individualmente |
+| WEB-R05 | Zero canais elegíveis | WEB-ADR-003 | Sem CTA transacional; estado informativo |
+| WEB-R06 | Destinos autorizados | R11, WEB-ADR-011 | HTTPS, host e formato permitidos por canal; propriedade verificada; rejeitar destino arbitrário |
+| WEB-R07 | UX responsiva acessível | WEB-ADR-006 | Teclado, foco, leitor de tela, contraste, sem overflow |
+| WEB-R08 | SEO coerente | Escopo | Preview protegido e não indexado; sem oferta fictícia |
+| WEB-R09 | Privacidade | ADR-009, R11 | Sem dados de clientes/pagamento ou comerciais privados |
+| WEB-R10 | Separação de domínios | WEB-ADR-007 | Catálogo independente dos canais |
+| WEB-R11 | Métricas condicionais | IMPORTANT | Clique de saída não equivale a venda; sem rastreamento por padrão |
+| WEB-R12 | Ciclo de lançamento | WEB-ADR-009 | Preview protegido, pré-lançamento sem compra, operação ativa só com gates |
+| WEB-R13 | Segurança do repositório público | WEB-ADR-010 | Nenhum segredo/original em código, histórico, CI, logs, artefatos ou bundle |
+| WEB-R14 | Reversão operacional | WEB-ADR-009 | Retornar a estado não comercial; desabilitar canal sem afetar os demais |
+| WEB-R15 | Conteúdo de entrega | R08, R11 | Somente regiões, horários e condições confirmados; sem prometer disponibilidade em tempo real |
+| WEB-R16 | Privatização futura segura | WEB-ADR-010 | Verificar plano, rulesets, CI, acesso, hospedagem, forks e continuidade; não executar nesta fase |
 
-Status de catálogo, canais, operação e alegações comerciais dependem de evidências; nenhuma homologação foi presumida.
+Metas propostas de desempenho e acessibilidade em [Test Plan](TEST_BENCHMARK_PLAN.md). Nenhuma homologação comercial foi presumida.

@@ -1,15 +1,15 @@
 # Scope — GOODZ-WEB-DISCOVERY-001
 
 ## NECESSARY
-Planejar V1 de vitrine responsiva: marca, navegação, cardápio e detalhes de SKUs liberados, tamanhos aprovados, informações de delivery, encaminhamento multicanal, SEO e acessibilidade. Definir governança de publicação, arquitetura proposta, contratos, UX, segurança, testes e DoD.
+Planejar V1: marca, navegação responsiva, cardápio e detalhes de SKUs liberados, tamanhos aprovados, informações de delivery, encaminhamento WhatsApp/iFood/99Food, SEO, acessibilidade, ciclo de lançamento configurável, privacidade, testes e gates de publicação. Repositório de desenvolvimento: goodz-acai público. Arquivo empresarial separado.
 
 ## IMPORTANT
-Métricas de conversão proporcionais à V1, condicionadas à privacidade e ao valor demonstrável. Não confundir encaminhamento com pedido.
+Métricas proporcionais e minimizadas, quando aprovadas; avaliação de stack e hospedagem comercial. Não confundir clique com venda.
 
 ## FUTURE
-Checkout próprio, pagamento, carrinho, personalização transacional, autenticação, gestão de pedidos, integrações operacionais, PWA e fidelidade. Não implementar agora.
+Checkout próprio, pagamentos, carrinho, My Way transacional, autenticação, pedidos, integração operacional, PWA e fidelidade. Mudança de visibilidade após conclusão, em ação administrativa própria, com verificação de proteções, custos e continuidade do deploy. Não pressupor que cópias públicas anteriores desapareçam.
 
 ## OUT OF SCOPE
-Código do site, banco de dados, contratação, DNS, deploy, habilitação de canais reais, pedidos reais, publicação de SKUs preliminares, alteração de originais, pastelaria e GOODZ Menu/SaaS.
+Código da aplicação nesta fase, contratação, DNS, deploy, ativação real de canais, pedidos reais, publicação de SKUs não homologados, originais comerciais, pastelaria e GOODZ Menu/SaaS. Não alterar visibilidade agora. Não criar backend ou banco por antecipação.
 
-A estratégia está aprovada; a especificação detalhada está em elaboração. O escopo histórico de preservação permanece intacto.
+O escopo histórico de preservação permanece intacto; novo Work Order aprovado autoriza somente planejamento.

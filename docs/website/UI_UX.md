@@ -1,17 +1,18 @@
 # UI/UX — jornada multicanal (proposta)
 
-Mobile-first, identidade GOODZ Mood / Berry Luxe. Consulte [Brand Guidelines](../01-brand/BRAND_GUIDELINES.md). Não representa layout final.
+Mobile-first. [Brand Guidelines](../01-brand/BRAND_GUIDELINES.md). Não é layout final.
+
+## Informação e navegação
+Início, cardápio, detalhes de produtos, sobre, delivery e contato; combinar seções quando simplificar a jornada. Autorais, açaí puro, My Way e Together só aparecem como ofertas após liberação. Tamanhos e imagens homologados.
 
 ## Jornada
-Descoberta > exploração > seleção de produto/variante liberados > escolha de canal habilitado > finalização no canal externo.
+Descoberta > exploração > produto/variante liberados > canal elegível > finalização externa.
 
-## Encaminhamento
-Configuração proposta: id estável, rótulo, tipo, destino autorizado, habilitação e prioridade. Sem canal ativo: ocultar CTA transacional e informar estado real. Um canal: encaminhamento direto com identificação do destino. Vários: seletor acessível, ordem configurável. Falha ou URL inválida: não navegar; informar indisponibilidade e oferecer somente alternativas verificadas. Não enviar endereço, dados pessoais, preço interno ou credenciais em URL.
+## Seletor
+Zero canais: estado informativo, sem CTA. Um: destino identificado e encaminhamento direto. Dois ou três: seletor acessível e ordem configurável, sem prioridade presumida. Falha de configuração: ocultar destino inválido e usar apenas alternativas elegíveis. Não inferir disponibilidade por horário ou suporte a deep links. WhatsApp, iFood e 99Food escolhidos; destinos reais pendentes. Loja própria futura.
 
-WhatsApp e iFood são candidatos, não confirmados. Loja própria futura. Não simular disponibilidade ou confirmação de pedido. Não presumir deep link de SKU suportado pelo marketplace.
-
-## Publicação
-Pré-lançamento e venda ativa são estados distintos. Catálogo preliminar não deve vazar em HTML, dados públicos, metadados ou build. Conteúdo aprovado não comercial pode aparecer antes da abertura, se autorizado. A definição do momento e do modo de lançamento permanece pendente.
-
-## Métricas candidatas
-Visualização de catálogo, produto e clique de saída, sem dados pessoais ou identificadores persistentes por padrão. Ferramenta e política de consentimento ainda pendentes.
+## Estados
+- PREVIEW: ambiente autenticado; sem indexação; apenas dados sintéticos/sanitizados.
+- PRE_LAUNCH: institucional aprovado, sem ofertas preliminares nem compra.
+- ACTIVE: somente catálogo liberado e canais confirmados; zero canais continua sem compra.
+Modo inválido falha fechado. Suspensão retorna a PRE_LAUNCH ou desabilita canais. A proteção de preview não depende do Git público/privado.

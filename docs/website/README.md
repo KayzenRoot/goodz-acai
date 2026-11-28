@@ -1,15 +1,16 @@
-# GOODZ AÇAÍ Digital — Source Pack em elaboração
+# GOODZ AÇAÍ Digital — Source Pack v0.2 (rascunho)
 
-Work Order: GOODZ-WEB-DISCOVERY-001. Estado: DISCOVERY_IN_PROGRESS.
-Este pacote é específico do produto digital. Não substitui o Source Pack empresarial nem autoriza implementação, deploy ou venda. Preservação: [checkpoint anterior](../00-project/CHECKPOINT.md).
+Work Order GOODZ-WEB-DISCOVERY-001. Estado: DISCOVERY_IN_PROGRESS. Fonte específica do produto digital, subordinada às decisões empresariais aprovadas. Não autoriza implementação, deploy ou venda. [Checkpoint empresarial](../00-project/CHECKPOINT.md) preservado como histórico.
 
-## Navegação
-- [Work Order](WORK_ORDER.md)
-- [Decisões](DECISIONS_LEDGER.md)
-- [Escopo](SCOPE.md)
-- [Requisitos propostos](REQUIREMENTS.md)
-- [UX e conversão](UI_UX.md)
-- [Context Lock](CONTEXT_LOCK.md)
-- [Checkpoint de trabalho](CHECKPOINT.md)
+## Índice e hierarquia
+1. [Checkpoint](CHECKPOINT.md)
+2. [Decisions Ledger](DECISIONS_LEDGER.md)
+3. [Scope](SCOPE.md)
+4. [Definition of Done](DEFINITION_OF_DONE.md)
+5. [Architecture](ARCHITECTURE.md)
+6. [Requirements](REQUIREMENTS.md)
+7. [Project Overview](PROJECT_OVERVIEW.md), [Security](SECURITY.md), [Test/Benchmark Plan](TEST_BENCHMARK_PLAN.md), [Deployment](DEPLOYMENT.md), [Backlog](BACKLOG.md)
+8. [Data Model](DATA_MODEL.md), [UI/UX](UI_UX.md), [Design System](DESIGN_SYSTEM.md), [SEO](SEO.md), [Integration Contracts](INTEGRATION_CONTRACTS.md), [Content Governance](CONTENT_GOVERNANCE.md)
+9. [Work Order](WORK_ORDER.md), [Context Lock](CONTEXT_LOCK.md)
 
-O restante do Source Pack (Overview, arquitetura, segurança, modelo de dados, contratos, design system, SEO, governança de conteúdo, testes/benchmarks, deploy, backlog e DoD) será consolidado neste mesmo incremento antes da aprovação documental. Não há código de aplicação.
+A direção de produto foi aprovada; arquitetura detalhada e critérios técnicos ainda são propostas. Git, evidências e decisões aprovadas prevalecem. Qualquer conflito com fontes empresariais deve ser registrado, não sobrescrito.

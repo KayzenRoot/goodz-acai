@@ -1,0 +1,11 @@
+# Test / Benchmark Plan — propostas
+
+## Discovery (agora)
+CI documental obrigatório, links, rastreabilidade de IDs, completude, escopo somente docs, diff e revisão de publicação. Sem afirmar testes de aplicação executados.
+
+## Implementação futura
+Unit: schema, IDs duplicados, estados PREVIEW/PRE_LAUNCH/ACTIVE e modo inválido, 8 combinações de habilitação dos três canais, gate de catálogo, destinos HTTPS/host/path inválidos, zero/um/vários canais, revogação e ausência de dados privados.
+Integração/build: renderizar apenas dados allowlisted, auditar HTML/JS/JSON/sitemap/metadados, confirmar ausência de oferta preliminar; verificar bundle e assets. E2E: home/catalog/detail, seletor, navegação por teclado, tamanho de tela, link externo interceptado (sem pedido real), fallback e rollback. Lint, typecheck, build e dependências.
+Acessibilidade: WCAG 2.2 AA como meta, testes automatizados e manuais; Lighthouse não prova conformidade.
+Performance: metas Lighthouse 95+ nas quatro categorias (performance/acessibilidade/best practices/SEO), em páginas representativas de modo ACTIVE com conteúdo homologado ou fixture sanitizada equivalente. Medir 3 rodadas mobile em ambiente fixado e registrar mediana, ferramenta/versão, perfil, rede, CPU e artefatos. LCP <= 2,5 s; INP <= 200 ms; CLS <= 0,1 como metas de campo p75 quando houver amostra suficiente. INP não é métrica de laboratório Lighthouse; usar interação sintética como evidência parcial e monitoramento de campo posterior se aprovado. Sem resultado inventado.
+Security gate: nenhum HIGH/CRITICAL conhecido sem tratamento; zero exposição detectada na cobertura auditada.

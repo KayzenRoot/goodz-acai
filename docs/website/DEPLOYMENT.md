@@ -1,0 +1,7 @@
+# Deployment — proposta e gates
+
+Nenhum deploy neste Work Order. Escolher host que permita uso comercial, preview protegido, HTTPS, deploy via Git/artefato, rollback, headers, custo previsível e integração com repo público e privado. Domínio e orçamento pendentes. Não presumir plano gratuito comercial.
+Estados: PREVIEW protegido (não basta noindex), PRE_LAUNCH público institucional e ACTIVE após aprovação técnica e operacional. Build/config padrão não comercial. Publicação ativa exige catálogo e canais liberados, condições comerciais, validação legal/operacional e autorização. Rollback para release anterior compatível ou rebuild não comercial; testar cache/CDN e remoção de CTA.
+CI: aproveitar workflow documental atual; antes do código, adaptar guard para assets explicitamente autorizados e acrescentar checks de aplicação. Não reduzir segurança. Sem segredos no CI público, sem acessar arquivo privado.
+Após conclusão do site, privatização em ação administrativa própria: verificar clones/forks já públicos, dependências de hospedagem, GitHub Pages, quota Actions, plano/rulesets e proteções efetivas, acesso do executor, rollback e continuidade do domínio. Confirmar e validar após a troca. Não mudar visibilidade nem contratar agora.
+Referências oficiais: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility e https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/managing-rulesets-for-a-repository.
