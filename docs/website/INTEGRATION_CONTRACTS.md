@@ -1,4 +1,4 @@
-# Integration Contracts — V1 (proposta)
+# Integration Contracts — V1 (especificação de planejamento)
 
 Apenas encaminhamento externo; nenhum API token, webhook, sincronização, cálculo de entrega ou pedido processado. Canais aprovados: WhatsApp, iFood, 99Food.
 Contrato de resolução: modo ACTIVE + produto/variante liberados (quando CTA contextual) + canal habilitado + destino autorizado e válido => link elegível. CTA geral só em ACTIVE com canal elegível. Caso contrário, sem navegação de compra. Zero: informação; um: direto; dois/três: seletor ordenado. Empates por id estável; prioridade comercial pendente.

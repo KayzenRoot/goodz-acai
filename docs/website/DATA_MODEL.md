@@ -1,4 +1,4 @@
-# Data Model — contratos propostos, sem banco
+# Data Model — contratos de planejamento, sem banco
 
 PublicProduct: id estável, slug único, categoria, nome aprovado, descrição pública, assets autorizados, variantes.
 PublicVariant: SKU preservado, productId, volume nominal homologado, status de publicação, preço público opcional somente mediante aprovação específica, composição pública e alergênicos confirmados quando aplicável. Sem receitas, gramagens ou custos.
