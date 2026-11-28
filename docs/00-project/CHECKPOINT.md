@@ -1,51 +1,43 @@
 # Checkpoint — GOODZ AÇAÍ
 
-**Checkpoint ID:** GOODZ-REPO-PRESERVATION-001
-**Data:** 28/11/2026
-**Estado:** READY_FOR_REVIEW
-**Base SHA:** `e36018330ccc743101e261db17a0bae9fbc8d106`
-**Head auditado:** `c40411bd7e7b204958a04b3f4e1d957a38918169`
-**Branch:** `docs/source-pack-v1.0`
-**Pull Request:** [#1 — Source Pack v1.0](https://github.com/KayzenRoot/goodz-acai/pull/1) (aberta, pronta para revisão, não mesclada)
+**Checkpoint ID:** GOODZ-REPO-PRESERVATION-001  
+**Data:** 28/11/2026  
+**Estado:** OWNER_APPROVED_FOR_MERGE  
+**Base SHA:** `e36018330ccc743101e261db17a0bae9fbc8d106`  
+**Último head de conteúdo auditado:** `499414a3d44b337d83d9ea6eea7dbfeccbe9bd53`  
+**Branch:** `docs/source-pack-v1.0`  
+**Pull Request:** [#1 — Source Pack v1.0](https://github.com/KayzenRoot/goodz-acai/pull/1)
 
 ## Estado confirmado
-- Repositório público `KayzenRoot/goodz-acai`; bootstrap inicial realizado em `main`.
-- Permissão administrativa e de escrita confirmada pela conexão GitHub.
-- Source Pack documental organizado em 35 arquivos no diff da PR.
-- 12 arquivos originais selecionados preservados na Library privada sob `/GOODZ_ACAI/Originals/`.
+
+- Repositório público `KayzenRoot/goodz-acai`, ID `1475482928`; visibilidade PUBLIC e permissão administrativa confirmadas.
+- Source Pack v1.0 com 35 arquivos na versão-base auditada. Esta PR acrescenta AGENTS.md, modelos de governança e template de PR; o CI deve validar o head final atualizado.
+- Os 12 originais estão preservados na Library privada em `/GOODZ_ACAI/Originals/` e no repositório privado `KayzenRoot/goodz-acai-private`.
+- Os 12 arquivos da Library foram materializados nesta revisão e conferidos por tamanho e SHA-256 contra o manifesto: 12/12 PASS. ZIP/XLSX/DOCX também passaram CRC/estrutura ZIP quando aplicável.
+- A árvore recursiva remota do repositório privado, no head documental `2ac4ee702d17ff2a496ad97769d56631cb9f3451`, não estava truncada; 12/12 caminhos, tamanhos e Git blob IDs coincidem com `ARCHIVE_MANIFEST.csv`.
+- O clone limpo privado no head de correção `0cd7311955bcd47dd04a4280eac18651862b2d95` passou em 12/12 originais, 19/19 testes, auditor estrutural, scanner heurístico e `git diff --check`. Os dois commits posteriores até `2ac4ee7` alteram somente documentos de governança/relatórios; a árvore atual mantém os mesmos 12 blobs.
 - Finance, Operations, Management e Adesivos/Lacres v2.0 possuem snapshots duplicados com hashes idênticos.
-- O PDF avulso do Manual Completo difere do PDF homônimo dentro do ZIP; ambos preservados.
-- Conteúdo comercial e binários não foram publicados no repositório público.
-- Fontes GOODZ Menu/landing page e a imagem da pastelaria foram excluídas por escopo.
+- O PDF avulso do Manual Completo difere do PDF homônimo dentro do ZIP; ambos foram preservados.
+- Conteúdo comercial, planilhas, ZIPs, PDFs e DOCX não foram publicados no repositório público.
 - Nenhum site ou aplicação foi planejado ou implementado.
 
-## CI
-Run #9: [GOODZ Documentation Quality](https://github.com/KayzenRoot/goodz-acai/actions/runs/46140330692) — **PASS** no head `c40411bd7e7b204958a04b3f4e1d957a38918169`.
-- Validador Source Pack: PASS (35 arquivos).
-- Sintaxe Python: PASS.
-- Fetch do SHA-base da PR: PASS.
-- `git diff --check`: PASS.
-- Actions externas fixadas por SHA imutável: checkout v7.0.1 e setup-python v7.1.0.
-- Jobs e etapas do run #9 concluídos com sucesso.
+## CI e validação pública
 
-## Auditoria de publicação
-- 35 arquivos no diff auditado.
-- Workbooks, ZIPs, PDFs e DOCX públicos no diff: 0.
-- Padrões de segredo detectados: 0.
-- Emails/telefones detectados: 0.
-- Valores monetários comerciais detectados: 0.
-- Caminhos sandbox/local detectados: 0.
-- Extensões binárias/comerciais bloqueadas: 0.
+- Run #10: [GOODZ Documentation Quality](https://github.com/KayzenRoot/goodz-acai/actions/runs/46141345412) — PASS no head anterior `499414a3d44b337d83d9ea6eea7dbfeccbe9bd53`.
+- O ruleset `GOODZ-Main-Protection` (ID `28293520`) está ativo em `main`, sem bypass; exige PR, resolução de conversas, histórico linear e check `Source Pack integrity and publication guard`; merge permitido somente por squash.
+- O head atualizado desta PR deve apresentar o check obrigatório verde antes do merge.
+- A auditoria dos 10 commits públicos não encontrou credenciais, emails, telefones ou valores comerciais. Um alerta heurístico de caminho local no primeiro commit corresponde ao literal do código do validador que detectava caminhos sandbox, não a um caminho ou arquivo local publicado; o guard foi posteriormente alterado para construir o marcador por fragmentos.
+- A revisão por Copilot não foi executada por quota insuficiente. Não há review formal de terceiro registrada no GitHub; esta limitação é aceita pelo proprietário para este marco, com a aprovação explícita registrada na conversa/PR.
 
-## Preservação privada e divergências
-- 12 originais estão listados na Library privada em `/GOODZ_ACAI/Originals/`; ver `docs/10-audit/PRIVATE_ARCHIVE_MANIFEST.md`.
-- Duplicatas confirmadas permanecem registradas no inventário.
-- O PDF avulso e o PDF contido no ZIP do Manual Completo são diferentes; ambos foram mantidos sem escolha silenciosa.
-- A Library privada não substitui backup independente controlado pelo proprietário.
+## Backup e riscos residuais
 
-## Pendências para aprovação
-- Revisão final do proprietário e autorização explícita para merge da PR #1.
-- Bibliografia completa das pesquisas, confirmação comercial, homologação física/sanitária e implantação operacional permanecem pendentes.
-- Consultar o head e os checks mais recentes da PR antes de qualquer merge.
+- Library privada: 12/12 bytes verificados contra SHA-256 do manifesto.
+- Repositório privado: 12/12 blobs remotos correspondentes ao manifesto e restauração em clone limpo comprovada.
+- Terceira cópia independente sob controle do proprietário: ainda não verificada. A estratégia 3-2-1 não está implantada; risco MEDIUM aceito para este marco, com ação futura registrada.
+- Confirmação comercial, homologação física/sanitária, pesquisa bruta e implantação operacional permanecem pendentes.
 
-Este checkpoint registra READY_FOR_REVIEW, não APPROVED. Não iniciar planejamento ou implementação de site/aplicação.
+## Aprovação
+
+O proprietário declarou “continue tudo aprovado” em 28/11/2026, autorizando a conclusão do Work Order e os merges após os gates finais. A aprovação não altera os riscos residuais acima.
+
+O estado de merge e o SHA final são determinados pela metadata da PR #1. Não iniciar planejamento ou implementação de site/aplicação.
