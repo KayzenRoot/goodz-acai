@@ -25,4 +25,4 @@ Work Order GOODZ-WEB-DISCOVERY-001. [Decisões empresariais](../09-governance/DE
 | WEB-ADR-019 | GOODZ Urban como expressão digital de GOODZ Mood | APPROVED | Escolha A; não altera masters ou paleta |
 | WEB-ADR-020 | Design tokens, composição e critérios visuais Urban | APPROVED | Aprovação explícita em 28/11/2026; licenças reais pendentes |
 
-Canais escolhidos não comprovam cadastro, URL, horário nem operação. Privatização não revoga cópias públicas. Não mover originais comerciais. Critérios finais de conclusão e sequência de incrementos aguardam aceite do pacote consolidado.
+Canais escolhidos não comprovam cadastro, URL, horário nem operação. Privatização não revoga cópias públicas. Não mover originais comerciais. Critérios finais de conclusão, requisitos, plano de testes, sequência de incrementos e distinção técnica/comercial aprovados pelo proprietário em 28/11/2026. WEB-ADR-017 permanece PENDING.

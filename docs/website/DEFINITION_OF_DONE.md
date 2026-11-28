@@ -1,4 +1,4 @@
-# Definition of Done — candidata à aprovação final
+# Definition of Done — baseline aprovada
 
 ## Discovery
 | Gate | Evidência necessária |
@@ -30,7 +30,7 @@ D01–D07 auditáveis antes do aceite. D08 não pode ser autodeclarado pelo exec
 Validação funcional do fluxo comercial deve ocorrer com fixtures sintéticas em testes/preview protegido enquanto os dados reais não forem liberados; nenhuma fixture ou rota preliminar no PRE_LAUNCH público. PRE_LAUNCH não dispensa os gates V01–V09 nem a homologação do conteúdo institucional exibido. WEB-R11 IMPORTANT não bloqueia V1. WEB-R16 pós-conclusão não é condição circular para terminar V1.
 
 ## Gate comercial ACTIVE separado
-Operação, regularização e condições de delivery confirmadas; identificação, conteúdo, fotos/licenças, volumes, alergênicos aprovados; ao menos um SKU e um canal elegível, URL oficial e propriedade verificadas; preço somente se homologado; autorização explícita e release/smoke V07. Sem evidência: ACTIVE BLOCKED. V1 técnica em PRE_LAUNCH não equivale a abertura comercial; esta distinção é proposta para aprovação final.
+Operação, regularização e condições de delivery confirmadas; identificação, conteúdo, fotos/licenças, volumes, alergênicos aprovados; ao menos um SKU e um canal elegível, URL oficial e propriedade verificadas; preço somente se homologado; autorização explícita e release/smoke V07. Sem evidência: ACTIVE BLOCKED. V1 técnica em PRE_LAUNCH não equivale a abertura comercial; esta distinção foi aprovada pelo proprietário em 28/11/2026.
 
 ## Pós-conclusão
 WEB-ADMIN-001: privatização após V1 concluída e autorização específica; verificar regras/CI/host/acesso antes e depois. Não prometer revogar clones públicos.

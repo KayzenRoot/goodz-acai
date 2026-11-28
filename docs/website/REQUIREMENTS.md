@@ -1,4 +1,4 @@
-# Requirements — baseline V1 candidata à aprovação final
+# Requirements — baseline V1 aprovada
 
 24 requisitos estáveis. [Decisões](DECISIONS_LEDGER.md), [catálogo](../03-menu/PRODUCT_CATALOG.md), [requisitos empresariais](../00-project/REQUIREMENTS.md), [testes](TEST_BENCHMARK_PLAN.md) e [backlog](BACKLOG.md).
 
@@ -29,4 +29,4 @@
 | WEB-R23 | Identidade Urban | WEB-ADR-019/020 | NECESSARY | Revisão visual humana, masters/paleta intactos, tokens e estados coerentes | WEB-IMP-004 |
 | WEB-R24 | Navegação do cardápio | WEB-ADR-018/020 | NECESSARY | Categorias elegíveis, escolha explícita de variante quando múltiplas, vazio/404/indisponibilidade, CTA condicionado | WEB-IMP-005/006 |
 
-Incrementos são sequência proposta, não autorizações. Requisitos cruzados exigem validação integrada. WEB-R11 não bloqueia V1; WEB-R16 ocorre após conclusão. Dados comerciais, domínio, serviços e licenças reais não homologados.
+Incrementos são sequência aprovada, não autorizações de execução. Requisitos cruzados exigem validação integrada. WEB-R11 não bloqueia V1; WEB-R16 ocorre após conclusão. Dados comerciais, domínio, serviços e licenças reais não homologados.

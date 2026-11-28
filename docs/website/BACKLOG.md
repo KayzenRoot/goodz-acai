@@ -1,4 +1,4 @@
-# Backlog — sequência priorizada V1 (candidata à aprovação final)
+# Backlog — sequência priorizada V1 (baseline aprovada)
 
 IDs reservados, não Work Orders autorizados. Cada incremento exige Context Lock, preflight, Evidence Bundle, PR, auditoria, Checkpoint Delta e merge antes do seguinte. Não iniciar agora.
 
@@ -15,6 +15,6 @@ IDs reservados, não Work Orders autorizados. Cada incremento exige Context Lock
 | 8 | WEB-IMP-008 | Conteúdo, publicação e encerramento V1 | 7 + autorização/gates de conteúdo | Publicação institucional autorizada ou ACTIVE somente com operação homologada; evidências no host, DoD e auditoria final | ELEVATED |
 | 9 | WEB-ADMIN-001 | Privatização após conclusão | 8 + autorização explícita | Plano, rulesets, CI, acesso, continuidade e recuperação; releitura após mudança | ELEVATED |
 
-Riscos reavaliados no preflight. Contratação, DNS e publicação são ações separadas sujeitas a autorização. Se preview remoto não puder ser protegido, bloquear o gate; preview local não comprova deploy. Proposta para aceite final: V1 técnica pode concluir em PRE_LAUNCH autorizado com todos os gates técnicos satisfeitos; ACTIVE permanece bloqueado até homologação comercial, sem alegação de abertura.
+Riscos reavaliados no preflight. Contratação, DNS e publicação são ações separadas sujeitas a autorização. Se preview remoto não puder ser protegido, bloquear o gate; preview local não comprova deploy. Decisão aprovada: V1 técnica pode concluir em PRE_LAUNCH autorizado com todos os gates técnicos satisfeitos; ACTIVE permanece bloqueado até homologação comercial, sem alegação de abertura.
 
 IMPORTANT: FUTURE-ANALYTICS, métricas minimizadas somente com aprovação. FUTURE: checkout, pagamentos, carrinho, My Way transacional, gestão de pedidos, integrações, fidelidade, PWA. OUT OF SCOPE: pastelaria, GOODZ Menu/SaaS, arquivos empresariais no site. Terceira cópia independente empresarial permanece pendente.

@@ -1,10 +1,10 @@
 # Context Lock — GOODZ-WEB-DISCOVERY-001
 
-Data: 28/11/2026. VALID para consolidação v1.0.
+Data: 28/11/2026. VALID para fechamento v1.0 (base histórica do discovery).
 Base pública: 7c2ea7b34f0ec3d674c0d82463e096c8b6988701.
 Branch: docs/GOODZ-WEB-DISCOVERY-001.
 Main privada: 5318c1e57dd8066b65e8b0f2c12fb95f3dd2e146; sem escrita privada.
-Head anterior: 185f38806e3a9eeb1090c3c6a8d47aa8a88bc711; PR #4.
+Head de revisão aprovado pelo proprietário: a8fc1601293a7730a4c5f5dfc0c610bfd4238b0d; PR #4. Base e main privada reconsultadas no fechamento.
 
 | Fonte | Git blob |
 |---|---|
@@ -19,4 +19,4 @@ Head anterior: 185f38806e3a9eeb1090c3c6a8d47aa8a88bc711; PR #4.
 | BRAND_GUIDELINES | 9977bcafc19606a9d407d6743dff9be1a73a1396 |
 | PUBLIC_PRIVATE_BOUNDARY | 6b6d92f9cf2497477c50f95e56d0d4df23f79dc0 |
 
-10/10 fingerprints conferidos na árvore base não truncada; WEB-ADR-012/018/020 aprovados pelo proprietário. Identificadores de blob, não SHA-256. Revalidar antes de cada delta; marcar STALE se fonte crítica mudar. Head atual obtido do Git remoto. Não anexar material privado.
+10/10 fingerprints conferidos na árvore base não truncada; WEB-ADR-012/018/020 aprovados pelo proprietário. Identificadores de blob, não SHA-256. Revalidar antes de cada delta; marcar STALE se fonte crítica mudar. Head atual e SHA de merge obtidos do Git remoto; novo Context Lock obrigatório para WEB-IMP-001. Não anexar material privado.

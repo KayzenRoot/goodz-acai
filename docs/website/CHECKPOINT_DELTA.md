@@ -1,11 +1,11 @@
-# Checkpoint Delta — GOODZ-WEB-DISCOVERY-001 (PROPOSED)
+# Checkpoint Delta — GOODZ-WEB-DISCOVERY-001 (APPROVED)
 
-Não é checkpoint aprovado. Aplicar apenas após aceite explícito do proprietário, auditoria e CI do head vigente. Base: 7c2ea7b34f0ec3d674c0d82463e096c8b6988701; PR #4. Evidência e limitações em [Audit Report](AUDIT_REPORT.md).
+Aprovado integralmente pelo proprietário em 28/11/2026, incluindo autorização de merge da PR #4 após CI final. Nenhuma autorização de implementação. Base: 7c2ea7b34f0ec3d674c0d82463e096c8b6988701; head auditado: a8fc1601293a7730a4c5f5dfc0c610bfd4238b0d. [Audit Report](AUDIT_REPORT.md).
 
-## Delta proposto
-- Registrar Source Pack digital v1.0 como baseline aprovada após D08, sem alterar checkpoint histórico de preservação.
-- Manter 20 ADRs: 17 aprovados, 2 herdados e WEB-ADR-017 pendente de preflight. Registrar 24 requisitos e gates técnicos/comerciais.
-- Aprovar explicitamente requisitos, DoD, plano de testes e sequência de backlog; confirmar distinção entre V1 técnica em PRE_LAUNCH autorizado e ACTIVE sujeito à homologação comercial.
-- Manter pendências de domínio/plano/Access, assets/licenças e operação nos gates próprios; não declarar resolvidas.
-- Após aceite, atualizar CHECKPOINT e status dos documentos afetados na mesma PR; CI verde no head final, merge autorizado e releitura de main. Registrar evidência objetiva do merge sem exigir que um documento contenha seu próprio SHA.
-- Somente depois de D08 concluído, compilar o próximo Work Order WEB-IMP-001 (governança/guard/CI), risco ELEVATED inicial. Nenhum código de aplicação nesta PR.
+## Delta aprovado
+- Source Pack digital v1.0 como baseline, sem alterar checkpoint histórico de preservação.
+- Manter 20 ADRs: 17 aprovados, 2 herdados e WEB-ADR-017 pendente de preflight. 24 requisitos e gates técnicos/comerciais.
+- Requisitos, DoD, plano de testes, metas de qualidade, sequência de backlog e distinção PRE_LAUNCH/ACTIVE aprovados.
+- Pendências de domínio/plano/Access, assets/licenças e operação permanecem nos gates próprios.
+- Status e documentos afetados reconciliados na mesma PR #4. D08 só concluído após CI verde no head de fechamento, merge e releitura de main; evidência do merge no registro remoto da PR, sem autorreferência de SHA.
+- Próximo incremento necessário após D08 e nova ordem do proprietário: WEB-IMP-001 (governança/guard/CI), risco inicial ELEVATED. Não iniciar implementação nem emitir Work Order executável nesta fase.

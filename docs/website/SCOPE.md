@@ -12,4 +12,4 @@ Checkout próprio, pagamentos, carrinho, My Way transacional, autenticação, pe
 ## OUT OF SCOPE
 Código da aplicação nesta fase, contratação, DNS, deploy, ativação real de canais, pedidos reais, publicação de SKUs não homologados, originais comerciais, pastelaria e GOODZ Menu/SaaS. Não alterar visibilidade agora. Não criar backend ou banco por antecipação.
 
-Proposta de conclusão técnica em PRE_LAUNCH autorizado, sem declarar lançamento comercial; ACTIVE exige gate próprio. Critérios finais aguardam aceite. O escopo histórico de preservação permanece intacto; novo Work Order aprovado autoriza somente planejamento.
+Conclusão técnica em PRE_LAUNCH autorizado aprovada, sem declarar lançamento comercial; ACTIVE exige gate próprio. Critérios finais aprovados. O escopo histórico de preservação permanece intacto; novo Work Order aprovado autoriza somente planejamento.

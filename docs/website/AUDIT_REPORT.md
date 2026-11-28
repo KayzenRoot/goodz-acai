@@ -1,7 +1,7 @@
 # Audit Report e Evidence Bundle — GOODZ-WEB-DISCOVERY-001
 
 Data: 28/11/2026. Risco STANDARD (documental). PR #4; branch docs/GOODZ-WEB-DISCOVERY-001.
-Veredito sobre o conteúdo consolidado: APPROVED FOR OWNER REVIEW, condicionado ao CI verde no head que incorpora este relatório e à revisão das alterações anexas. Não equivale a D08, aprovação do checkpoint, merge ou autorização de implementação.
+Veredito documental: APPROVED pelo proprietário em 28/11/2026, incluindo requisitos, DoD, backlog, testes, separação técnica/comercial, auditoria e Checkpoint Delta. Merge da PR #4 autorizado após CI verde no head de fechamento. D08 exige confirmação remota do merge e releitura de main; não autoriza implementação.
 
 ## Evidência Git
 - Base pública: 7c2ea7b34f0ec3d674c0d82463e096c8b6988701.
@@ -23,10 +23,10 @@ Veredito sobre o conteúdo consolidado: APPROVED FOR OWNER REVIEW, condicionado 
 | D02 | PASS | WEB-ADR-012/018/020 aprovados pelo proprietário; WEB-ADR-017 pendente de preflight |
 | D03 | PASS no conteúdo; anexos adicionados neste delta | 20 documentos, links e IDs verificados; revalidar head final |
 | D04 | PASS | 24 requisitos com classe/aceite/incremento; plano de testes e backlog |
-| D05 | PASS | UX Urban e identidade preservadas; export estático, canais externos, fail-closed/allowlist, Direct Upload e gates coerentes; conclusão técnica separada de ACTIVE ainda candidata ao aceite |
+| D05 | PASS | UX Urban e identidade preservadas; export estático, canais externos, fail-closed/allowlist, Direct Upload e gates coerentes; conclusão técnica separada de ACTIVE aprovada pelo proprietário |
 | D06 | PASS | Markdown exclusivo; sem binário, implementação ou serviço; fronteira empresarial mantida |
 | D07 | PASS no head de conteúdo; CI final requerido | Evidência acima; revalidar delta de fechamento e checks do head final |
-| D08 | PENDING | Aceite final do proprietário, promoção autorizada do delta, CI e merge; não executar neste turno |
+| D08 | Aceite APPROVED; fechamento por evidência remota | Aprovação explícita recebida; delta autorizado; CI do head de fechamento, merge e releitura de main registrados na PR #4 |
 
 ## Findings, riscos e dependências
 | ID | Severidade / estado | Tratamento |
@@ -43,5 +43,11 @@ Nenhum finding HIGH/CRITICAL conhecido no conteúdo documental avaliado. Riscos 
 ## Correções e decisões
 - O lote inicial de consolidação excedeu o limite de chamadas do conector antes de alterar a branch; dividido em três commits documentais com atualização não forçada e releitura.
 - Status antigos de UX, tokens, segurança e release reconciliados às aprovações explícitas.
-- Requisitos rastreáveis, DoD e backlog candidatos a aceite; separação da conclusão técnica PRE_LAUNCH e abertura ACTIVE proposta, não presumida aprovada.
-- Nenhum novo escopo funcional foi implementado. Próximo incremento somente após D08: WEB-IMP-001, ainda sem Work Order executável.
+- Requisitos rastreáveis, DoD, backlog, plano de testes e separação PRE_LAUNCH/ACTIVE aprovados explicitamente.
+- Nenhum novo escopo funcional foi implementado. Próximo incremento somente após D08 e nova ordem do proprietário: WEB-IMP-001, ainda sem Work Order executável.
+
+## Evidência de aceite e fechamento
+- Head de revisão do proprietário: a8fc1601293a7730a4c5f5dfc0c610bfd4238b0d; 22 Markdown (20 canônicos + 2 anexos), 48 links locais válidos, zero whitespace e zero matches nos padrões auditados; CI [run 46174835681](https://github.com/KayzenRoot/goodz-acai/actions/runs/46174835681) success. Source Pack guard, Socket Security Pull Request Alerts e Project Report passaram; SonarCloud também confirmado success no head de revisão na consulta imediatamente anterior ao fechamento.
+- Ruleset GOODZ-Main-Protection ID 28293520 confirmado ativo, sem bypass, check documental obrigatório e squash. Base pública e main privada inalteradas antes do fechamento.
+- O proprietário aprovou integralmente o pacote, requisitos, DoD, backlog, plano de testes, separação técnica/comercial, auditoria e Checkpoint Delta e autorizou finalizar o checkpoint e mesclar a PR #4 após CI final, proibindo iniciar implementação.
+- O commit de fechamento apenas reconcilia status e registra essa aprovação; resultados do CI desse commit e merge serão comprovados na PR #4 e no Git, não por autorreferência de SHA.
