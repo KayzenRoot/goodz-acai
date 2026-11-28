@@ -1,9 +1,9 @@
-# Architecture — proposta técnica v0.3
+# Architecture — direção aprovada e detalhamento v0.4
 
 ## Stack aprovada
-Next.js + React + TypeScript (WEB-ADR-008). App Router e export estático propostos (WEB-ADR-013). A V1 não exige runtime de aplicação. Next.js gera HTML, CSS, JS e assets em out/ via next build. Server Components executados no build; Client Components somente onde interação exige, sem hidratação global desnecessária. Rotas de catálogo geradas a partir de slugs publicados com generateStaticParams; inexistentes retornam 404. Sem cookies/headers de requisição, Server Actions, rotas dinâmicas sem parâmetros gerados, ISR ou otimização padrão de next/image que exige servidor. Imagens previamente otimizadas ou loader compatível avaliado, dimensões e formatos responsivos.
+Next.js + React + TypeScript (WEB-ADR-008). App Router e export estático aprovados (WEB-ADR-013). A V1 não exige runtime de aplicação. Next.js gera HTML, CSS, JS e assets em out/ via next build. Server Components executados no build; Client Components somente onde interação exige, sem hidratação global desnecessária. Rotas de catálogo geradas a partir de slugs publicados com generateStaticParams; inexistentes retornam 404. Sem cookies/headers de requisição, Server Actions, rotas dinâmicas sem parâmetros gerados, ISR ou otimização padrão de next/image que exige servidor. Imagens previamente otimizadas ou loader compatível avaliado, dimensões e formatos responsivos.
 
-## Camadas e estrutura proposta
+## Camadas aprovadas e estrutura proposta
 - src/app: layout e rotas; páginas iniciais, cardápio, produto, sobre, delivery e contato conforme UX aprovada.
 - src/components: componentes reutilizáveis; src/styles: tokens semânticos.
 - src/domain/catalog, launch-policy, channels: regras puras e tipadas sem dependência de React ou provedor.
@@ -12,7 +12,7 @@ Next.js + React + TypeScript (WEB-ADR-008). App Router e export estático propos
 - tests: unitários, integração/build e E2E. Não criar diretórios vazios para funcionalidades futuras.
 Estrutura final depende de preflight e desenho de rotas. Preservar documentação existente, sem monorepo ou microsserviços antecipados.
 
-## Toolchain candidata (WEB-ADR-014)
+## Toolchain aprovada (WEB-ADR-014)
 Tailwind CSS e CSS Variables para tokens; CSS nativo onde suficiente; evitar duplicação de estilos. TypeScript strict; Zod para validação de dados/config na fronteira do build; pnpm com lockfile e instalação congelada; ESLint via CLI compatível; Vitest para regras puras; Playwright para E2E. Node LTS suportado pelo Next e host, versões estáveis e corrigidas fixadas no preflight; avaliar dependências e licenças. Não adicionar bibliotecas sem necessidade demonstrada.
 
 ## Política de lançamento e dados
@@ -25,3 +25,6 @@ Sem banco, login, backend, CMS, filas, checkout ou pagamentos na V1. Comércio p
 https://nextjs.org/docs/app/guides/static-exports
 https://nextjs.org/docs/app/getting-started/server-and-client-components
 https://nextjs.org/docs/app/getting-started/deploying
+
+## Hospedagem
+Cloudflare Pages aprovado (WEB-ADR-015). Direct Upload do artefato auditado via GitHub Actions/Wrangler proposto (WEB-ADR-016). Sem Pages Functions ou Workers na V1. Ver DEPLOYMENT.md. Nenhum projeto criado.

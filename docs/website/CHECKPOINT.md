@@ -3,8 +3,7 @@
 Estado: DISCOVERY_IN_PROGRESS (rascunho, não aprovação final).
 Data: 28/11/2026. [Context Lock](CONTEXT_LOCK.md).
 
-Aprovados: evolutivo, V1 vitrine, conversão configurável, ciclo de lançamento, desenvolvimento no repositório público e privatização posterior, WhatsApp/iFood/99Food, Next.js + React + TypeScript.
-Propostas: mobile-first, App Router e export estático, toolchain auxiliar, arquitetura modular, fail-closed, metas de qualidade e governança de conteúdo.
-Pendências: aprovação da toolchain e modo de build, hospedagem/domínio e orçamento, ordem de canais, URLs oficiais, ativos visuais e catálogo homologados, condições operacionais, revisão de requisitos, DoD e auditoria final.
-Source Pack em rascunho; não há implementação ou deploy. Main e repositório privado não modificados. Privatização não executada.
-A próxima ação permanece dentro deste Work Order e PR; não avançar à implementação sem aprovação objetiva.
+Aprovados: evolutivo, V1 vitrine, multicanal, ciclo de lançamento, desenvolvimento público e privatização posterior, WhatsApp/iFood/99Food, Next.js + React + TypeScript, mobile-first, arquitetura modular, App Router/export estático, toolchain complementar e Cloudflare Pages como direção.
+Propostas: Direct Upload do artefato auditado, fail-closed/allowlist, UX detalhada, rotas, design system, metas de qualidade e governança de conteúdo.
+Pendências: UX e wireframes, método de deploy, plano/orçamento/domínio e Access, ordem e URLs de canais, ativos e catálogo homologados, condições operacionais, revisão de requisitos/DoD, Evidence Bundle e auditoria final. Pendências comerciais bloqueiam ACTIVE, não discovery.
+Sem código, contratação, deploy, privatização ou alteração de main/arquivo privado. Mesmo Work Order e PR; não avançar antes da aprovação objetiva.

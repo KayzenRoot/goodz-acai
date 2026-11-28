@@ -1,24 +1,28 @@
-# Deployment — proposta e gates
+# Deployment — Cloudflare Pages (direção aprovada)
 
-Nenhum deploy neste Work Order. Escolher host que permita uso comercial, preview protegido, HTTPS, deploy via Git/artefato, rollback, headers, custo previsível e integração com repo público e privado. Domínio e orçamento pendentes. Não presumir plano gratuito comercial.
-Estados: PREVIEW protegido (não basta noindex), PRE_LAUNCH público institucional e ACTIVE após aprovação técnica e operacional. Build/config padrão não comercial. Publicação ativa exige catálogo e canais liberados, condições comerciais, validação legal/operacional e autorização. Rollback para release anterior compatível ou rebuild não comercial; testar cache/CDN e remoção de CTA.
-CI: aproveitar workflow documental atual; antes do código, adaptar guard para assets explicitamente autorizados e acrescentar checks de aplicação. Não reduzir segurança. Sem segredos no CI público, sem acessar arquivo privado.
-Após conclusão do site, privatização em ação administrativa própria: verificar clones/forks já públicos, dependências de hospedagem, GitHub Pages, quota Actions, plano/rulesets e proteções efetivas, acesso do executor, rollback e continuidade do domínio. Confirmar e validar após a troca. Não mudar visibilidade nem contratar agora.
-Referências oficiais: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility e https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/managing-rulesets-for-a-repository.
+Nenhum projeto, conta, DNS, deploy ou contratação neste Work Order. WEB-ADR-015 aprova provedor, não plano ou gasto. Free é candidato; confirmar termos aplicáveis ao uso comercial, elegibilidade, custos e configuração Access no preflight. Documentação em 28/11/2026: 500 builds Pages/mês, 1 simultâneo, timeout 20 minutos, 20.000 arquivos/site no Free e 100 domínios personalizados/projeto. Limites podem mudar; Direct Upload e GitHub Actions têm regras próprias. Não prometer custo zero ou SLA.
 
-## Comparativo de hospedagem (WEB-ADR-015 pendente)
-- Cloudflare Pages: candidato preferencial para export estático; documentação prevê Next.js estático, integração com repositórios públicos/privados, rollback e headers. Plano Free candidato sujeito a termos comerciais, limites vigentes e confirmação de conta. Previews são públicos por padrão; configurar Access antes de gerar preview remoto e testar aliases/URLs imutáveis, sem confiar em noindex. Avaliar Workers/OpenNext somente em fase futura que exija runtime.
-- Vercel Pro: alternativa com integração nativa Next.js e caminho futuro para runtime; Hobby é pessoal/não comercial, não elegível para GOODZ comercial. Pro/Enterprise, custos e escopo da proteção precisam de aprovação. Não contratar.
-- Netlify: alternativa estática com planos por créditos; confirmar uso comercial, limites e proteção de previews no plano escolhido. Não assumir custo zero.
-- GitHub Pages não é opção recomendada para site comercial e não resolve preview protegido; GitHub permanece fonte/CI.
+## Método proposto (WEB-ADR-016)
+Preferir projeto Direct Upload: GitHub Actions gera out/ com Node/pnpm fixados, lockfile congelado, lint, typecheck, unit, build, inspeção de artefato, E2E e benchmark. Manifesto hash e SHA de origem identificam exatamente o artefato autorizado a enviar via Wrangler fixado, sem rebuild no host. Direct Upload não pode ser convertido para integração Git no mesmo projeto; se optar por Git, desabilitar publicação automática e verificar equivalência do artefato. Decidir antes de criar projeto. Credencial de deploy com escopo mínimo em job confiável de release, nunca em PR não confiável, frontend ou bundle; sem conexão ao arquivo empresarial privado. Confirmar proteção de environment no plano GitHub; se indisponível, release manual autorizado com credencial restrita.
 
-Proposta de pipeline: instalação congelada > lint/typecheck > unit > build Next export > inspeção de artefato > E2E > benchmark > aprovação do deploy > smoke test. CI público sem credenciais de deploy em PR não confiável; deploy somente a partir de referência aprovada, permissões mínimas e ambiente autorizado. Desabilitar deploy automático irrestrito; nenhum push em main deve ativar venda por si só. Alterações de modo e canais são releases explícitos; rollback deve respeitar gates vigentes, nunca restaurar canal revogado.
+## Estados e proteção
+PREVIEW: ambiente local enquanto proteção remota não comprovada. Antes de publicar conteúdo de preview, configurar Access e provar negação a anônimos em todos os endpoints: alias de branch, hash imutável, domínio raiz pages.dev e customizado quando servirem preview. Access de previews sozinho não protege raiz ou domínio próprio. Se não for possível provar proteção, manter preview local. Apenas dados sanitizados/sintéticos.
+PRE_LAUNCH: público institucional autorizado, sem ofertas preliminares nem compra.
+ACTIVE: catálogo e canais liberados e condições comerciais, legais e operacionais confirmadas. Mudanças de modo/canais exigem release explícito; não são flags runtime. Push/merge em main não autoriza venda.
 
-Referências oficiais:
+## Recuperação
+Testar HTTPS, headers, status 404, rotas diretas, cache e endpoints. Preservar manifesto/artefato seguro de versão não comercial. Retenção Pages documentada: 30 dias, preservando 100 deployments recentes e produção atual; rollback nativo apenas produção elegível não excluída, não preview. Se rollback reativar SKU/canal revogado, publicar novo artefato seguro aprovado. Verificar aliases antigos e retirar acesso comercial obsoleto conforme capacidades do host; não prometer revogar cópias públicas.
+
+## Domínio e privatização
+Domínio, plano e orçamento pendentes WEB-ADR-017. DNS/HTTPS apenas após autorização. Antes de tornar goodz-acai privado após conclusão, verificar rulesets, CI, quotas, acessos, hospedagem, forks/clones, recuperação e permissões. Direct Upload reduz acoplamento do host ao Git mas exige validar CI e credenciais após troca. Não alterar visibilidade agora.
+
+## Referências oficiais
 https://developers.cloudflare.com/pages/framework-guides/nextjs/deploy-a-static-nextjs-site/
-https://developers.cloudflare.com/pages/get-started/git-integration/
+https://developers.cloudflare.com/pages/platform/limits/
+https://developers.cloudflare.com/pages/get-started/direct-upload/
 https://developers.cloudflare.com/pages/configuration/preview-deployments/
+https://developers.cloudflare.com/pages/platform/known-issues/
+https://developers.cloudflare.com/pages/configuration/branch-build-controls/
 https://developers.cloudflare.com/pages/configuration/rollbacks/
-https://vercel.com/docs/plans/hobby
-https://vercel.com/docs/deployment-protection
-https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/
+https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility
+https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/managing-rulesets-for-a-repository

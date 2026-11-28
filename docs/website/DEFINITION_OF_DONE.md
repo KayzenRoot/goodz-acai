@@ -2,8 +2,8 @@
 
 ## Discovery
 - Source Pack completo, links e IDs rastreáveis; Context Lock atual.
-- Decisões de produto aprovadas e stack aprovada, modo de build/toolchain/host decididos ou explicitamente bloqueados; nenhuma pendência técnica essencial ocultada.
-- Contratos, política de lançamento, dados e segurança, UI/UX, testes, deploy e backlog coerentes.
+- Decisões de produto, stack, modo de build, toolchain e direção de host aprovadas; método de deploy, proteção de preview, plano/domínio e UX tratados com decisão ou pendência explícita atribuída ao gate adequado; nenhuma pendência técnica essencial ocultada.
+- Contratos, política de lançamento, dados e segurança, UI/UX, testes, deploy e backlog coerentes; wireframes e decisões visuais suficientes para implementação.
 - CI documental verde no head, diff apenas autorizado, Evidence Bundle e auditoria sem HIGH/CRITICAL conhecido; Checkpoint Delta aprovado antes de merge.
 - Sem código, deploy ou alteração de visibilidade.
 
