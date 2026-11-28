@@ -1,9 +1,9 @@
 # Checkpoint de trabalho — GOODZ-WEB-DISCOVERY-001
 
-Estado: DISCOVERY_IN_PROGRESS (rascunho, não aprovação final).
+Estado: REVIEW_PENDING (candidato v1.0; não é checkpoint aprovado).
 Data: 28/11/2026. [Context Lock](CONTEXT_LOCK.md).
 
-Aprovados: evolutivo, V1 vitrine, multicanal, ciclo de lançamento, desenvolvimento público e privatização posterior, WhatsApp/iFood/99Food, Next.js + React + TypeScript, mobile-first, arquitetura modular, App Router/export estático, toolchain, Cloudflare Pages, Direct Upload via GitHub Actions condicionado ao preflight, GOODZ Urban.
-Propostas: fail-closed/allowlist (WEB-ADR-012), wireframes e fluxos (WEB-ADR-018), tokens/composição Urban (WEB-ADR-020), critérios de qualidade, contrato de release e governança de conteúdo.
-Pendências de discovery: aprovação das propostas de UX, segurança/publicação e critérios/DoD; Evidence Bundle final, auditoria e Checkpoint Delta. Plano/orçamento/domínio e Access serão verificados no preflight antes de serviço/deploy; ordem e URLs de canais, assets/licenças, SKU e operação são gates de conteúdo/ACTIVE, não confirmação de disponibilidade.
-Sem código, contratação, deploy, privatização ou alteração de main/arquivo privado. Mesmo Work Order e PR; não avançar antes da aprovação objetiva.
+Aprovados: evolutivo, vitrine, multicanal, ciclo de lançamento, desenvolvimento público e privatização posterior, WhatsApp/iFood/99Food, Next/React/TS, mobile-first, arquitetura estática modular, toolchain, Cloudflare Pages, Direct Upload, GOODZ Urban, wireframes, UX, Design System, fail-closed/allowlist e integridade de publicação.
+Consolidado para aceite: [Requirements](REQUIREMENTS.md), [Definition of Done](DEFINITION_OF_DONE.md), [Backlog](BACKLOG.md). Proposta de gate comercial ACTIVE separado da conclusão técnica PRE_LAUNCH.
+Pendências: WEB-ADR-017 no preflight de hospedagem; conteúdo, URLs, prioridade, licenças, SKU e operação no gate de publicação/ACTIVE. Guard histórico e proteção de preview são bloqueios dos respectivos incrementos.
+Sem implementação, contratação, deploy, privatização ou mudança em main/arquivo privado. Auditoria e aprovação/merge da PR #4 precedem qualquer novo Work Order. Não promover checkpoint antes do aceite final.

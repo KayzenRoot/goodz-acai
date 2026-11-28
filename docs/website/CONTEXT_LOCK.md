@@ -1,11 +1,11 @@
 # Context Lock — GOODZ-WEB-DISCOVERY-001
 
-Data: 28/11/2026. Estado: VALID para delta v0.5; main pública e head anterior reconsultados antes da atualização.
+Data: 28/11/2026. VALID para consolidação v1.0.
 Base pública: 7c2ea7b34f0ec3d674c0d82463e096c8b6988701.
 Branch: docs/GOODZ-WEB-DISCOVERY-001.
-Preservação privada: checkpoint aprovado, sem escrita privada.
+Main privada: 5318c1e57dd8066b65e8b0f2c12fb95f3dd2e146; sem escrita privada.
+Head anterior: 185f38806e3a9eeb1090c3c6a8d47aa8a88bc711; PR #4.
 
-## Fingerprints Git blob das fontes públicas
 | Fonte | Git blob |
 |---|---|
 | AGENTS.md | 323818d1225af6096a20dbb3e44c1f8ef764fa60 |
@@ -19,5 +19,4 @@ Preservação privada: checkpoint aprovado, sem escrita privada.
 | BRAND_GUIDELINES | 9977bcafc19606a9d407d6743dff9be1a73a1396 |
 | PUBLIC_PRIVATE_BOUNDARY | 6b6d92f9cf2497477c50f95e56d0d4df23f79dc0 |
 
-Head anterior do discovery: 59a16336eaa35b8260a3577a38d8de1c064831ee (PR #4). Aprovações WEB-ADR-016 e WEB-ADR-019; detalhamento WEB-ADR-018/020 proposto. Base pública permanece idêntica, fingerprints da base preservados. Nenhuma escrita privada.
-Identificadores de blob, não SHA-256. Revalidar base e fontes críticas antes de cada delta; se mudarem, marcar STALE. Head e PR obtidos do Git remoto. Não anexar material privado ao público.
+10/10 fingerprints conferidos na árvore base não truncada; WEB-ADR-012/018/020 aprovados pelo proprietário. Identificadores de blob, não SHA-256. Revalidar antes de cada delta; marcar STALE se fonte crítica mudar. Head atual obtido do Git remoto. Não anexar material privado.

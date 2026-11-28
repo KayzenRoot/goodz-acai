@@ -1,6 +1,20 @@
-# Backlog — planejamento V1
+# Backlog — sequência priorizada V1 (candidata à aprovação final)
 
-NECESSARY (discovery): completar e auditar Source Pack; stack, arquitetura, Cloudflare Pages, Direct Upload e direção Urban aprovados; revisar wireframes, tokens, fail-closed, critérios de aceite e gates; tratar plano/orçamento/domínio e Access no preflight de hospedagem, antes de contratação. Não contratar.
-NECESSARY (após discovery): adaptar guard e CI para software/assets aprovados; reconciliar instruções históricas de preservação por delta aprovado; bootstrap Next.js, implementação modular, testes, preview protegido, release autorizado, validação pós-deploy e privatização pós-conclusão em ação separada.
-IMPORTANT: avaliar analytics minimizado, métricas de conversão e governança de atualizações. FUTURE: comércio próprio, pagamentos, gestão de pedidos, integrações e fidelidade. Não antecipar.
-Dependências externas: homologação SKU, alergênicos, fotos/licenças, valores publicáveis, URLs WhatsApp/iFood/99Food, condições delivery, licença e operação. Terceira cópia independente empresarial pendente. Dependências comerciais bloqueiam ACTIVE, não discovery.
+IDs reservados, não Work Orders autorizados. Cada incremento exige Context Lock, preflight, Evidence Bundle, PR, auditoria, Checkpoint Delta e merge antes do seguinte. Não iniciar agora.
+
+| Ordem | ID | Escopo NECESSARY | Dependência | Gate e evidência mínima | Risco inicial |
+|---|---|---|---|---|---|
+| 0 | GOODZ-WEB-DISCOVERY-001 | Fechar planejamento | Preservação APPROVED | Source Pack auditado, CI, aprovação final, merge | STANDARD |
+| 1 | WEB-IMP-001 | Transição de governança, guard e CI | 0 | Reconciliar AGENTS/README/SECURITY e instruções históricas; adaptar validador para código/ativos allowlisted; testes positivos/negativos; preservar proteção e impedir acesso privado | ELEVATED |
+| 2 | WEB-IMP-002 | Bootstrap Next.js e toolchain | 1 | Versões/compatibilidade/licenças, lockfile, instalação limpa, lint/typecheck/unit/build estático e CI | STANDARD |
+| 3 | WEB-IMP-003 | Catálogo, lançamento e canais | 2 | Schemas, IDs, 24 combinações modo/canais, entradas inválidas, allowlist, fail-closed e fixtures sintéticas | STANDARD |
+| 4 | WEB-IMP-004 | Design System Urban e shell institucional | 3 | Tokens, layout, navegação, acessibilidade, assets autorizados ou placeholders de teste, home/pré-lançamento | STANDARD |
+| 5 | WEB-IMP-005 | Cardápio, produto, canais e SEO | 4 | Rotas estáticas, variantes, estados, 404, destino externo simulado, metadados por modo e inspeção de build | STANDARD |
+| 6 | WEB-IMP-006 | Regressão integrada e preparação de release | 5 | E2E, acessibilidade manual/automática, benchmark, dependências e bundle; manifesto e verificação negativa; nenhum HIGH/CRITICAL | ELEVATED |
+| 7 | WEB-IMP-007 | Preflight Cloudflare e deploy validado | 6 + autorização administrativa | Resolver WEB-ADR-017, plano/domínio/Access; Direct Upload do artefato aprovado, proteção de preview, smoke e recuperação | ELEVATED |
+| 8 | WEB-IMP-008 | Conteúdo, publicação e encerramento V1 | 7 + autorização/gates de conteúdo | Publicação institucional autorizada ou ACTIVE somente com operação homologada; evidências no host, DoD e auditoria final | ELEVATED |
+| 9 | WEB-ADMIN-001 | Privatização após conclusão | 8 + autorização explícita | Plano, rulesets, CI, acesso, continuidade e recuperação; releitura após mudança | ELEVATED |
+
+Riscos reavaliados no preflight. Contratação, DNS e publicação são ações separadas sujeitas a autorização. Se preview remoto não puder ser protegido, bloquear o gate; preview local não comprova deploy. Proposta para aceite final: V1 técnica pode concluir em PRE_LAUNCH autorizado com todos os gates técnicos satisfeitos; ACTIVE permanece bloqueado até homologação comercial, sem alegação de abertura.
+
+IMPORTANT: FUTURE-ANALYTICS, métricas minimizadas somente com aprovação. FUTURE: checkout, pagamentos, carrinho, My Way transacional, gestão de pedidos, integrações, fidelidade, PWA. OUT OF SCOPE: pastelaria, GOODZ Menu/SaaS, arquivos empresariais no site. Terceira cópia independente empresarial permanece pendente.
