@@ -21,6 +21,7 @@
 - Correction Delta de whitespace e reconciliação de contagens: `13f993cb5d38b2ede6b6fb5f6b31244aa90ad815`.
 - Checkpoint/evidência: `7ddc402547d64843d24d09534107b0282ed8083f`.
 - Atualização de status do repositório: `75f8779cf57ef17b2ec60736cf42718f69f393df`.
+- Checkpoint atualizado: `59cb34234a248663d06645d5a97f92eba025385e`.
 - PR #1: https://github.com/KayzenRoot/goodz-acai/pull/1 — aberta, ready for review, não mesclada.
 
 ## CI e correções
@@ -29,6 +30,8 @@
 - Run #3 (commit 13f993c): PASS no validador, sintaxe e whitespace.
 - Run #4 (commit 7ddc402): PASS no validador, sintaxe Python e `git diff --check`.
 - Run #5 (commit 75f8779): PASS no validador, sintaxe Python e `git diff --check`.
+- Run #6 (commit 59cb342): PASS no validador, sintaxe Python e `git diff --check`.
+- Run #6 mostrou aviso não bloqueante de runtime Node 20 nas actions v4/v5. O workflow foi atualizado para actions v7 com SHAs imutáveis verificados; a nova revisão precisa concluir CI.
 - Auditoria do patch: 35 arquivos; nenhuma extensão binária bloqueada, padrão de segredo, email/telefone, valor monetário comercial ou caminho sandbox detectado.
 
 ## Estado da migração

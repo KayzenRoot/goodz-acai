@@ -18,12 +18,10 @@ A aba de temperaturas do Operations possui 100 linhas disponíveis para registro
 
 ## CI e auditoria pública
 - PR #1: https://github.com/KayzenRoot/goodz-acai/pull/1
-- Último head integralmente auditado: `7ddc402547d64843d24d09534107b0282ed8083f`
-- GitHub Actions run #4: https://github.com/KayzenRoot/goodz-acai/actions/runs/46139658332 — PASS.
-- Validador Source Pack: PASS (35 arquivos).
-- Sintaxe Python: PASS.
-- `git diff --check`: PASS.
-- Auditoria de diff: 0 binários bloqueados, 0 padrões de segredo, 0 emails/telefones, 0 valores monetários comerciais e 0 caminhos sandbox.
+- Head SHA e último check: consultar metadados e checks atuais da PR.
+- Runs #4, #5 e #6 passaram no validador Source Pack, sintaxe Python e `git diff --check`.
+- O workflow atual fixa actions externas por SHA e usa permissões `contents: read`.
+- Auditoria do diff: 0 binários bloqueados, 0 padrões de segredo, 0 emails/telefones, 0 valores monetários comerciais e 0 caminhos sandbox.
 
 ## Limitações
 Hashes de ZIP provam a identidade do pacote, não a conformidade física das artes. Contagem de fórmulas e abas prova estrutura de planilha, não a validade das premissas. A auditoria do GitHub não substitui homologação comercial, sanitária ou jurídica.

@@ -9,6 +9,7 @@
 6. Ausência de referências a caminhos sandbox locais.
 7. `git diff --check`.
 8. Compilação sintática do validador Python.
+9. Actions externas fixadas por SHA imutável e permissões mínimas `contents: read`.
 
 ## Verificação de fontes
 - Confirmar hash dos originais materializados.
