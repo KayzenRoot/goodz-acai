@@ -34,3 +34,6 @@ Operação, regularização e condições de delivery confirmadas; identificaç�
 
 ## Pós-conclusão
 WEB-ADMIN-001: privatização após V1 concluída e autorização específica; verificar regras/CI/host/acesso antes e depois. Não prometer revogar clones públicos.
+
+## Evidência visual complementar (proposta de delta)
+Para V04/V05, exigir revisão humana da implementação contra [Visual Lock](VISUAL_LOCK.md), screenshots em viewports de referência e aceite explícito do proprietário de qualquer divergência relevante, com licenças e hashes de assets. Este delta não dispensa requisitos anteriores nem modifica a conclusão do discovery histórico.

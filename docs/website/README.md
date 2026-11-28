@@ -15,3 +15,6 @@ Work Order GOODZ-WEB-DISCOVERY-001. Estado: APPROVED para planejamento; efetiva�
 10. [Audit Report e Evidence Bundle](AUDIT_REPORT.md), [Checkpoint Delta aprovado](CHECKPOINT_DELTA.md)
 
 Direção de produto, stack, arquitetura estática, toolchain, Cloudflare Pages, Direct Upload e GOODZ Urban aprovados. Wireframes, UX, tokens e políticas fail-closed/publicação aprovados. Requisitos, DoD, plano de testes, backlog e separação técnica/comercial aprovados pelo proprietário em 28/11/2026. Implementação exige nova ordem. Plano/domínio/Access pendentes de preflight. Git, evidências e decisões aprovadas prevalecem; registrar conflitos, não sobrescrever.
+
+## Complemento visual
+[Visual Lock v1.0](VISUAL_LOCK.md), [inventário de assets](VISUAL_ASSET_MANIFEST.md) e [Work Order documental](VISUAL_LOCK_WORK_ORDER.md). Registro da escolha visual do proprietário; nenhuma implementação autorizada. Discovery histórico preservado.

@@ -26,3 +26,6 @@ Header/nav, hero, section heading, category filter, product card, variante, CTA,
 
 ## Governança de assets
 Somente derivativos explicitamente aprovados com origem, hash, licença, metadata e tamanho revisados; SVG sanitizado sem scripts/referências externas, WOFF2 licenciado, WebP/AVIF e fallback conforme necessidade. Não copiar kit integral nem presumir autorização de logos de marketplace. Mockups identificados como conceituais, nunca fotografia real. Nenhuma fonte, foto ou master foi selecionado ou publicado neste discovery.
+
+## Visual Lock
+[Referência aprovada](VISUAL_LOCK.md) e [inventário](VISUAL_ASSET_MANIFEST.md) especificam aparência, preservando masters e tokens. Fontes/fotos/grafismos separados ainda precisam de verificação, comparação e aprovação. Não substituir por aproximações silenciosas.
