@@ -27,7 +27,7 @@ D01–D07 auditáveis antes do aceite. D08 não pode ser autodeclarado pelo exec
 | V08 Conteúdo | Site publicado em modo autorizado PRE_LAUNCH ou ACTIVE; conteúdo exibido homologado, canonical/indexação coerentes, política de privacidade revisada; nenhum canal real não liberado |
 | V09 Encerramento | NECESSARY técnicos satisfeitos, PRs mescladas, docs/checkpoint atualizados, auditoria final e validação remota |
 
-WEB-R11 IMPORTANT não bloqueia V1. WEB-R16 pós-conclusão não é condição circular para terminar V1.
+Validação funcional do fluxo comercial deve ocorrer com fixtures sintéticas em testes/preview protegido enquanto os dados reais não forem liberados; nenhuma fixture ou rota preliminar no PRE_LAUNCH público. PRE_LAUNCH não dispensa os gates V01–V09 nem a homologação do conteúdo institucional exibido. WEB-R11 IMPORTANT não bloqueia V1. WEB-R16 pós-conclusão não é condição circular para terminar V1.
 
 ## Gate comercial ACTIVE separado
 Operação, regularização e condições de delivery confirmadas; identificação, conteúdo, fotos/licenças, volumes, alergênicos aprovados; ao menos um SKU e um canal elegível, URL oficial e propriedade verificadas; preço somente se homologado; autorização explícita e release/smoke V07. Sem evidência: ACTIVE BLOCKED. V1 técnica em PRE_LAUNCH não equivale a abertura comercial; esta distinção é proposta para aprovação final.
