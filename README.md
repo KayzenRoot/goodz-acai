@@ -2,7 +2,7 @@
 
 Repositório oficial de documentação e preservação do projeto GOODZ AÇAÍ.
 
-> **Status:** Source Pack v1.0 em consolidação e auditoria.
+> **Status:** Source Pack v1.0 pronto para revisão na PR #1.
 > **Escopo atual:** preservar decisões, planejamento, materiais de marca, cardápio, compras, fichas técnicas, finanças, operações, segurança alimentar e embalagens.
 > **Fora do escopo desta etapa:** planejamento, design, especificação ou implementação do site e de qualquer aplicação.
 
@@ -71,9 +71,9 @@ Originais não são sobrescritos. Duplicatas são identificadas por hash. Materi
 
 ## Estado atual
 
-- Repositório inicializado e Source Pack em consolidação.
+- Source Pack v1.0 disponível na PR #1, pronta para revisão.
 - Arquivos originais selecionados preservados em Library privada.
-- CI documental configurado nesta fase.
+- CI documental executado com sucesso na revisão auditada.
 - Nenhuma implementação de site ou aplicação autorizada.
 - Nenhuma unidade, produto, fornecedor, embalagem ou processo deve ser considerado homologado apenas por constar na documentação.
 

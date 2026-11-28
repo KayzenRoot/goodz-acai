@@ -19,13 +19,15 @@
 - Source Pack inicial: `f882a7047c4351b7fe507101861069faad22d3ee`.
 - Correction Delta do guard e referência normativa: `443259a533b24e65bcebd9fecee972e7429e375e`.
 - Correction Delta de whitespace e reconciliação de contagens: `13f993cb5d38b2ede6b6fb5f6b31244aa90ad815`.
-- PR #1: https://github.com/KayzenRoot/goodz-acai/pull/1 — draft, aberta, não mesclada.
+- Atualização do checkpoint/evidência: `7ddc402547d64843d24d09534107b0282ed8083f`.
+- PR #1: https://github.com/KayzenRoot/goodz-acai/pull/1 — aberta, ready for review, não mesclada.
 
 ## CI e correções
 - Run #1 (commit Source Pack inicial): FAIL porque o guard de caminho local detectou seu próprio literal de teste. Corrigido construindo o marcador por fragmentos.
 - Run #2: validador Source Pack PASS e sintaxe Python PASS; `git diff --check` FAIL por trailing spaces em Markdown. Corrigidos sem alterar o conteúdo semântico.
-- Run #3 (head atual): PASS no validador, sintaxe Python e `git diff --check`.
-- Auditoria do patch da PR: 35 arquivos; nenhuma extensão binária bloqueada, padrão de segredo, email/telefone, valor monetário comercial ou caminho sandbox detectado.
+- Run #3 (commit 13f993c): PASS no validador, sintaxe e whitespace.
+- Run #4 (commit 7ddc402): PASS no validador, sintaxe Python e `git diff --check`.
+- Auditoria do patch: 35 arquivos; nenhuma extensão binária bloqueada, padrão de segredo, email/telefone, valor monetário comercial ou caminho sandbox detectado.
 
 ## Estado da migração
-A documentação pública é uma representação sanitizada e rastreável; os originais continuam no arquivo privado. O inventário de conteúdo interno dos ZIPs está resumido em EVIDENCE_INDEX e nos próprios manifestos dos pacotes. O checkpoint atual é READY_FOR_REVIEW; aguarda revisão/autorização para merge.
+A documentação pública é uma representação sanitizada e rastreável; os originais continuam no arquivo privado. O inventário de conteúdo interno dos ZIPs está resumido em EVIDENCE_INDEX e nos próprios manifestos dos pacotes. O checkpoint está READY_FOR_REVIEW e aguarda revisão/autorização para merge.
