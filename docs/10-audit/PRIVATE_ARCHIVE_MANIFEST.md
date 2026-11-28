@@ -11,8 +11,8 @@ Os 12 originais abaixo foram preservados na Library privada do proprietário e i
 
 ## Verificação em 28/11/2026
 - Library privada: 12/12 arquivos materializados e verificados por tamanho e SHA-256 contra `SOURCE_INVENTORY.md`/`ARCHIVE_MANIFEST.csv`; ZIP/XLSX/DOCX com CRC íntegro.
-- GitHub privado: `KayzenRoot/goodz-acai-private`, PR #1, head documental `2ac4ee702d17ff2a496ad97769d56631cb9f3451`; árvore recursiva completa e não truncada, com 12/12 caminhos, tamanhos e Git blob IDs correspondentes ao manifesto privado.
-- Clone limpo do head de correção `0cd7311955bcd47dd04a4280eac18651862b2d95`: 12/12 originais e 19/19 testes PASS. Dois commits posteriores são apenas documentais e a árvore atual preserva os mesmos 12 blobs.
+- GitHub privado: PR #1 mesclada em `main` no commit `1314ffd948aede3a1b5eab62f560ba9992b9046d`; árvore recursiva completa e não truncada, com 12/12 caminhos, tamanhos e Git blob IDs correspondentes ao manifesto privado.
+- Clone limpo do head de correção `0cd7311955bcd47dd04a4280eac18651862b2d95`: 12/12 originais e 19/19 testes PASS. Os commits posteriores são documentais e a árvore atual de main preserva os mesmos 12 blobs.
 
 ## Regras
 - Não mover, renomear, sobrescrever ou excluir os originais sem autorização.
