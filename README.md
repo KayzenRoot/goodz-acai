@@ -2,8 +2,8 @@
 
 Repositório oficial de documentação e preservação do projeto GOODZ AÇAÍ.
 
-> **Status:** preservação documental e organização do Source Pack.  
-> **Escopo atual:** consolidar decisões, planejamento, materiais de marca, operação, compras, fichas técnicas, finanças e segurança alimentar.  
+> **Status:** Source Pack v1.0 na PR #1; consulte o Checkpoint para estado auditado e autorização.
+> **Escopo atual:** preservar decisões, planejamento, materiais de marca, cardápio, compras, fichas técnicas, finanças, operações, segurança alimentar e embalagens.
 > **Fora do escopo desta etapa:** planejamento, design, especificação ou implementação do site e de qualquer aplicação.
 
 ## Identidade aprovada
@@ -17,9 +17,41 @@ Repositório oficial de documentação e preservação do projeto GOODZ AÇAÍ.
 - **Embalagem-base:** copos transparentes com identidade visual aplicada; tamanhos planejados de 300, 500, 700 e 1.000 ml
 - **Pastelaria:** negócio separado; não faz parte do escopo da GOODZ AÇAÍ.
 
-## Como navegar
+## Instruções para agentes e governança
 
-O Source Pack será organizado em `docs/` por domínio. O inventário de fontes, proveniência, hashes e decisões de migração ficará em `docs/10-audit/`.
+- [AGENTS.md](AGENTS.md): regras permanentes para Codex e outros agentes.
+- [Modelos de governança](docs/09-governance/TEMPLATES.md): Work Orders, ADRs, Evidence Bundles, auditorias e checkpoints.
+- [Template de Pull Request](.github/PULL_REQUEST_TEMPLATE.md): revisão de escopo, privacidade, testes e evidências.
+
+## Source Pack
+
+| Documento | Finalidade |
+|---|---|
+| [Project Overview](docs/00-project/PROJECT_OVERVIEW.md) | Visão e estado do projeto |
+| [Source Hierarchy](docs/00-project/SOURCE_HIERARCHY.md) | Precedência das fontes |
+| [Requirements](docs/00-project/REQUIREMENTS.md) | Requisitos de negócio e operação |
+| [Scope](docs/00-project/SCOPE.md) | Limites desta fase |
+| [Definition of Done](docs/00-project/DEFINITION_OF_DONE.md) | Critérios de conclusão |
+| [Checkpoint](docs/00-project/CHECKPOINT.md) | Estado verificável |
+| [Brand Guidelines](docs/01-brand/BRAND_GUIDELINES.md) | Identidade aprovada |
+| [Positioning](docs/02-market/POSITIONING.md) | Público e posicionamento |
+| [Product Catalog](docs/03-menu/PRODUCT_CATALOG.md) | Linhas, tamanhos e combos |
+| [Procurement Policy](docs/04-procurement/PROCUREMENT_POLICY.md) | Compras e homologação |
+| [Technical Sheets](docs/04-procurement/TECHNICAL_SHEETS.md) | Fichas e validação de produto |
+| [Finance Model](docs/05-finance/FINANCE_MODEL.md) | Estrutura financeira |
+| [Operations Plan](docs/06-operations/OPERATIONS_PLAN.md) | Estrutura física e rotina |
+| [Food Safety Index](docs/07-food-safety/FOOD_SAFETY_INDEX.md) | MBP, MOP, POPs e formulários |
+| [Sanitary Regulations](docs/07-food-safety/SANITARY_REGULATIONS.md) | Referências normativas |
+| [Packaging Spec](docs/08-packaging/PACKAGING_SPEC.md) | Copos, adesivos e lacres |
+| [Architecture](docs/09-governance/ARCHITECTURE.md) | Fluxo operacional e gestão |
+| [Decisions Ledger](docs/09-governance/DECISIONS_LEDGER.md) | Decisões aprovadas e pendentes |
+| [Test Plan](docs/09-governance/TEST_PLAN.md) | Verificações documentais |
+| [Backlog](docs/09-governance/BACKLOG.md) | Pendências priorizadas |
+| [Source Inventory](docs/10-audit/SOURCE_INVENTORY.md) | Arquivos, versões e hashes |
+| [Private Archive Manifest](docs/10-audit/PRIVATE_ARCHIVE_MANIFEST.md) | Localização dos originais privados |
+| [Public/Private Boundary](docs/10-audit/PUBLIC_PRIVATE_BOUNDARY.md) | Política de publicação |
+| [Migration Log](docs/10-audit/MIGRATION_LOG.md) | Histórico de preservação |
+| [Open Issues](docs/10-audit/OPEN_ISSUES.md) | Lacunas e homologações pendentes |
 
 ## Hierarquia de fontes
 
@@ -35,14 +67,9 @@ Nenhuma divergência será resolvida silenciosamente. Valores, receitas, preços
 
 ## Segurança e publicação
 
-Este repositório é **público**. Não incluir:
-- credenciais, tokens, chaves ou segredos;
-- dados pessoais ou dados de clientes/funcionários;
-- cotações confidenciais, contatos privados ou condições negociadas;
-- planilhas financeiras completas, margens internas ou dados comerciais sensíveis;
-- documentos que contenham informações restritas sem sanitização e aprovação.
+Este repositório é **público**. Não incluir credenciais, tokens, chaves, dados pessoais, cotações confidenciais, contatos privados, condições negociadas, planilhas financeiras completas, margens internas ou documentos restritos sem sanitização e aprovação.
 
-Os arquivos-fonte sensíveis são preservados em arquivo privado separado. Consulte `docs/10-audit/PUBLIC_PRIVATE_BOUNDARY.md` e `docs/10-audit/SOURCE_INVENTORY.md`.
+Os arquivos-fonte sensíveis estão preservados em arquivo privado separado. Consulte [Public/Private Boundary](docs/10-audit/PUBLIC_PRIVATE_BOUNDARY.md) e [Source Inventory](docs/10-audit/SOURCE_INVENTORY.md).
 
 ## Princípio de preservação
 
@@ -50,10 +77,10 @@ Originais não são sobrescritos. Duplicatas são identificadas por hash. Materi
 
 ## Estado atual
 
-- Repositório inicializado para documentação.
-- Source Pack em construção.
-- Materiais de planejamento preservados e classificados.
-- Nenhuma implementação de site ou aplicação autorizada nesta etapa.
+- Source Pack v1.0 em revisão na PR #1.
+- Arquivos originais selecionados preservados na Library privada e no repositório GitHub privado.
+- CI documental executado com sucesso no head auditado; consulte Checkpoint e PR para o head final.
+- Nenhuma implementação de site ou aplicação autorizada.
 - Nenhuma unidade, produto, fornecedor, embalagem ou processo deve ser considerado homologado apenas por constar na documentação.
 
 ## Idioma
