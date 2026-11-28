@@ -2,7 +2,7 @@
 
 Repositório oficial de documentação e preservação do projeto GOODZ AÇAÍ.
 
-> **Status:** Source Pack v1.0 pronto para revisão na PR #1.
+> **Status:** Source Pack v1.0 na PR #1; consulte o Checkpoint para estado auditado e autorização.
 > **Escopo atual:** preservar decisões, planejamento, materiais de marca, cardápio, compras, fichas técnicas, finanças, operações, segurança alimentar e embalagens.
 > **Fora do escopo desta etapa:** planejamento, design, especificação ou implementação do site e de qualquer aplicação.
 
@@ -16,6 +16,12 @@ Repositório oficial de documentação e preservação do projeto GOODZ AÇAÍ.
 - **Posicionamento:** acessível, público amplo, operação delivery
 - **Embalagem-base:** copos transparentes com identidade visual aplicada; tamanhos planejados de 300, 500, 700 e 1.000 ml
 - **Pastelaria:** negócio separado; não faz parte do escopo da GOODZ AÇAÍ.
+
+## Instruções para agentes e governança
+
+- [AGENTS.md](AGENTS.md): regras permanentes para Codex e outros agentes.
+- [Modelos de governança](docs/09-governance/TEMPLATES.md): Work Orders, ADRs, Evidence Bundles, auditorias e checkpoints.
+- [Template de Pull Request](.github/PULL_REQUEST_TEMPLATE.md): revisão de escopo, privacidade, testes e evidências.
 
 ## Source Pack
 
@@ -71,9 +77,9 @@ Originais não são sobrescritos. Duplicatas são identificadas por hash. Materi
 
 ## Estado atual
 
-- Source Pack v1.0 disponível na PR #1, pronta para revisão.
-- Arquivos originais selecionados preservados em Library privada.
-- CI documental executado com sucesso na revisão auditada.
+- Source Pack v1.0 em revisão na PR #1.
+- Arquivos originais selecionados preservados na Library privada e no repositório GitHub privado.
+- CI documental executado com sucesso no head auditado; consulte Checkpoint e PR para o head final.
 - Nenhuma implementação de site ou aplicação autorizada.
 - Nenhuma unidade, produto, fornecedor, embalagem ou processo deve ser considerado homologado apenas por constar na documentação.
 
