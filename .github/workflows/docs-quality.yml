@@ -1,0 +1,31 @@
+name: GOODZ Documentation Quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  docs-quality:
+    name: Source Pack integrity and publication guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Source Pack
+        run: python scripts/validate_source_pack.py
+
+      - name: Validate Python syntax
+        run: python -m py_compile scripts/validate_source_pack.py
+
+      - name: Check whitespace errors
+        run: git diff --check

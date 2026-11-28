@@ -1,0 +1,24 @@
+# Local/editor
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+*.log
+
+# Secrets and private material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.db
+
+# Commercial source workbooks and archives must stay private
+*.xlsx
+*.xlsm
+*.xls
+*.zip
