@@ -19,8 +19,10 @@ Work Order GOODZ-WEB-DISCOVERY-001. [Decisões empresariais](../09-governance/DE
 | WEB-ADR-013 | App Router e export estático na V1 | APPROVED | Aprovação explícita da arquitetura estática |
 | WEB-ADR-014 | Tailwind CSS + CSS Variables, Zod, pnpm, ESLint, TypeScript strict, Vitest e Playwright | APPROVED | Aprovação explícita; compatibilidade e versões no preflight |
 | WEB-ADR-015 | Cloudflare Pages como direção de hospedagem | APPROVED | Escolha A do proprietário; sem contratação |
-| WEB-ADR-016 | Direct Upload do artefato auditado via GitHub Actions | PROPOSED | Evitar rebuild divergente e deploy automático |
+| WEB-ADR-016 | Direct Upload do artefato auditado via GitHub Actions | APPROVED | Aprovação explícita do proprietário em 28/11/2026; condicionada ao preflight de segurança e custos |
 | WEB-ADR-017 | Domínio, plano, orçamento e configuração Access | PENDING | Verificar termos, conta, limites e proteção |
-| WEB-ADR-018 | UX orientada ao cardápio, hierarquia e navegação móvel | PROPOSED | UI_UX; composição visual pendente |
+| WEB-ADR-018 | UX orientada ao cardápio, hierarquia e navegação móvel | PROPOSED | Wireframes textuais e estados em UI_UX; aprovação de detalhes pendente |
+| WEB-ADR-019 | GOODZ Urban como expressão digital de GOODZ Mood | APPROVED | Escolha A do proprietário em 28/11/2026; não altera masters ou paleta |
+| WEB-ADR-020 | Design tokens, composição e critérios visuais Urban | PROPOSED | DESIGN_SYSTEM; aprovação de especificação e licenças pendentes |
 
-Canais escolhidos não comprovam cadastro, URL, horário nem operação. Privatização não revoga cópias públicas. Não mover originais comerciais. Método de deploy, plano, domínio e detalhamento visual pendentes. Não iniciar código.
+Canais escolhidos não comprovam cadastro, URL, horário nem operação. Privatização não revoga cópias públicas. Não mover originais comerciais. Direct Upload e Urban aprovados; plano, domínio, Access e detalhamento visual pendentes. Não iniciar código.

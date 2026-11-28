@@ -15,3 +15,6 @@ Unit via Vitest, E2E via Playwright com servidor estático servindo out/ e links
 
 ## Cloudflare e UX
 Testar rotas diretas/404, HTTPS, headers, proteção anônima de hash/branch/raiz/custom onde servirem preview, artefato identificado e equivalência do upload; rollback sem reativar destinos revogados. UX proposta: 320/375/768/1024/1440px, reflow/zoom, foco, teclado, leitor de tela, contraste dos tokens, reduced motion, categorias vazias e variante não liberada. Nenhum teste de aplicação executado agora.
+
+## GOODZ Urban e Direct Upload
+Casos propostos: revisar Home, Cardápio, detalhe, seletor de canais, pré-lançamento e 404 em 320/375/768/1024/1440px; snapshots de referência somente após wireframes aprovados; revisão humana da identidade e contraste de todos os estados; teclado/foco, Escape/retorno de foco se diálogo, reflow, reduced motion, sem conteúdo coberto por CTA fixo. Validar fontes/licenças e assets autorizados; sem usar mockup como foto real. Testar rejeição de manifesto adulterado, arquivos extras, modo errado, artefato de origem não aprovada e falta de autorização; verificar que release não recompila. Testar endpoints reais e recuperação segura só quando serviço autorizado. Nenhum desses testes de aplicação/deploy foi executado no discovery.

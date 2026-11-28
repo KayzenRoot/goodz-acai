@@ -1,7 +1,7 @@
 # Scope — GOODZ-WEB-DISCOVERY-001
 
 ## NECESSARY
-Planejar V1: marca, navegação responsiva, cardápio e detalhes de SKUs liberados, tamanhos aprovados, informações de delivery, encaminhamento WhatsApp/iFood/99Food, SEO, acessibilidade, ciclo de lançamento configurável, privacidade, testes e gates de publicação. Stack aprovada: Next.js + React + TypeScript, App Router, export estático, mobile-first, arquitetura modular e toolchain complementar. Cloudflare Pages como direção de hospedagem. Repositório de desenvolvimento: goodz-acai público. Arquivo empresarial separado.
+Planejar V1: marca, navegação responsiva, cardápio e detalhes de SKUs liberados, tamanhos aprovados, informações de delivery, encaminhamento WhatsApp/iFood/99Food, SEO, acessibilidade, ciclo de lançamento configurável, privacidade, testes e gates de publicação. Stack aprovada: Next.js + React + TypeScript, App Router, export estático, mobile-first, arquitetura modular e toolchain complementar. Cloudflare Pages e Direct Upload via GitHub Actions aprovados; GOODZ Urban como expressão digital da identidade existente. Repositório de desenvolvimento: goodz-acai público. Arquivo empresarial separado.
 
 ## IMPORTANT
 Métricas proporcionais e minimizadas, quando aprovadas; avaliação de métricas; plano/domínio pendentes. Não confundir clique com venda.

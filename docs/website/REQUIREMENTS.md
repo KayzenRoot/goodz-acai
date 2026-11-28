@@ -25,6 +25,8 @@ Referências: [decisões](DECISIONS_LEDGER.md), [catálogo](../03-menu/PRODUCT_C
 | WEB-R19 | Qualidade e portabilidade | WEB-ADR-014/015 | Lockfile, typecheck strict, lint, testes, artefato e rollback validados no host escolhido |
 | WEB-R20 | Cloudflare Pages | WEB-ADR-015 | Artefato estático, HTTPS, rotas, recuperação e proteção comprovados |
 | WEB-R21 | UX mobile-first | WEB-ADR-006/018 | Rotas/estados, reflow, teclado, 404 e ausência de conteúdo não liberado |
-| WEB-R22 | Integridade de release | WEB-ADR-016 proposto | Artefato identificado por SHA/manifesto, deploy autorizado sem rebuild divergente e preview protegido |
+| WEB-R22 | Integridade de release | WEB-ADR-016 | Artefato identificado por SHA/manifesto, deploy autorizado sem rebuild divergente e preview protegido |
+| WEB-R23 | Identidade digital Urban | WEB-ADR-019 | Energia visual GOODZ Mood, masters e paleta preservados; componentes e estados coerentes |
+| WEB-R24 | Navegação e estados do cardápio | WEB-ADR-018/020 propostos | Fluxo por categoria e variante, estados vazios e indisponíveis, navegação por teclado e sem oferta preliminar |
 
 Metas propostas de desempenho e acessibilidade em [Test Plan](TEST_BENCHMARK_PLAN.md). Nenhuma homologação comercial foi presumida.

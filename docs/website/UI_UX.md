@@ -1,8 +1,8 @@
-# UI/UX — especificação funcional proposta v0.4
+# UI/UX — especificação funcional proposta v0.5
 
-Mobile-first aprovado (WEB-ADR-006). GOODZ Mood e Berry Luxe herdados de [Brand Guidelines](../01-brand/BRAND_GUIDELINES.md). Layout e hierarquia detalhados são propostas (WEB-ADR-018), não arte final. Sem substituir masters.
+Mobile-first aprovado (WEB-ADR-006), GOODZ Urban aprovado como direção (WEB-ADR-019), GOODZ Mood/Berry Luxe herdados de [Brand Guidelines](../01-brand/BRAND_GUIDELINES.md). Wireframes textuais e comportamento ainda propostos (WEB-ADR-018/020), não layout final ou oferta comercial.
 
-## Rotas propostas
+## Rotas
 | Rota | Finalidade | PRE_LAUNCH | ACTIVE |
 |---|---|---|---|
 | / | Home | Institucional | Marca e catálogo liberado |
@@ -13,22 +13,24 @@ Mobile-first aprovado (WEB-ADR-006). GOODZ Mood e Berry Luxe herdados de [Brand 
 | /contato | Contatos autorizados | Institucional | Dados publicáveis |
 | /privacidade | Informações sobre tratamento | Conforme revisão | Conforme revisão |
 
-PREVIEW protegido, fixtures sintéticas/sanitizadas identificadas, nenhuma compra real. 404 real para rotas ausentes; não publicar catálogo vazio fictício.
+PREVIEW protegido, fixtures sintéticas/sanitizadas identificadas, nenhuma compra real. 404 real para rotas ausentes; não publicar catálogo fictício. Não inventar localização, horários, preço ou disponibilidade.
 
-## Home (ordem proposta)
-1. Header enxuto, logo oficial, navegação e acesso ao cardápio quando disponível.
-2. Hero com slogan e imagem autorizada; CTA Explorar cardápio em ACTIVE com catálogo liberado; institucional em PRE_LAUNCH.
-3. Categorias e destaques liberados, sem descontos, avaliações ou promoções inventados.
-4. My Way/Together somente se ofertas homologadas; sem montagem transacional.
-5. Como pedir: escolher produto, canal e finalizar fora do site.
-6. Delivery confirmado e rodapé com links, privacidade e identificação autorizada.
+## Wireframe 01 — Home ACTIVE (mobile)
+Header: logo oficial | menu acessível. Hero: slogan aprovado em duas linhas de impacto; grafismo Urban decorativo; fotografia autorizada de produto; CTA Explorar cardápio apenas com catálogo liberado. Categorias: chips acessíveis com rótulos e estado selecionado. Destaques: cards com foto, nome, descrição curta e ação Ver detalhes; sem desconto/avaliação inventada. Blocos My Way/Together somente se ofertas homologadas; não montar pedido na V1. Como pedir: selecionar produto, escolher canal e finalizar externamente. Delivery: condições verificadas. Footer: links e identificação aprovados.
+Desktop: header horizontal; hero em duas colunas (texto/produto); destaques em grid 3–4 colunas quando couber, sem mudar a ordem semântica. Mobile: uma coluna no hero; cards em uma ou duas colunas conforme legibilidade, sem cortar rótulos.
 
-## Cardápio e detalhe
-Autorais, Açaí puro, My Way e Together conforme [catálogo](../03-menu/PRODUCT_CATALOG.md). Só categorias não vazias e itens homologados. Cards com foto aprovada, nome, descrição, variantes e preço apenas se aprovado. Detalhe: variante por SKU, volume nominal validado, composição pública e alergênicos confirmados; sem receitas, gramagens ou preço interno. Não presumir todos os volumes em cada produto. Combos candidatos não equivalem a disponibilidade. Filtro simples acessível, sem busca complexa antecipada.
+## Wireframe 02 — Cardápio
+Header > título Cardápio > categorias visíveis apenas se houver itens liberados > grid de cards > rodapé. Filtro de categoria acessível e acionável por teclado; manter estado selecionado e fornecer retorno a Todos. Não exigir busca complexa. Card: imagem, nome, descrição curta, variantes disponíveis quando útil, preço apenas se aprovado, link de detalhe. Não inventar tamanho ou oferta. Estado sem itens elegíveis: mensagem neutra e navegação institucional; não renderizar SKU preliminar.
 
-## Conversão e acessibilidade
-Zero canais: informação sem CTA. Um: destino identificado. Dois/três: seletor acessível e ordem configurável, sem presumir prioridade. Preferir inline ou diálogo acessível com Escape e retorno de foco. CTA contextual exige variante e canal elegíveis; geral somente ACTIVE e canal elegível. Preview não aciona destinos reais. Não inferir horário, deep link ou confirmação de compra. Modo inválido falha fechado; suspender canal/release exige nova publicação.
-Mobile-first: faixas propostas 320–767, 768–1023 e 1024px+; testar reflow/zoom e tamanhos intermediários. Alvos preferencialmente 44px, foco visível, teclado, leitor de tela, reduced motion. CTA móvel persistente só se necessário e sem cobrir conteúdo/foco. Evitar autoplay, carrossel automático, popup invasivo e contagem regressiva sem data comprovada.
+## Wireframe 03 — Detalhe
+Breadcrumb e retorno ao cardápio > imagem oficial > nome e descrição/composição pública > alergênicos confirmados > seletor de variantes por SKU e volume nominal > preço somente se aprovado > ação de canal. Quando várias variantes elegíveis, exigir escolha explícita antes de CTA contextual; variante única pode estar selecionada. Sem seleção ou sem canal elegível: explicação clara e nenhuma navegação de compra. Se item revogado, não gerar rota no próximo release; 404 real. Sem carrinho, quantidade transacional ou montagem de My Way.
 
-## Pendências
-Wireframes, direção visual, assets/licenças, textos, URLs, ordem de canais, domínio e homologação operacional. Catálogo fonte permanece preliminar; nenhum SKU comprovadamente liberado. Prototipar com fixtures identificadas.
+## Wireframe 04 — Escolha de canal
+Resumo da seleção pública (produto/volume quando contextual), rótulo de destino e aviso de finalização externa. Zero canais: informação sem compra. Um: link identificado. Dois/três: opções WhatsApp, iFood, 99Food na ordem configurada; prioridade não definida pelo proprietário. Preferir seletor inline; se diálogo, Escape, foco inicial/retorno, sem armadilha. Não prometer deep link de SKU em marketplace, não inferir horário ou confirmação. PREVIEW intercepta/não aciona links reais. Falha de configuração: não navegar para destino inválido. CTA geral só ACTIVE com canal elegível. Suspensão requer release aprovado.
+
+## Wireframe 05 — PRE_LAUNCH / PREVIEW / 404
+PRE_LAUNCH: header institucional, hero GOODZ Urban com slogan, mensagem factual de pré-lançamento e rodapé institucional; sem cardápio, preço, produtos não liberados, promessa de data ou pedido. PREVIEW: ambiente protegido, indicação de protótipo e fixtures; nunca pedido real. 404: mensagem clara, link para Home e cardápio somente se disponível; status HTTP 404.
+
+## Responsividade e acessibilidade
+Faixas propostas 320–767, 768–1023 e 1024px+; reflow/zoom e tamanhos intermediários. Alvos preferencialmente 44px, foco visível, skip link, teclado, leitor de tela, reduced motion. Navegação sem hover obrigatório. CTA persistente só se necessário e sem cobrir conteúdo/foco. Evitar autoplay, carrossel automático, popup invasivo e contagem regressiva sem data comprovada. A energia Urban vem de composição e grafismos, não de interação ruidosa.
+Pendências: aprovação destes wireframes, assets/licenças, textos, URLs, prioridade de canais, domínio e homologação. Nenhum SKU comprovadamente liberado. Não tratar protótipo como foto real.
