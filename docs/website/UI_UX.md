@@ -37,3 +37,5 @@ Pendências de publicação: assets/licenças, textos, URLs, prioridade de canai
 
 ## Referência visual selecionada
 A composição selecionada pelo proprietário é obrigatória para fidelidade visual: [Visual Lock](VISUAL_LOCK.md). O detalhamento visual prevalece sobre a posição relativa conceitual dos wireframes onde houver diferença, sem sobrescrever comportamento aprovado, catálogo, acessibilidade ou gates de publicação. Conflitos exigem resolução explícita; não inventar conteúdo.
+
+Digital Asset Pack v1.0 aprovado como seleção visual de referência (WEB-ADR-022). Consultar [inventário](VISUAL_ASSET_MANIFEST.md). Aplicar os assets autorizados na composição travada, sem alterar rotas, comportamento ou gates de conteúdo. Não confundir aprovação de aparência com liberação de produtos.
