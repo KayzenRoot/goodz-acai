@@ -1,6 +1,7 @@
 # Migration Log
 
 ## 2026-11-28 — GOODZ-REPO-PRESERVATION-001
+
 - Inspecionado `KayzenRoot/goodz-acai`: repositório público, sem arquivos, branches ou commits antes do bootstrap; permissão administrativa e de escrita confirmada.
 - Criado commit inicial de bootstrap com README: `e36018330ccc743101e261db17a0bae9fbc8d106`.
 - Criada branch `docs/source-pack-v1.0` a partir de main.
@@ -15,25 +16,15 @@
 - Nenhum arquivo original foi alterado.
 - Nenhum site ou aplicação foi planejado ou implementado.
 
-## Commits e PR
-- Source Pack inicial: `f882a7047c4351b7fe507101861069faad22d3ee`.
-- Correction Delta do guard e referência normativa: `443259a533b24e65bcebd9fecee972e7429e375e`.
-- Correction Delta de whitespace e reconciliação de contagens: `13f993cb5d38b2ede6b6fb5f6b31244aa90ad815`.
-- Checkpoint/evidência: `7ddc402547d64843d24d09534107b0282ed8083f`.
-- Atualização de status do repositório: `75f8779cf57ef17b2ec60736cf42718f69f393df`.
-- Checkpoint atualizado: `59cb34234a248663d06645d5a97f92eba025385e`.
-- Pinagem das actions: `b9440b5734ccf69341e420b0d1539af63bfbe44d`.
-- Correction Delta para buscar o SHA-base da PR antes do diff: `4f5790af1f050f332587004c3c1e1052de9984e4`.
-- PR #1: https://github.com/KayzenRoot/goodz-acai/pull/1 — aberta, ready for review, não mesclada.
+## Revalidação final
+- Library privada: 12/12 arquivos materializados nesta revisão; tamanho, SHA-256 e Git blob IDs coincidem com o manifesto. CRC de ZIP/XLSX/DOCX PASS.
+- Repositório privado `KayzenRoot/goodz-acai-private`, head `2ac4ee702d17ff2a496ad97769d56631cb9f3451`: árvore recursiva completa, não truncada; 12/12 caminhos, tamanhos e Git blob IDs correspondem ao manifesto.
+- Clone limpo no head de correção `0cd7311955bcd47dd04a4280eac18651862b2d95`: 12/12 originais, 19/19 testes, auditor estrutural, scanner heurístico e `git diff --check` PASS. A comparação entre esse head e `2ac4ee7` mostra dois commits posteriores, ambos somente documentais; nenhum original, manifesto, script ou teste foi alterado.
+- Repositório público: 10 commits da PR #1 inspecionados. Não foram encontrados padrões de segredo, emails, telefones ou valores comerciais. O alerta de caminho local no primeiro commit é falso positivo do literal usado pelo próprio guard para detectar caminhos sandbox; o código foi posteriormente corrigido para construir o marcador por fragmentos.
+- Revalidação da Library e da árvore privada não equivale a backup independente 3-2-1. Terceira cópia sob controle do proprietário continua pendente.
 
-## CI e correções
-- Run #1: FAIL porque o guard de caminho local detectou seu próprio literal de teste. Corrigido construindo o marcador por fragmentos.
-- Run #2: validador Source Pack PASS e sintaxe Python PASS; `git diff --check` FAIL por trailing spaces em Markdown. Corrigidos sem alterar o conteúdo semântico.
-- Runs #3 a #6: PASS no validador, sintaxe Python e `git diff --check`.
-- Run #7: FAIL porque o SHA-base da PR não estava disponível no checkout após atualização das actions. Corrigido com fetch explícito do SHA-base.
-- Run #8 (head 4f5790a): PASS no validador, sintaxe Python, fetch do SHA-base e `git diff --check`.
-- As actions foram fixadas em SHAs imutáveis: checkout v7.0.1 e setup-python v7.1.0; o aviso de runtime Node 20 deixou de aparecer.
-- Auditoria do patch: 35 arquivos; nenhuma extensão binária bloqueada, padrão de segredo, email/telefone, valor monetário comercial ou caminho sandbox detectado.
-
-## Estado da migração
-A documentação pública é uma representação sanitizada e rastreável; os originais continuam no arquivo privado. O inventário de conteúdo interno dos ZIPs está resumido em EVIDENCE_INDEX e nos próprios manifestos dos pacotes. O checkpoint está READY_FOR_REVIEW e aguarda revisão/autorização para merge. Consultar o head SHA e o último check na PR antes de mesclar.
+## Governança
+- Ruleset público `GOODZ-Main-Protection` ID `28293520`: ativo, sem bypass, PR obrigatória, resolução de conversas, histórico linear, check obrigatório e squash.
+- Ruleset privado `GOODZ-Private-Archive-Protection` ID `28291723`: ativo, sem bypass, PR obrigatória, resolução de conversas, sem force-push/exclusão e squash.
+- PRs #1 foram aprovadas pelo proprietário para merge após CI final e validação dos gates. O SHA de merge será obtido da metadata de cada PR.
+- Nenhum site ou aplicação foi iniciado.
