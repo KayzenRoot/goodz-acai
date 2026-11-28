@@ -22,16 +22,17 @@
 - Checkpoint/evidência: `7ddc402547d64843d24d09534107b0282ed8083f`.
 - Atualização de status do repositório: `75f8779cf57ef17b2ec60736cf42718f69f393df`.
 - Checkpoint atualizado: `59cb34234a248663d06645d5a97f92eba025385e`.
+- Pinagem das actions: `b9440b5734ccf69341e420b0d1539af63bfbe44d`.
+- Correction Delta para buscar o SHA-base da PR antes do diff: `4f5790af1f050f332587004c3c1e1052de9984e4`.
 - PR #1: https://github.com/KayzenRoot/goodz-acai/pull/1 — aberta, ready for review, não mesclada.
 
 ## CI e correções
 - Run #1: FAIL porque o guard de caminho local detectou seu próprio literal de teste. Corrigido construindo o marcador por fragmentos.
 - Run #2: validador Source Pack PASS e sintaxe Python PASS; `git diff --check` FAIL por trailing spaces em Markdown. Corrigidos sem alterar o conteúdo semântico.
-- Run #3 (commit 13f993c): PASS no validador, sintaxe e whitespace.
-- Run #4 (commit 7ddc402): PASS no validador, sintaxe Python e `git diff --check`.
-- Run #5 (commit 75f8779): PASS no validador, sintaxe Python e `git diff --check`.
-- Run #6 (commit 59cb342): PASS no validador, sintaxe Python e `git diff --check`.
-- Run #6 mostrou aviso não bloqueante de runtime Node 20 nas actions v4/v5. O workflow foi atualizado para actions v7 com SHAs imutáveis verificados; a nova revisão precisa concluir CI.
+- Runs #3 a #6: PASS no validador, sintaxe Python e `git diff --check`.
+- Run #7: FAIL porque o SHA-base da PR não estava disponível no checkout após atualização das actions. Corrigido com fetch explícito do SHA-base.
+- Run #8 (head 4f5790a): PASS no validador, sintaxe Python, fetch do SHA-base e `git diff --check`.
+- As actions foram fixadas em SHAs imutáveis: checkout v7.0.1 e setup-python v7.1.0; o aviso de runtime Node 20 deixou de aparecer.
 - Auditoria do patch: 35 arquivos; nenhuma extensão binária bloqueada, padrão de segredo, email/telefone, valor monetário comercial ou caminho sandbox detectado.
 
 ## Estado da migração
