@@ -15,8 +15,11 @@
 - Integração de referência com Finance.
 - Checklist de implantação.
 
+## Estrutura inventariada
+O catálogo contém 42 equipamentos/alternativas. A aba de fornecedores de equipamentos contém 20 registros. A manutenção preventiva contém 17 tarefas propostas. A aba de temperaturas disponibiliza 100 linhas para registro, mas não contém leituras operacionais preenchidas na versão inventariada.
+
 ## Premissas
-O catálogo contém 42 linhas de equipamentos/alternativas. Preços são referências públicas históricas ou reservas, não cotações confirmadas. Potência e ciclo de energia são hipóteses, não dados garantidos pelo fabricante. Capacidade é teórica e depende de teste de tempo, equipe, gargalos, estoque e layout.
+Preços são referências públicas históricas ou reservas, não cotações confirmadas. Potência e ciclo de energia são hipóteses, não dados garantidos pelo fabricante. Capacidade é teórica e depende de teste de tempo, equipe, gargalos, estoque e layout.
 
 ## Cenários
 Start, Pro e Scale são cenários de planejamento de estrutura, não decisão de compra nem previsão de vendas. Cenários de estrutura e vendas devem permanecer separados.

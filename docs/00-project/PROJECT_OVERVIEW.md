@@ -1,7 +1,7 @@
 # GOODZ AÇAÍ — Project Overview
 
-**Versão documental:** 1.0  
-**Data-base das fontes:** 27/11/2026  
+**Versão documental:** 1.0
+**Data-base das fontes:** 27/11/2026
 **Estado:** planejamento e materiais documentados; implantação física/comercial não homologada.
 
 ## Propósito

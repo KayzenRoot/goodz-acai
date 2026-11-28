@@ -2,8 +2,8 @@
 
 Repositório oficial de documentação e preservação do projeto GOODZ AÇAÍ.
 
-> **Status:** Source Pack v1.0 em consolidação e auditoria.  
-> **Escopo atual:** preservar decisões, planejamento, materiais de marca, cardápio, compras, fichas técnicas, finanças, operações, segurança alimentar e embalagens.  
+> **Status:** Source Pack v1.0 em consolidação e auditoria.
+> **Escopo atual:** preservar decisões, planejamento, materiais de marca, cardápio, compras, fichas técnicas, finanças, operações, segurança alimentar e embalagens.
 > **Fora do escopo desta etapa:** planejamento, design, especificação ou implementação do site e de qualquer aplicação.
 
 ## Identidade aprovada

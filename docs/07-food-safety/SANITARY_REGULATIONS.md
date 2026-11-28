@@ -1,6 +1,6 @@
 # Referências sanitárias e transição normativa
 
-**Data-base do manual:** 27/11/2026.  
+**Data-base do manual:** 27/11/2026.
 **Uso:** registro de fontes para revisão; não é parecer jurídico ou aprovação sanitária.
 
 ## Referências registradas

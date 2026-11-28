@@ -1,6 +1,6 @@
 # Source Inventory — fontes GOODZ AÇAÍ
 
-**Data do inventário:** 28/11/2026  
+**Data do inventário:** 28/11/2026
 **Classificação:** fontes originais preservadas em arquivo privado; não publicar binários ou dados comerciais.
 
 | Arquivo | Tamanho (bytes) | SHA-256 | Conteúdo/escopo | Classificação | Preservação |
