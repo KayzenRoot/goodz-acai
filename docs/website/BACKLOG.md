@@ -18,3 +18,6 @@ IDs reservados, não Work Orders autorizados. Cada incremento exige Context Lock
 Riscos reavaliados no preflight. Contratação, DNS e publicação são ações separadas sujeitas a autorização. Se preview remoto não puder ser protegido, bloquear o gate; preview local não comprova deploy. Decisão aprovada: V1 técnica pode concluir em PRE_LAUNCH autorizado com todos os gates técnicos satisfeitos; ACTIVE permanece bloqueado até homologação comercial, sem alegação de abertura.
 
 IMPORTANT: FUTURE-ANALYTICS, métricas minimizadas somente com aprovação. FUTURE: checkout, pagamentos, carrinho, My Way transacional, gestão de pedidos, integrações, fidelidade, PWA. OUT OF SCOPE: pastelaria, GOODZ Menu/SaaS, arquivos empresariais no site. Terceira cópia independente empresarial permanece pendente.
+
+## Dependência visual aprovada
+GOODZ-WEB-VISUAL-LOCK-001 é complemento documental à ordem 0 (PR #5, fechamento condicionado ao CI e merge). [Pacote aprovado](VISUAL_ASSET_MANIFEST.md) e [Visual Lock](VISUAL_LOCK.md) obrigatórios em WEB-IMP-004/005/006. WEB-IMP-001 deve preservar guard e preparar futura allowlist sem importar o ZIP. Ordem técnica inalterada; nenhum incremento autorizado.

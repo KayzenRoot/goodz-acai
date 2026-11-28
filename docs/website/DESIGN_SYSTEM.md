@@ -26,3 +26,6 @@ Header/nav, hero, section heading, category filter, product card, variante, CTA,
 
 ## Governança de assets
 Somente derivativos explicitamente aprovados com origem, hash, licença, metadata e tamanho revisados; SVG sanitizado sem scripts/referências externas, WOFF2 licenciado, WebP/AVIF e fallback conforme necessidade. Não copiar kit integral nem presumir autorização de logos de marketplace. Mockups identificados como conceituais, nunca fotografia real. Nenhuma fonte, foto ou master foi selecionado ou publicado neste discovery.
+
+## Visual Lock
+[Referência aprovada](VISUAL_LOCK.md) e [inventário](VISUAL_ASSET_MANIFEST.md) especificam aparência, preservando masters e tokens. Digital Asset Pack v1.0 aprovado visualmente, com masters oficiais, imagens conceituais, grafismos e 24 ícones lineares. Licenças, segurança e allowlist ainda pendentes. Lato Black Italic 900 para hero, Lato Black 900 para seções, Bold 700 para produtos/ações e Regular 400 para corpo; aproximação visual aceita, família exata do mockup não comprovada. Obter fontes oficiais licenciadas no preflight e validar browser; sem fontes binárias no pacote. Não substituir por aproximações silenciosas.
