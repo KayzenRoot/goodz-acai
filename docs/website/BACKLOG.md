@@ -1,12 +1,12 @@
 # Backlog — sequência priorizada V1 (baseline aprovada)
 
-IDs de backlog não são autorizações. Cada incremento exige Work Order versionado, Context Lock, preflight, Evidence Bundle, PR, auditoria, Checkpoint Delta e merge autorizado antes do seguinte. WEB-IMP-001 tem auditoria técnica e aceite do proprietário registrados; fechamento condicionado ao CI, auditoria e aceite do head final, merge e releitura de main. Os incrementos seguintes continuam não autorizados.
+IDs de backlog não são autorizações. Cada incremento exige Work Order versionado, Context Lock, preflight, Evidence Bundle, PR, auditoria, Checkpoint Delta e merge autorizado antes do seguinte. WEB-IMP-001 foi integrado e validado na PR #6. WEB-IMP-002 possui auditoria técnica APPROVED e aceite do proprietário registrado; efetivação condicionada ao CI e aceite do head final, merge e validação da main. WEB-IMP-003 e seguintes não autorizados.
 
 | Ordem | ID | Escopo NECESSARY | Dependência | Gate e evidência mínima | Risco inicial |
 |---|---|---|---|---|---|
 | 0 | GOODZ-WEB-DISCOVERY-001 | Fechar planejamento | Preservação APPROVED | Source Pack auditado, CI, aprovação final, merge | STANDARD |
-| 1 | WEB-IMP-001 | Transição de governança, guard e CI | 0 | AC01–AC07 PASS técnico; [delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-001.md); conclusão após integração validada | ELEVATED |
-| 2 | WEB-IMP-002 | Bootstrap Next.js e toolchain | 1 | Versões/compatibilidade/licenças, lockfile, instalação limpa, lint/typecheck/unit/build estático e CI | STANDARD |
+| 1 | WEB-IMP-001 | Transição de governança, guard e CI | 0 | APPROVED e integrado; [fechamento](https://github.com/KayzenRoot/goodz-acai/pull/6#issuecomment-7256327944) | ELEVATED |
+| 2 | WEB-IMP-002 | Bootstrap Next.js e toolchain | 1 | AC01–AC07 PASS técnico; [delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-002.md); efetivação após integração validada | STANDARD |
 | 3 | WEB-IMP-003 | Catálogo, lançamento e canais | 2 | Schemas, IDs, 24 combinações modo/canais, entradas inválidas, allowlist, fail-closed e fixtures sintéticas | STANDARD |
 | 4 | WEB-IMP-004 | Design System Urban e shell institucional | 3 | Tokens, layout, navegação, acessibilidade, assets autorizados ou placeholders de teste, home/pré-lançamento | STANDARD |
 | 5 | WEB-IMP-005 | Cardápio, produto, canais e SEO | 4 | Rotas estáticas, variantes, estados, 404, destino externo simulado, metadados por modo e inspeção de build | STANDARD |
@@ -20,4 +20,4 @@ Riscos reavaliados no preflight. Contratação, DNS e publicação são ações 
 IMPORTANT: FUTURE-ANALYTICS, métricas minimizadas somente com aprovação. FUTURE: checkout, pagamentos, carrinho, My Way transacional, gestão de pedidos, integrações, fidelidade, PWA. OUT OF SCOPE: pastelaria, GOODZ Menu/SaaS, arquivos empresariais no site. Terceira cópia independente empresarial permanece pendente.
 
 ## Dependência visual aprovada
-GOODZ-WEB-VISUAL-LOCK-001 é complemento documental à ordem 0 (PR #5, merge aprovado). [Pacote aprovado](VISUAL_ASSET_MANIFEST.md) e [Visual Lock](VISUAL_LOCK.md) são referência para WEB-IMP-004/005/006, sem liberar publicação dos arquivos. WEB-IMP-001 implementou o guard e a allowlist vazia sem importar o ZIP; efetivação após fechamento validado. WEB-IMP-002 e seguintes permanecem não autorizados.
+GOODZ-WEB-VISUAL-LOCK-001 é complemento documental à ordem 0 (PR #5, merge aprovado). [Pacote aprovado](VISUAL_ASSET_MANIFEST.md) e [Visual Lock](VISUAL_LOCK.md) são referência para WEB-IMP-004/005/006, sem liberar publicação dos arquivos. WEB-IMP-001 integrou o guard e a allowlist vazia sem importar o ZIP. WEB-IMP-002 preserva esses controles e aguarda fechamento protegido. WEB-IMP-003 e seguintes permanecem não autorizados.

@@ -27,7 +27,7 @@ D01–D07 auditáveis antes do aceite. D08 não pode ser autodeclarado pelo exec
 | V08 Conteúdo | Site publicado em modo autorizado PRE_LAUNCH ou ACTIVE; conteúdo exibido homologado, canonical/indexação coerentes, política de privacidade revisada; nenhum canal real não liberado |
 | V09 Encerramento | NECESSARY técnicos satisfeitos, PRs mescladas, docs/checkpoint atualizados, auditoria final e validação remota |
 
-Status de V01: auditoria técnica PASS de WEB-IMP-001 e aceite do proprietário registrados; conclusão efetiva condicionada à integração validada da PR #6, conforme [Checkpoint Delta](CHECKPOINT_DELTA-WEB-IMP-001.md). V02–V09 ainda não executados. Nenhuma aplicação ou deploy nesta fase.
+Status de V01: APPROVED, integração e CI pós-merge da PR #6 validados. V02: AC01–AC07 PASS técnico de WEB-IMP-002, auditoria e aceite do proprietário registrados; efetivação condicionada ao fechamento protegido e validação da main da PR #7, conforme [Checkpoint Delta](CHECKPOINT_DELTA-WEB-IMP-002.md). V03–V09 pendentes. Aplicação técnica mínima construída; nenhum deploy, homologação comercial ou publicação.
 
 Validação funcional do fluxo comercial deve ocorrer com fixtures sintéticas em testes/preview protegido enquanto os dados reais não forem liberados; nenhuma fixture ou rota preliminar no PRE_LAUNCH público. PRE_LAUNCH não dispensa os gates V01–V09 nem a homologação do conteúdo institucional exibido. WEB-R11 IMPORTANT não bloqueia V1. WEB-R16 pós-conclusão não é condição circular para terminar V1.
 

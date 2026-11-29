@@ -3,6 +3,7 @@
 Discovery e Visual Lock permanecem registros históricos de planejamento e referência visual; não autorizam por si só implementação, importação de assets, deploy ou venda. Work Orders versionados controlam cada incremento, e cada autorização termina no escopo descrito pelo próprio Work Order. Consulte o [índice de Work Orders](work-orders/README.md). [Checkpoint empresarial](../00-project/CHECKPOINT.md) preservado como histórico.
 
 ## Índice e hierarquia
+
 1. [Checkpoint](CHECKPOINT.md)
 2. [Decisions Ledger](DECISIONS_LEDGER.md)
 3. [Scope](SCOPE.md)
@@ -17,7 +18,74 @@ Discovery e Visual Lock permanecem registros históricos de planejamento e refer
 Direção de produto, stack, arquitetura estática, toolchain, Cloudflare Pages, Direct Upload e GOODZ Urban foram aprovados como decisões de planejamento. Work Orders versionados controlam cada incremento; uma ordem concluída não habilita a ordem seguinte nem qualquer mudança fora de seu escopo. Plano/domínio/Access permanecem pendentes de preflight. Git, evidências e decisões aprovadas prevalecem; registrar conflitos, não sobrescrever.
 
 ## Complemento visual
+
 [Visual Lock v1.0](VISUAL_LOCK.md), [inventário de assets](VISUAL_ASSET_MANIFEST.md) e [Work Order documental](VISUAL_LOCK_WORK_ORDER.md). Digital Asset Pack v1.0 e escolha visual são referência visual; publicação de cada arquivo, licenças e allowlist dependem de autorização própria. Consulte a [política de publicação](PUBLICATION_POLICY.md) e a [allowlist](PUBLICATION_ALLOWLIST.json). Discovery histórico preservado; promoção de checkpoint depende do gate documentado.
 
 ## Governança digital
-WEB-IMP-001: auditoria técnica APPROVED e aceite do proprietário registrado. [Delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-001.md) e [Checkpoint](CHECKPOINT.md) indicam os gates de integração. WEB-IMP-002 permanece não autorizado. Nenhum código de aplicação ou asset real foi incluído nesta fase.
+
+WEB-IMP-001: APPROVED, integrado e validado na PR #6; [registro de encerramento](https://github.com/KayzenRoot/goodz-acai/pull/6#issuecomment-7256327944), [Checkpoint](CHECKPOINT.md).
+
+WEB-IMP-002: auditoria técnica APPROVED e aceite explícito do proprietário para preparar fechamento. [PR #7](https://github.com/KayzenRoot/goodz-acai/pull/7) e [Checkpoint Delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-002.md). V02 efetivado somente por CI, auditoria e aceite do SHA final, squash merge e validação da main. Não autoriza WEB-IMP-003, assets, catálogo, domínio, serviços ou deploy.
+
+## WEB-IMP-002 — toolchain fixada
+
+As versões abaixo foram consultadas no registry npm e nas fontes oficiais em 29/11/2026. Todas as dependências diretas estão fixadas sem intervalos; o lockfile é gerado por pnpm 12.23.0 e verificado com instalação congelada. Next.js 16.4.6, React 19.3.1 e React DOM 19.3.1 satisfazem os peers declarados. TypeScript 6.0.3 foi selecionado porque o typescript-eslint estável declara suporte até 6.1.0 exclusivo; TypeScript 7.0.2 excede essa faixa.
+
+| Componente | Versão | Licença declarada | Compatibilidade e justificativa | Fonte |
+|---|---:|---|---|---|
+| Node.js | 24.22.3 | MIT | Linha LTS 24; patch atual e aceito por Next, Vite, Vitest, ESLint e Playwright | [release](https://nodejs.org/en/blog/release/v24.22.3/), [somas oficiais](https://nodejs.org/dist/v24.22.3/SHASUMS256.txt) |
+| pnpm | 12.23.0 | MIT | Compatível com Node 24; binário oficial verificado por SHA-256 | [compatibilidade](https://pnpm.io/installation), [release](https://github.com/pnpm/pnpm/releases/tag/v12.23.0) |
+| next | 16.4.6 | MIT | Node maior ou igual a 20.9.0; peers React e React DOM na linha 19; export estático documentado | [registry](https://www.npmjs.com/package/next/v/16.4.6), [export estático](https://nextjs.org/docs/app/guides/static-exports) |
+| react | 19.3.1 | MIT | Satisfaz o peer do Next e o peer exato do React DOM fixado | [registry](https://www.npmjs.com/package/react/v/19.3.1) |
+| react-dom | 19.3.1 | MIT | Peer React maior ou igual a 19.3.1 e abaixo da próxima major; versão alinhada | [registry](https://www.npmjs.com/package/react-dom/v/19.3.1) |
+| zod | 4.6.7 | MIT | Valida apenas o contrato sintético de metadados deste bootstrap | [registry](https://www.npmjs.com/package/zod/v/4.6.7) |
+| tailwindcss | 4.3.5 | MIT | Mesmo patch do plugin PostCSS oficial; CSS Variables demonstradas no shell técnico | [registry](https://www.npmjs.com/package/tailwindcss/v/4.3.5), [guia Next](https://tailwindcss.com/docs/installation/framework-guides/nextjs) |
+| @tailwindcss/postcss | 4.3.5 | MIT | Plugin PostCSS da mesma versão do Tailwind CSS | [registry](https://www.npmjs.com/package/@tailwindcss/postcss/v/4.3.5) |
+| postcss | 8.5.34 | MIT | Satisfaz a dependência declarada pelo plugin Tailwind fixado | [registry](https://www.npmjs.com/package/postcss/v/8.5.34) |
+| typescript | 6.0.3 | Apache-2.0 | Dentro do suporte oficial maior ou igual a 4.8.4 e abaixo de 6.1.0 do typescript-eslint resolvido | [registry](https://www.npmjs.com/package/typescript/v/6.0.3), [compatibilidade](https://typescript-eslint.io/users/dependency-versions/) |
+| @types/node | 24.19.4 | MIT | Tipos da linha Node 24 para o runtime fixado | [registry](https://www.npmjs.com/package/@types/node/v/24.19.4) |
+| @types/react | 19.3.3 | MIT | Tipos React 19 compatíveis com React 19.3.1 | [registry](https://www.npmjs.com/package/@types/react/v/19.3.3) |
+| @types/react-dom | 19.3.0 | MIT | Peer @types/react na linha 19.3, satisfeito pela versão fixada | [registry](https://www.npmjs.com/package/@types/react-dom/v/19.3.0) |
+| eslint | 10.16.0 | MIT | Node 20.19+, 22.13+ ou 24+; configuração flat; compatibilidade TS via typescript-eslint e plugin oficial Next | [registry](https://www.npmjs.com/package/eslint/v/10.16.0), [config oficial](https://eslint.org/docs/latest/use/configure/configuration-files) |
+| @next/eslint-plugin-next | 16.4.6 | MIT | Plugin oficial alinhado ao Next; regras recommended e core-web-vitals sem plugins auxiliares com peer incompatível | [registry](https://www.npmjs.com/package/@next/eslint-plugin-next/v/16.4.6), [regras oficiais](https://nextjs.org/docs/app/api-reference/config/eslint) |
+| typescript-eslint | 8.74.0 | MIT | Peer ESLint 8/9/10; TypeScript maior ou igual a 4.8.4 e abaixo de 6.1.0 | [registry](https://www.npmjs.com/package/typescript-eslint/v/8.74.0), [compatibilidade](https://typescript-eslint.io/users/dependency-versions/) |
+| vite | 8.4.0 | MIT | Node 20.19+ ou 22.12+; peer suportado por Vitest 5.1.2 | [registry](https://www.npmjs.com/package/vite/v/8.4.0) |
+| vitest | 5.1.2 | MIT | Node 22.12+, 24 ou 26+; peers Vite 6.4, 7 ou 8 | [registry](https://www.npmjs.com/package/vitest/v/5.1.2), [requisitos](https://vitest.dev/guide/) |
+| @playwright/test | 1.65.1 | Apache-2.0 | Node 20+; Chromium instalado explicitamente para os testes | [registry](https://www.npmjs.com/package/@playwright/test/v/1.65.1), [CI](https://playwright.dev/docs/ci) |
+
+As licenças são declarações dos pacotes diretos no registry; o inventário transitivo vem de `pnpm licenses list --json`. O CI valida a estrutura real do JSON do pnpm, rejeita inventário vazio, grupos sem pacotes, categorias desconhecidas, licença ausente e divergência entre categoria e pacote. O resumo só registra contagens de licenças validadas; os campos `paths` e o JSON bruto não aparecem nos logs. A auditoria de vulnerabilidades cobre a árvore completa com `pnpm audit --audit-level=high`; vulnerabilidades moderadas são relatadas separadamente. Nenhum script de instalação de dependência fica habilitado: instalar com `--ignore-scripts` e executar somente lint, testes, build e instalação explícita do Chromium.
+
+No inventário Windows x64 da execução, 207 entradas tinham licença declarada e nenhuma foi classificada como desconhecida: MIT (161), Apache-2.0 (20), Apache-2.0 AND LGPL-3.0-or-later (1), BlueOak-1.0.0 (3), CC-BY-4.0 (1), ISC (10), BSD-2-Clause (6), BSD-3-Clause (2), MPL-2.0 (2) e 0BSD (1). `@img/sharp-win32-x64@0.35.5` declara a combinação Apache/LGPL; `lightningcss` declara MPL. A árvore é usada como toolchain de build, mas as dependências e os chunks licenciados continuam sujeitos à revisão de distribuição antes de qualquer release. Não há deploy autorizado nesta ordem.
+
+Hashes de distribuição usados: Node.js 24.22.3 Linux x64, 4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb; pnpm 12.23.0 Linux x64, b515e29f2ac1adc0fbe63173414a6682827baff24f17e7ad3476821bdef236ac. No preflight Windows x64, Node.js ZIP, e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f, e pnpm ZIP, 1a954bdc1b15ff036294279391d01a09407b7d46ff972a59d81f23becce96c1c, também foram conferidos.
+
+## Uso local do bootstrap
+
+O destino é exportação estática. O servidor de desenvolvimento existe apenas para implementação; testes E2E usam o HTTP estático local que serve out/ e retorna 404 HTTP sem fallback de SPA.
+
+Com Node.js 24.22.3 e pnpm 12.23.0 no PATH:
+
+1. pnpm install --frozen-lockfile --ignore-scripts
+2. pnpm run lint
+3. pnpm run typecheck
+4. pnpm run test
+5. pnpm audit --audit-level=high
+6. pnpm licenses list --json
+7. pnpm run build
+8. pnpm run audit:export
+9. pnpm exec playwright install chromium
+10. pnpm run test:e2e
+
+A comparação de duas instalações/construções limpas usa tests/rebuild_compare.py, exige SOURCE_COMMIT igual ao HEAD completo e árvore de trabalho limpa, além de dois caminhos de manifesto fora do repositório. O script remove somente node_modules, .next e out da raiz após confirmar os caminhos, reinstala com lockfile congelado e compara todos os caminhos, bytes e SHA-256. Os manifestos são evidência local e não são adicionados ao Git.
+
+O workflow obrigatório mantém o job Source Pack integrity and publication guard, permissões contents: read, Actions fixadas por SHA e todas as regressões Python. Depois do guard, baixa Node e pnpm oficiais com hashes fixos, instala dependências sem lifecycle scripts, executa lint, typecheck, unit, audit, build, inspeção do export, E2E Chromium e a segunda instalação/build comparada. Não há cache de build, upload público de artefatos, secrets ou deploy.
+
+O home contém somente conteúdo técnico em português, sem marca gráfica, produtos, catálogo, preços, canais, links externos, compra ou domínio. Metadados aplicam `noindex,nofollow`, sem canonical. O layout usa App Router, Tailwind CSS e CSS Variables, sem fontes remotas ou componentes cliente. O Next.js 16 gera HTML, chunks e payloads textuais RSC `.txt`, inclusive arquivos auxiliares da rota `_not-found`. O auditor fecha os caminhos, diretórios e tipos dessa árvore observada; admite somente os dois formatos confirmados para o payload da rota de erro — diretório `_not-found/__next._not-found/__PAGE__.txt` no build Windows ou arquivo `_not-found/__next._not-found.__PAGE__.txt` no build Linux — e rejeita uma mistura dos formatos. Aceita nomes de chunks somente por padrão restrito, exige que sejam referenciados pelo HTML, vincula os dois diretórios de Build ID a `SOURCE_COMMIT` e rejeita arquivos/diretórios extras, links simbólicos, reparse points e UTF-8 inválido. No HTML, permite somente elementos e atributos observados e destinos locais exportados; rejeita esquemas, `srcset`, estilos inline, refresh, canonical, formulários e controles interativos. Diretivas robots duplicadas só passam quando todas são subconjuntos coerentes de `noindex,nofollow`, pois o Next gera `noindex` adicional nas páginas de erro. O conteúdo é confrontado com os padrões de credencial, dado privado e caminho local do Publication Guard. Em JavaScript gerado, atribuições simbólicas do runtime do Next causam falso positivo no padrão genérico do Guard; a auditoria usa as famílias específicas do Guard e procura valores literais em atribuições de nomes sensíveis. Essa análise é heurística e não substitui revisão manual do conteúdo e da rede antes de qualquer publicação. O `404.html` é servido com status HTTP 404 real no servidor local de teste.
+
+O manifesto local lista caminho relativo, bytes e SHA-256 por arquivo. No CI, o comparador não imprime o conteúdo nem publica `out/`: registra o SHA efetivo de `HEAD`, plataforma e versões da toolchain, SHA-256 agregado de cada manifesto, número de arquivos e bytes exportados; compara os manifestos A/B na mesma plataforma. Windows local e Linux CI são evidências distintas, sem exigir igualdade entre plataformas.
+
+## Governança e limites
+
+WEB-IMP-002 não implementa catálogo, regras comerciais, design final, Digital Asset Pack, serviços, backend, banco, domínio, deploy ou operação. A allowlist continua vazia. O estágio executor preservou ambos os checkpoints. O fechamento prepara somente o checkpoint digital; o empresarial permanece inalterado. V02 tem auditoria técnica e aceite do proprietário, condicionado à integração validada. WEB-IMP-003 exige Work Order próprio.
+
+Consulte a [PR #7](https://github.com/KayzenRoot/goodz-acai/pull/7) para o Evidence Bundle do head efetivo e o [Checkpoint Delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-002.md). O candidato estrutural não substitui aceite explícito do SHA efetivo nem validação pós-merge.
