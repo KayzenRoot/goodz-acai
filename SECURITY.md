@@ -8,6 +8,12 @@ Este repositório público é destinado à documentação GOODZ AÇAÍ.
 - Planilhas financeiras, cotações confidenciais, contatos privados ou margens internas.
 - Documentos que contenham dados restritos.
 
+## Publication Guard e CI
+
+O guard valida caminhos e tipos explicitamente permitidos, conteúdo UTF-8, padrões de segredo/dados privados, links locais, manifesto de publicação, índice Git e árvores de cada commit candidato. Arquivos rastreados são verificados mesmo quando `.gitignore` os cobre. A lista de assets começa vazia e o manifesto, por si só, não constitui autorização comercial ou de publicação.
+
+Antes de stage, commit e push, revise localmente cada arquivo, seus bytes e o diff de cada commit que será enviado. CI posterior ao push não torna seguro enviar informação restrita. O scanner é determinístico para suas regras e heurístico para dados privados; ele não substitui revisão humana nem fornece um bloqueio server-side de push.
+
 ## Reporte
 Não abra issue pública com segredos ou dados pessoais. Use o canal privado de reporte de vulnerabilidades do GitHub, se habilitado para o repositório, ou contate o proprietário por canal privado conhecido. Não inclua credenciais em PR, commit ou log.
 

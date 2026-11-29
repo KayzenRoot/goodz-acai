@@ -12,5 +12,13 @@ Nenhum dado restrito em NEXT_PUBLIC ou qualquer variável incorporada durante bu
 ## Cloudflare Pages
 Access de previews não protege automaticamente raiz pages.dev ou domínio próprio. Proteger todos os endpoints que sirvam preview antes de publicar; caso contrário, usar preview local. Direct Upload aprovado como método, sem configuração: credencial de escopo mínimo apenas em release confiável autorizado, nunca em PR; separar artefatos de preview e produção, verificar ausência de fixtures e não restaurar SKU/canal revogado em rollback. Nenhum serviço configurado.
 
+## Publication Guard de WEB-IMP-001
+
+O guard mantém os controles documentais anteriores e limita paths/tipos a arquivos aprovados, fontes futuras em `src/`, testes em `tests/`, nomes de configuração conhecidos e assets sob `public/` validados pela allowlist. A allowlist começa vazia. No momento, o único formato visual suportado é SVG validado estruturalmente por uma lista restrita de elementos e atributos; imagens raster, fontes, arquivos compactados, documentos e planilhas seguem bloqueados.
+
+Cada entrada futura exige path, tipo real, tamanho, SHA-256, origem, licença, referência de revisão de metadados, finalidade e referência/hash de autorização. A validação estrutural não comprova aprovação comercial ou licença; o Work Order e o registro de aprovação precisam ser revisados por pessoa autorizada. A aprovação visual do pacote não autoriza importação.
+
+O guard examina blobs do índice e arquivos de trabalho, incluindo arquivos novos não ignorados, e pode percorrer cada árvore de commit em `BASE..HEAD` para detectar inclusão intermediária removida em commit posterior. Arquivos ignorados não versionados em caches são omitidos; arquivos rastreados continuam sendo examinados mesmo quando `.gitignore` os cobre. Não há hook server-side/pre-receive, e scanners de padrões não comprovam ausência absoluta de dados privados. Revisão local de arquivos e diffs antes do push continua obrigatória; CI posterior não torna seguro um envio restrito. Comandos reproduzíveis e limites estão em [Publication Policy](PUBLICATION_POLICY.md).
+
 ## Integridade de release e grafismos
 Artefato com manifesto SHA-256, origem/run/modo verificados antes de upload; job de release não executa código não confiável e não aceita artefato de PR arbitrária. Se autorização ou integridade falhar, bloquear. Imagens, fontes e grafismos Urban exigem aprovação de publicação, revisão de licença e metadados; SVG sem scripts ou referências remotas; nunca copiar kit original completo. Preview não contém credenciais ou dados reais não publicáveis.

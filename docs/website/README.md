@@ -1,6 +1,6 @@
 # GOODZ AÇAÍ Digital — Source Pack v1.0 (APPROVED)
 
-Work Order GOODZ-WEB-DISCOVERY-001. Estado: APPROVED para planejamento; efetivação em main pelo merge autorizado da PR #4 e CI final. Fonte específica do produto digital, subordinada às decisões empresariais aprovadas. Não autoriza implementação, deploy ou venda. [Checkpoint empresarial](../00-project/CHECKPOINT.md) preservado como histórico.
+GOODZ-WEB-DISCOVERY-001 foi aprovado para planejamento e efetivado em main pela PR #4. GOODZ-WEB-VISUAL-LOCK-001 é o complemento visual aprovado pela PR #5. Esses registros permanecem históricos e não autorizam por si só implementação, deploy ou venda. O Work Order WEB-IMP-001, versionado e autorizado em 28/11/2026 na PR #6, cobre somente governança, Publication Guard, allowlist inicialmente vazia e CI. Nenhum código de aplicação, asset real, deploy ou publicação está incluído. [Checkpoint empresarial](../00-project/CHECKPOINT.md) preservado como histórico.
 
 ## Índice e hierarquia
 1. [Checkpoint](CHECKPOINT.md)
@@ -14,7 +14,7 @@ Work Order GOODZ-WEB-DISCOVERY-001. Estado: APPROVED para planejamento; efetiva�
 9. [Work Order](WORK_ORDER.md), [Context Lock](CONTEXT_LOCK.md)
 10. [Audit Report e Evidence Bundle](AUDIT_REPORT.md), [Checkpoint Delta aprovado](CHECKPOINT_DELTA.md)
 
-Direção de produto, stack, arquitetura estática, toolchain, Cloudflare Pages, Direct Upload e GOODZ Urban aprovados. Wireframes, UX, tokens e políticas fail-closed/publicação aprovados. Requisitos, DoD, plano de testes, backlog e separação técnica/comercial aprovados pelo proprietário em 28/11/2026. Implementação exige nova ordem. Plano/domínio/Access pendentes de preflight. Git, evidências e decisões aprovadas prevalecem; registrar conflitos, não sobrescrever.
+Direção de produto, stack, arquitetura estática, toolchain, Cloudflare Pages, Direct Upload e GOODZ Urban foram aprovados como decisões de planejamento. Work Orders versionados controlam cada incremento; a autorização WEB-IMP-001 não habilita WEB-IMP-002 nem qualquer implementação de aplicação. Plano/domínio/Access permanecem pendentes de preflight. Git, evidências e decisões aprovadas prevalecem; registrar conflitos, não sobrescrever.
 
 ## Complemento visual
-[Visual Lock v1.0](VISUAL_LOCK.md), [inventário de assets](VISUAL_ASSET_MANIFEST.md) e [Work Order documental](VISUAL_LOCK_WORK_ORDER.md). Digital Asset Pack v1.0 e escolha visual aprovados pelo proprietário; [auditoria visual](VISUAL_LOCK_AUDIT.md) e [Checkpoint Delta visual](VISUAL_LOCK_CHECKPOINT_DELTA.md). Nenhuma implementação autorizada. Discovery histórico preservado.
+[Visual Lock v1.0](VISUAL_LOCK.md), [inventário de assets](VISUAL_ASSET_MANIFEST.md) e [Work Order documental](VISUAL_LOCK_WORK_ORDER.md). Digital Asset Pack v1.0 e escolha visual aprovados como referência visual; publicação de cada arquivo, licenças e allowlist continuam pendentes. Consulte a [política de publicação](PUBLICATION_POLICY.md) e a [allowlist](PUBLICATION_ALLOWLIST.json). Discovery histórico preservado; o checkpoint não é promovido por WEB-IMP-001.

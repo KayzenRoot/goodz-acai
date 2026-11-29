@@ -17,29 +17,54 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
-      - name: Validate Source Pack
+      - name: Validate Source Pack and Publication Guard
         run: python scripts/validate_source_pack.py
 
-      - name: Validate Python syntax
-        run: python -m py_compile scripts/validate_source_pack.py
+      - name: Run publication guard regression tests
+        run: python -m unittest discover -s tests -v
 
-      - name: Fetch PR base for whitespace diff
+      - name: Validate Python syntax
+        run: python -m py_compile scripts/validate_source_pack.py tests/test_publication_guard.py
+
+      - name: Fetch PR base for history and whitespace checks
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: git fetch --no-tags origin "$BASE_SHA"
 
-      - name: Check whitespace errors
-        shell: bash
-        run: |
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            git diff --check "${{ github.event.pull_request.base.sha }}"...HEAD
-          else
-            git diff --check HEAD^ HEAD
-          fi
+      - name: Scan every candidate commit tree (pull request)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python scripts/validate_source_pack.py --commits "$BASE_SHA..HEAD"
+
+      - name: Scan every candidate commit tree (push to main)
+        if: github.event_name == 'push'
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: python scripts/validate_source_pack.py --commits "$BASE_SHA..HEAD"
+
+      - name: Keep approved checkpoints unchanged in this increment
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git diff --exit-code "$BASE_SHA...HEAD" -- docs/website/CHECKPOINT.md docs/00-project/CHECKPOINT.md
+
+      - name: Check whitespace errors (pull request)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git diff --check "$BASE_SHA...HEAD"
+
+      - name: Check whitespace errors (push to main)
+        if: github.event_name == 'push'
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: git diff --check "$BASE_SHA...HEAD"

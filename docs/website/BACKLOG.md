@@ -1,11 +1,11 @@
 # Backlog — sequência priorizada V1 (baseline aprovada)
 
-IDs reservados, não Work Orders autorizados. Cada incremento exige Context Lock, preflight, Evidence Bundle, PR, auditoria, Checkpoint Delta e merge antes do seguinte. Não iniciar agora.
+IDs de backlog não são autorizações. Cada incremento exige Work Order versionado, Context Lock, preflight, Evidence Bundle, PR, auditoria, Checkpoint Delta e merge autorizado antes do seguinte. WEB-IMP-001 está autorizado apenas pela especificação versionada em `docs/website/work-orders/WEB-IMP-001.md` e pela PR #6; os incrementos seguintes continuam não autorizados.
 
 | Ordem | ID | Escopo NECESSARY | Dependência | Gate e evidência mínima | Risco inicial |
 |---|---|---|---|---|---|
 | 0 | GOODZ-WEB-DISCOVERY-001 | Fechar planejamento | Preservação APPROVED | Source Pack auditado, CI, aprovação final, merge | STANDARD |
-| 1 | WEB-IMP-001 | Transição de governança, guard e CI | 0 | Reconciliar AGENTS/README/SECURITY e instruções históricas; adaptar validador para código/ativos allowlisted; testes positivos/negativos; preservar proteção e impedir acesso privado | ELEVATED |
+| 1 | WEB-IMP-001 | Transição de governança, guard e CI | 0 | Work Order autorizado na PR #6; execução limitada à governança, manifesto inicialmente vazio, testes positivos/negativos e CI | ELEVATED |
 | 2 | WEB-IMP-002 | Bootstrap Next.js e toolchain | 1 | Versões/compatibilidade/licenças, lockfile, instalação limpa, lint/typecheck/unit/build estático e CI | STANDARD |
 | 3 | WEB-IMP-003 | Catálogo, lançamento e canais | 2 | Schemas, IDs, 24 combinações modo/canais, entradas inválidas, allowlist, fail-closed e fixtures sintéticas | STANDARD |
 | 4 | WEB-IMP-004 | Design System Urban e shell institucional | 3 | Tokens, layout, navegação, acessibilidade, assets autorizados ou placeholders de teste, home/pré-lançamento | STANDARD |
@@ -20,4 +20,4 @@ Riscos reavaliados no preflight. Contratação, DNS e publicação são ações 
 IMPORTANT: FUTURE-ANALYTICS, métricas minimizadas somente com aprovação. FUTURE: checkout, pagamentos, carrinho, My Way transacional, gestão de pedidos, integrações, fidelidade, PWA. OUT OF SCOPE: pastelaria, GOODZ Menu/SaaS, arquivos empresariais no site. Terceira cópia independente empresarial permanece pendente.
 
 ## Dependência visual aprovada
-GOODZ-WEB-VISUAL-LOCK-001 é complemento documental à ordem 0 (PR #5, fechamento condicionado ao CI e merge). [Pacote aprovado](VISUAL_ASSET_MANIFEST.md) e [Visual Lock](VISUAL_LOCK.md) obrigatórios em WEB-IMP-004/005/006. WEB-IMP-001 deve preservar guard e preparar futura allowlist sem importar o ZIP. Ordem técnica inalterada; nenhum incremento autorizado.
+GOODZ-WEB-VISUAL-LOCK-001 é complemento documental à ordem 0 (PR #5, merge aprovado). [Pacote aprovado](VISUAL_ASSET_MANIFEST.md) e [Visual Lock](VISUAL_LOCK.md) são referência para WEB-IMP-004/005/006, sem liberar publicação dos arquivos. WEB-IMP-001 preserva o guard e prepara a allowlist vazia sem importar o ZIP. WEB-IMP-002 e seguintes permanecem não autorizados.

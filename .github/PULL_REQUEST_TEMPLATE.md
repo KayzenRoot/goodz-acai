@@ -3,6 +3,7 @@
 - Checkpoint / ADR consultado:
 - Base SHA:
 - Head SHA:
+- Context Lock e preflight:
 
 ## Objetivo e escopo
 - O que muda:
@@ -16,16 +17,21 @@
 - [ ] Nenhum original binário/comercial.
 - [ ] Nenhum caminho local ou conteúdo de Library privada.
 - [ ] Nenhum acesso ao repositório privado por Actions.
+- [ ] Cada arquivo e seus bytes foram revisados localmente antes de stage/commit/push.
+- [ ] Arquivos e diffs de cada commit candidato foram inspecionados; CI posterior não substitui essa revisão.
+- [ ] Allowlist vazia ou entradas validadas contra autorização verificável; manifesto não é autorização por si só.
 
 ## Validação
 - [ ] `python scripts/validate_source_pack.py`
-- [ ] `python -m py_compile scripts/validate_source_pack.py`
+- [ ] `python -m unittest discover -s tests -v`
+- [ ] `python -m py_compile scripts/validate_source_pack.py tests/test_publication_guard.py`
 - [ ] `git diff --check`
 - [ ] CI do head final concluído com sucesso.
 - [ ] Links e referências conferidos.
 
 ## Evidências
 - Testes / CI run:
+- Scan de commits candidatos:
 - Arquivos:
 - Diffs:
 - Riscos residuais:

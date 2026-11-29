@@ -22,3 +22,20 @@ Thumbs.db
 *.xlsm
 *.xls
 *.zip
+
+# Node.js / Next.js build output and local caches
+node_modules/
+.next/
+out/
+.turbo/
+.vercel/
+coverage/
+
+# Python bytecode and local test/tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/

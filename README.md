@@ -2,9 +2,9 @@
 
 Repositório oficial de documentação e preservação do projeto GOODZ AÇAÍ.
 
-> **Status:** Source Pack v1.0 mesclado em `main` pela PR #1; consulte o Checkpoint para o estado auditado.
-> **Escopo atual:** preservar decisões, planejamento, materiais de marca, cardápio, compras, fichas técnicas, finanças, operações, segurança alimentar e embalagens.
-> **Fora do escopo desta etapa:** planejamento, design, especificação ou implementação do site e de qualquer aplicação.
+> **Status histórico:** Source Pack v1.0 e preservação documental registrados no Checkpoint aprovado.
+> **Escopo empresarial:** decisões, planejamento e documentos operacionais permanecem sujeitos às fronteiras pública/privada aprovadas.
+> **Escopo digital:** discovery e Visual Lock são documentação aprovada; cada mudança técnica depende de Work Order próprio.
 
 ## Identidade aprovada
 
@@ -22,6 +22,17 @@ Repositório oficial de documentação e preservação do projeto GOODZ AÇAÍ.
 - [AGENTS.md](AGENTS.md): regras permanentes para Codex e outros agentes.
 - [Modelos de governança](docs/09-governance/TEMPLATES.md): Work Orders, ADRs, Evidence Bundles, auditorias e checkpoints.
 - [Template de Pull Request](.github/PULL_REQUEST_TEMPLATE.md): revisão de escopo, privacidade, testes e evidências.
+
+## Escopo e estado dos incrementos
+
+Preservação documental histórica: fase GOODZ-REPO-PRESERVATION-001, mantida como registro aprovado.
+
+Work Order executável atual: WEB-IMP-001, limitado à governança, Publication Guard, allowlist vazia e CI.
+
+A aplicação e a importação de assets reais permanecem fora de WEB-IMP-001.
+
+Antes de stage, commit e push, revise localmente cada arquivo, seus bytes e os diffs de todos os commits candidatos. CI executada depois do push não torna seguro enviar conteúdo restrito.
+Consulte [Publication Policy](docs/website/PUBLICATION_POLICY.md) e [allowlist](docs/website/PUBLICATION_ALLOWLIST.json).
 
 ## Source Pack
 
@@ -80,7 +91,7 @@ Originais não são sobrescritos. Duplicatas são identificadas por hash. Materi
 - Source Pack v1.0 mesclado em `main` pela PR #1.
 - Arquivos originais selecionados preservados na Library privada e no repositório GitHub privado; PR privada #1 mesclada.
 - CI documental final da PR #1 aprovado: Run #22.
-- Nenhuma implementação de site ou aplicação autorizada.
+- Nenhum código de aplicação está autorizado neste Work Order.
 - Nenhuma unidade, produto, fornecedor, embalagem ou processo deve ser considerado homologado apenas por constar na documentação.
 
 ## Idioma

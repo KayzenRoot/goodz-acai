@@ -6,4 +6,4 @@ Os masters de marca e embalagem estão preservados em arquivo privado enquanto a
 - Adesivos e lacres v1.
 - Adesivos e lacres v2.0.
 
-Nenhum binário foi publicado nesta fase. Não recriar logotipos a partir de screenshots nem substituir arquivos master por previews. O kit de identidade contém um diretório de ativos de site/app e uma demonstração HTML estática; esses arquivos foram preservados como parte do pacote original, mas não constituem autorização para planejar ou desenvolver o site.
+Nenhum binário está autorizado para publicação neste incremento. Não recriar logotipos a partir de screenshots nem substituir arquivos master por previews. A aprovação visual do Digital Asset Pack é somente referência visual, não licença ou autorização de publicação. Não copiar o pacote, pranchas, referência JPEG, fontes ou outros arquivos reais. Futuros assets públicos devem entrar somente em `public/`, após autorização específica, validação do tipo real e registro completo na [allowlist](../docs/website/PUBLICATION_ALLOWLIST.json), inicialmente vazia. O guard atual suporta apenas SVG restrito; os demais formatos permanecem bloqueados.
