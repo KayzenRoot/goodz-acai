@@ -1,10 +1,10 @@
 # GOODZ AÇAÍ
 
-Repositório oficial de documentação e preservação do projeto GOODZ AÇAÍ.
+Repositório público da GOODZ AÇAÍ para Source Pack sanitizado, governança digital, ferramentas de validação e incrementos explicitamente autorizados por Work Order.
 
-> **Status:** Source Pack v1.0 mesclado em `main` pela PR #1; consulte o Checkpoint para o estado auditado.
-> **Escopo atual:** preservar decisões, planejamento, materiais de marca, cardápio, compras, fichas técnicas, finanças, operações, segurança alimentar e embalagens.
-> **Fora do escopo desta etapa:** planejamento, design, especificação ou implementação do site e de qualquer aplicação.
+> **Status histórico:** Source Pack v1.0 e preservação documental registrados no Checkpoint aprovado.
+> **Escopo empresarial:** decisões, planejamento e documentos operacionais permanecem sujeitos às fronteiras pública/privada aprovadas.
+> **Escopo digital:** discovery e Visual Lock são documentação aprovada; cada mudança técnica depende de Work Order próprio.
 
 ## Identidade aprovada
 
@@ -22,6 +22,17 @@ Repositório oficial de documentação e preservação do projeto GOODZ AÇAÍ.
 - [AGENTS.md](AGENTS.md): regras permanentes para Codex e outros agentes.
 - [Modelos de governança](docs/09-governance/TEMPLATES.md): Work Orders, ADRs, Evidence Bundles, auditorias e checkpoints.
 - [Template de Pull Request](.github/PULL_REQUEST_TEMPLATE.md): revisão de escopo, privacidade, testes e evidências.
+
+## Escopo e estado dos incrementos
+
+As fases de preservação e decisões aprovadas permanecem registros históricos do projeto.
+
+Cada incremento de software ou publicação depende do Work Order versionado aplicável. Consulte o [índice de Work Orders do produto digital](docs/website/work-orders/README.md).
+
+O escopo de cada Work Order é limitado ao que ele autoriza; uma aprovação não se estende automaticamente a incrementos posteriores.
+
+Antes de stage, commit e push, revise localmente cada arquivo, seus bytes e os diffs de todos os commits candidatos. CI executada depois do push não torna seguro enviar conteúdo restrito.
+Consulte [Publication Policy](docs/website/PUBLICATION_POLICY.md) e [allowlist](docs/website/PUBLICATION_ALLOWLIST.json).
 
 ## Source Pack
 
@@ -63,6 +74,8 @@ Repositório oficial de documentação e preservação do projeto GOODZ AÇAÍ.
 6. Documentos derivados, pesquisas e resumos.
 7. Conversas e hipóteses não homologadas.
 
+Para o produto digital, use o Checkpoint, Decisions Ledger, Scope, Definition of Done, Architecture, Requirements e Security digitais, além do Work Order aplicável. A autorização do Work Order não altera decisões aprovadas nem promove checkpoint.
+
 Nenhuma divergência será resolvida silenciosamente. Valores, receitas, preços, fornecedores e controles operacionais só serão promovidos a verdade aprovada mediante evidência e revisão.
 
 ## Segurança e publicação
@@ -80,7 +93,7 @@ Originais não são sobrescritos. Duplicatas são identificadas por hash. Materi
 - Source Pack v1.0 mesclado em `main` pela PR #1.
 - Arquivos originais selecionados preservados na Library privada e no repositório GitHub privado; PR privada #1 mesclada.
 - CI documental final da PR #1 aprovado: Run #22.
-- Nenhuma implementação de site ou aplicação autorizada.
+- Código de aplicação e assets públicos exigem Work Order específico, paths/tipos autorizados e os gates de publicação aplicáveis; originais comerciais e conteúdo privado continuam proibidos.
 - Nenhuma unidade, produto, fornecedor, embalagem ou processo deve ser considerado homologado apenas por constar na documentação.
 
 ## Idioma

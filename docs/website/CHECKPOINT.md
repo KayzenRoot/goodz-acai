@@ -16,9 +16,18 @@ O registro de fechamento é promovido exclusivamente pelo merge autorizado da PR
 - 24 requisitos, 20 ADRs (17 APPROVED, 2 INHERITED, 1 PENDING), [DoD](DEFINITION_OF_DONE.md), [Backlog](BACKLOG.md), [Test Plan](TEST_BENCHMARK_PLAN.md), [Audit Report](AUDIT_REPORT.md) e [Checkpoint Delta](CHECKPOINT_DELTA.md) integralmente aprovados.
 - V1 técnica pode concluir em PRE_LAUNCH institucional autorizado somente com todos os gates V01–V09 satisfeitos. ACTIVE permanece separado e bloqueado até homologação e autorização comercial.
 
-## Limites e próxima ação
+## Limites e próxima ação (registro histórico do Discovery)
 WEB-ADR-017 (plano, domínio, orçamento e Access) pendente do preflight de hospedagem. Conteúdo, licenças, URLs, prioridade, SKUs e operação sujeitos aos respectivos gates. Guard histórico deve ser reconciliado antes de qualquer código. Findings e riscos do relatório permanecem registrados, não resolvidos.
 Nenhum código, contratação, deploy, privatização ou alteração do arquivo privado nesta fase. Implementação NÃO AUTORIZADA. Próximo incremento necessário, somente após D08 e nova ordem do proprietário: WEB-IMP-001 (ELEVATED), governança/guard/CI. Nenhum Work Order executável emitido.
 
-## Complemento aprovado — GOODZ-WEB-VISUAL-LOCK-001
+## Complemento aprovado — GOODZ-WEB-VISUAL-LOCK-001 (registro histórico)
 Aprovação visual explícita do proprietário em 28/11/2026, incluindo Digital Asset Pack v1.0 e autorização de merge da PR #5 após CI final. Estado documental: APPROVED, efetivado somente pelo merge autorizado e releitura de main. [Visual Lock](VISUAL_LOCK.md), [manifesto](VISUAL_ASSET_MANIFEST.md), [auditoria](VISUAL_LOCK_AUDIT.md) e [delta visual](VISUAL_LOCK_CHECKPOINT_DELTA.md). Baseline histórica do discovery acima permanece intacta; ledger atual contém 22 ADRs (19 APPROVED, 2 INHERITED, 1 PENDING), 24 requisitos mantidos. Pacote imutável identificado pelo SHA-256 do manifesto visual, preservado na Library. Aceite visual não libera publicação, licenças, catálogo ou operação. WEB-IMP-001 continua NEXT, não autorizado; nenhum código, guard, deploy, contratação ou mudança de visibilidade nesta fase.
+
+## WEB-IMP-001 — governança, Publication Guard e CI
+Aprovação técnica e aceite do proprietário registrados em 29/11/2026 para o head auditado bc7620c6fe435dfd1f3d4a0d12e31127cfaa9f8c, PR #6. Estado: APPROVED no escopo técnico; efetivação deste checkpoint e gate V01 condicionada ao CI verde, auditoria e aceite explícito do head de fechamento, squash merge autorizado e releitura de main. Evidência final no registro remoto da PR, sem autorreferência de SHA.
+
+- Base: 7a458a493a0e02afc91d0a4a4bf6a85fd17a2e71; Context Lock 14/14; seis commits de execução, 20 arquivos no diff técnico. [Auditoria final](https://github.com/KayzenRoot/goodz-acai/pull/6#issuecomment-7256221113), [CI técnico](https://github.com/KayzenRoot/goodz-acai/actions/runs/46263332595), [Checkpoint Delta](CHECKPOINT_DELTA-WEB-IMP-001.md).
+- AC01–AC07 PASS na auditoria técnica; 36 testes reportados pelo executor e etapa remota success; findings 01–09 resolvidos no escopo vigente, nenhum HIGH/CRITICAL conhecido. Revisão remota do código e evidências, sem reexecução independente local da suíte completa.
+- [Publication Policy](PUBLICATION_POLICY.md) e [allowlist](PUBLICATION_ALLOWLIST.json): allowlist vazia, SVG restrito único tipo visual suportado; raster/fontes bloqueados. Registros canônicos no ledger; CI técnico não autentica aprovação humana. Ruleset obrigatório mantido sem bypass.
+- Riscos aceitos: scanner heurístico, sem pre-receive; revisão antes de push obrigatória; teste de allowlist vazia deve evoluir quando primeira entrada for autorizada; API pública pode falhar fechado; render, licenças, homologação e outros gates futuros não comprovados.
+- Nenhum código da aplicação, asset real, contratação, deploy, alteração de visibilidade ou operação comercial. Checkpoint empresarial preservado. V01 somente concluído após integração verificada. WEB-IMP-002 é o próximo incremento necessário após fechamento, sem autorização de execução ou Work Order emitido neste turno.
