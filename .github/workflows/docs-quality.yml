@@ -73,3 +73,92 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python scripts/validate_source_pack.py --transition-gate "$BASE_SHA..$HEAD_SHA" "$PR_NUMBER"
+
+      - name: Download and verify pinned Node.js and pnpm
+        shell: bash
+        env:
+          NODE_VERSION: "24.22.3"
+          NODE_SHA256: "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb"
+          PNPM_VERSION: "12.23.0"
+          PNPM_SHA256: "b515e29f2ac1adc0fbe63173414a6682827baff24f17e7ad3476821bdef236ac"
+        run: |
+          set -euo pipefail
+          if [[ "$(uname -m)" != "x86_64" ]]; then
+            echo "Unsupported runner architecture for pinned toolchain" >&2
+            exit 1
+          fi
+          tool_dir="$RUNNER_TEMP/goodz-web-toolchain"
+          mkdir -p "$tool_dir"
+          node_archive="node-v$NODE_VERSION-linux-x64.tar.xz"
+          curl --fail --location --silent --show-error --retry 3 "https://nodejs.org/dist/v$NODE_VERSION/$node_archive" --output "$tool_dir/$node_archive"
+          printf '%s  %s\n' "$NODE_SHA256" "$tool_dir/$node_archive" | sha256sum --check --status
+          tar --extract --xz --file "$tool_dir/$node_archive" --directory "$tool_dir"
+          pnpm_archive="pnpm-linux-x64.tar.gz"
+          curl --fail --location --silent --show-error --retry 3 "https://github.com/pnpm/pnpm/releases/download/v$PNPM_VERSION/$pnpm_archive" --output "$tool_dir/$pnpm_archive"
+          printf '%s  %s\n' "$PNPM_SHA256" "$tool_dir/$pnpm_archive" | sha256sum --check --status
+          tar --extract --gzip --file "$tool_dir/$pnpm_archive" --directory "$tool_dir"
+          chmod 0755 "$tool_dir/pnpm"
+          echo "$tool_dir/node-v$NODE_VERSION-linux-x64/bin" >> "$GITHUB_PATH"
+          echo "$tool_dir" >> "$GITHUB_PATH"
+          export PATH="$tool_dir/node-v$NODE_VERSION-linux-x64/bin:$tool_dir:$PATH"
+          test "$(node --version)" = "v$NODE_VERSION"
+          test "$(pnpm --version)" = "$PNPM_VERSION"
+          node --version
+          pnpm --version
+
+      - name: Install dependencies from the frozen lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Audit dependency advisories and record licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm audit --audit-level=high
+          pnpm peers check
+          pnpm licenses list --json > "$RUNNER_TEMP/goodz-license-inventory.raw.json"
+          python - "$RUNNER_TEMP/goodz-license-inventory.raw.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          packages = [package for group in inventory.values() for package in group]
+          counts = {license: len(group) for license, group in sorted(inventory.items())}
+          unidentified = [
+              {"name": package.get("name"), "versions": package.get("versions", [])}
+              for package in packages
+              if str(package.get("license") or "").casefold()
+              in {"unknown", "unlicensed", "noassertion"}
+          ]
+          print(json.dumps({
+              "package_count": len(packages),
+              "license_counts": counts,
+              "packages_without_declared_license": unidentified,
+          }, ensure_ascii=False, sort_keys=True))
+          if unidentified:
+              raise SystemExit("dependency without declared license")
+          PY
+
+      - name: Lint application and configuration
+        run: pnpm run lint
+
+      - name: Generate route types and typecheck strictly
+        run: pnpm run typecheck
+
+      - name: Run bootstrap unit tests
+        run: pnpm run test
+
+      - name: Build static export
+        run: SOURCE_COMMIT="$(git rev-parse HEAD)" pnpm run build
+
+      - name: Audit exported files and write manifest
+        run: python tests/audit_static_export.py --directory out --manifest "$RUNNER_TEMP/goodz-export-build-a.txt"
+
+      - name: Install pinned Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run E2E against the static export
+        run: pnpm run test:e2e
+
+      - name: Reinstall and compare a second clean static build
+        run: SOURCE_COMMIT="$(git rev-parse HEAD)" python tests/rebuild_compare.py --first-manifest "$RUNNER_TEMP/goodz-export-build-a.txt" --second-manifest "$RUNNER_TEMP/goodz-export-build-b.txt"
