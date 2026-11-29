@@ -8,7 +8,7 @@ if (sourceCommit !== undefined && !/^[a-f0-9]{40}$/i.test(sourceCommit)) {
 
 const nextConfig: NextConfig = {
   output: 'export',
-  generateBuildId: async () => sourceCommit ?? 'web-imp-002-local',
+  generateBuildId: () => Promise.resolve(sourceCommit ?? 'web-imp-002-local'),
 }
 
 export default nextConfig
