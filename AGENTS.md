@@ -16,7 +16,7 @@ Para decisões empresariais e preservação do Source Pack, leia nesta ordem:
 
 Não sobrescreva decisões aprovadas. Se houver divergência, registre o conflito e solicite decisão.
 
-Para o produto digital, siga os arquivos canônicos em `docs/website/README.md` e o Work Order versionado aplicável, junto do Context Lock. As decisões empresariais e digitais continuam subordinadas aos checkpoints e decisões aprovados; um Work Order autoriza somente o incremento nele descrito. Checkpoint Delta é proposta: promoção exige auditoria independente e aprovação explícita, registrada em revisão GitHub no head exato.
+Para o produto digital, siga os arquivos canônicos em `docs/website/README.md` e o Work Order versionado aplicável, junto do Context Lock. As decisões empresariais e digitais continuam subordinadas aos checkpoints e decisões aprovados; um Work Order autoriza somente o incremento nele descrito. Checkpoint Delta é proposta: promoção exige auditoria independente e aceite explícito do proprietário vinculados ao head efetivo. A CI não atesta esses atos. Se o proprietário for autor da PR, o aceite permanece separado da review formal; qualquer alteração posterior de head invalida a auditoria e o aceite anteriores.
 
 ## Segurança e fronteira
 - Este repositório é PUBLIC.

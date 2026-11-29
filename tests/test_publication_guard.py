@@ -59,7 +59,7 @@ def init_repo(root: Path) -> None:
 def allowlist_fixture(asset: bytes = SAFE_SVG) -> tuple[bytes, dict[str, bytes], str]:
     asset_path = "public/icons/example.svg"
     digest = hashlib.sha256(asset).hexdigest()
-    record_path = "docs/website/work-orders/WEB-IMP-999.md"
+    record_path = guard.ASSET_RECORDS_PATH
     metadata_anchor = "asset-metadata-review-synthetic-001"
     authorization_anchor = "asset-publication-authorization-synthetic-001"
     metadata_record = {
@@ -79,7 +79,7 @@ def allowlist_fixture(asset: bytes = SAFE_SVG) -> tuple[bytes, dict[str, bytes],
         "status": "APPROVED",
     }
     record_text = (
-        "# WEB-IMP-999 synthetic approval record\n\n"
+        "# Synthetic asset authorization records\n\n"
         f"## {metadata_anchor}\n"
         "```json\n"
         f"{json.dumps(metadata_record, separators=(',', ':'))}\n"

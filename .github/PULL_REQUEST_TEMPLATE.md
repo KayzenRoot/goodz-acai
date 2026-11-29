@@ -20,7 +20,7 @@
 - [ ] Cada arquivo e seus bytes foram revisados localmente antes de stage/commit/push.
 - [ ] Arquivos e diffs de cada commit candidato foram inspecionados; CI posterior não substitui essa revisão.
 - [ ] Allowlist vazia ou entradas validadas contra autorização verificável; manifesto não é autorização por si só.
-- [ ] Se checkpoint digital, allowlist ou `public/` mudarem: Checkpoint Delta com hashes consistentes e reviews formais do proprietário e auditor independente no head exato.
+- [ ] Se checkpoint digital, allowlist ou `public/` mudarem: Checkpoint Delta consistente; auditoria independente e aceite explícito do proprietário serão conferidos no head efetivo antes do merge. CI não substitui esses atos, e o proprietário autor da PR não faz review formal da própria PR.
 - [ ] Checkpoint empresarial preservado; promoção não depende de flag ou texto autodeclarado.
 
 ## Validação
@@ -34,7 +34,7 @@
 ## Evidências
 - Testes / CI run:
 - Scan de commits candidatos:
-- Review gate de checkpoint/publicação:
+- Verificação técnica de transição de checkpoint/publicação:
 - Arquivos:
 - Diffs:
 - Riscos residuais:

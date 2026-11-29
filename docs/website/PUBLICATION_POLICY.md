@@ -29,7 +29,9 @@ Qualquer outro path, extensão, arquivo binário, nome ambíguo, symlink ou subm
 - `metadata_review`: referência/hash de registro versionado que vincula asset, path, bytes e estado `REVIEWED`;
 - `authorization`: referência/hash de registro versionado que vincula asset, path, bytes e estado `APPROVED`.
 
-O registro referenciado deve conter a âncora e a autorização verificável para o mesmo path e hash. Entradas duplicadas, incompletas, órfãs, com bytes diferentes, hash repetido, tipo disfarçado ou campo desconhecido falham. Uma entrada no JSON não concede autoridade comercial, licença ou aprovação por si só; proprietário e auditor independente devem conferir a evidência e o diff do registro.
+Todos os registros de revisão e autorização ficam exclusivamente em `docs/website/DECISIONS_LEDGER.md`. O guard percorre os Markdown permitidos: qualquer heading de registro fora desse ledger, malformado, ou oculto em comentário/fence falha fechado. Mais de um registro do mesmo tipo para o mesmo asset, inclusive uma revogação junto de uma aprovação, bloqueia a entrada; o estado `REVOKED` nunca é tratado como aprovação ativa.
+
+O registro referenciado deve conter a âncora e a declaração do mesmo path e hash. Entradas duplicadas, incompletas, órfãs, com bytes diferentes, hash repetido, tipo disfarçado ou campo desconhecido falham. O guard valida consistência e integridade do registro, mas o texto e o hash não autenticam a autorização humana. Antes do merge de qualquer asset, um auditor independente do executor e o proprietário devem conferir a autorização e o diff no head efetivo. Se o proprietário for autor da PR, seu aceite explícito é separado da review formal; nenhuma conta adicional ou aprovação automática é exigida por esta política. Qualquer novo commit invalida essa conferência e exige revalidação no head atualizado.
 
 O único tipo atualmente suportado é SVG UTF-8 de até 256.000 bytes. O parser XML aceita somente `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline` e `polygon`, e atributos de apresentação explicitamente listados no guard. DTD, entidades, scripts, `foreignObject`, handlers de evento, estilos, referências externas, `url(...)`, namespaces adicionais e texto são rejeitados. Outros formatos continuam bloqueados até um Work Order implementar e testar seu validador real.
 
@@ -46,13 +48,13 @@ python scripts/validate_source_pack.py
 python -m unittest discover -s tests -v
 python -m py_compile scripts/validate_source_pack.py tests/test_publication_guard.py tests/test_correction_delta.py
 python scripts/validate_source_pack.py --commits BASE..HEAD
-python scripts/validate_source_pack.py --review-gate BASE..HEAD PR_NUMBER
+python scripts/validate_source_pack.py --transition-gate BASE..HEAD PR_NUMBER
 git diff --check BASE...HEAD
 ```
 
 O guard examina blobs do índice e conteúdo do worktree, inclusive arquivos staged e arquivos rastreados em diretório ignorado. Arquivos não rastreados em caches ignorados não são candidatos; arquivos não ignorados destinados ao commit são incluídos. O scan de `BASE..HEAD` percorre toda árvore de cada commit candidato, então uma inclusão sensível removida num commit posterior continua detectável. A CI executa testes, sintaxe e whitespace no Python 3.12, com `contents: read`, sem credenciais persistentes e sem acesso a repositório privado.
 
-O gate de promoção é acionado quando checkpoint digital, allowlist ou `public/` mudam na PR. Ele lê somente endpoints públicos do GitHub, sem token, e falha fechado se não conseguir verificar a PR aberta e não draft, base/head exatos e revisões formais atuais. Exige aprovação do usuário proprietário e de outro usuário independente com associação de colaborador ou membro, ambos aprovando o head exato; contas bot não são aceitas. Estados posteriores de comentário, solicitação de mudanças, dismiss ou aprovação obsoleta invalidam a evidência. Campos do Checkpoint Delta apenas vinculam hashes e Work Order; texto/flag não substitui revisão humana. A CI reexecuta em submissão, edição ou dismiss de review.
+O gate técnico é acionado quando checkpoint digital, allowlist ou `public/` mudam na PR. Ele lê somente o endpoint público do GitHub, sem token, e falha fechado se não conseguir verificar a PR aberta e não draft e a base/head exatos. A criação inicial do manifesto vazio também passa por esse gate de estado, sem exigir review impossível do autor ou uma segunda conta. Para uma promoção futura, o Checkpoint Delta com status `CANDIDATE` e hashes consistentes representa apenas um candidato estrutural; não é aprovação humana. Auditoria independente e aceite explícito do proprietário são conferidos fora da CI no momento do merge, no mesmo head efetivo. A CI não exige duas aprovações GitHub nem atribui papéis por associação de conta. Um push posterior invalida a conferência humana e exige nova auditoria e novo aceite antes de integrar.
 
 ## Limites
 

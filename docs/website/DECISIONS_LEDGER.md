@@ -28,3 +28,7 @@ Work Order GOODZ-WEB-DISCOVERY-001. [Decisões empresariais](../09-governance/DE
 | WEB-ADR-022 | Digital Asset Pack v1.0 como seleção visual de referência; masters oficiais e direção Lato | APPROVED | Aceite explícito do proprietário em 28/11/2026; [inventário](VISUAL_ASSET_MANIFEST.md); licenciamento, allowlist e homologação pendentes |
 
 Canais escolhidos não comprovam cadastro, URL, horário nem operação. Privatização não revoga cópias públicas. Não mover originais comerciais. Critérios finais de conclusão, requisitos, plano de testes, sequência de incrementos e distinção técnica/comercial aprovados pelo proprietário em 28/11/2026. WEB-ADR-017 permanece PENDING.
+
+## Registro canônico de publicação de assets
+
+Registros estruturados de revisão de metadados, autorização e revogação só podem ser mantidos neste ledger. A allowlist inicia vazia. A CI valida sintaxe, âncoras, hashes e consistência; esses campos e estados escritos não autenticam autorização humana. Antes de integrar qualquer publicação, auditor independente do executor e aceite explícito do proprietário devem ser conferidos no head efetivo. Um status `REVOKED` conflitante bloqueia a entrada; registros fora deste ledger ou ocultos em comentários/fences falham fechados.

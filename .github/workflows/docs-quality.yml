@@ -36,7 +36,7 @@ jobs:
       - name: Validate Python syntax
         run: python -m py_compile scripts/validate_source_pack.py tests/test_publication_guard.py tests/test_correction_delta.py
 
-      - name: Fetch PR base for history, review gate, and whitespace checks
+      - name: Fetch PR base for history, transition gate, and whitespace checks
         if: github.event_name == 'pull_request' || github.event_name == 'pull_request_review'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -66,10 +66,10 @@ jobs:
           BASE_SHA: ${{ github.event.before }}
         run: git diff --check "$BASE_SHA...HEAD"
 
-      - name: Verify checkpoint and publication review gate
+      - name: Verify checkpoint and publication transition gate
         if: github.event_name == 'pull_request' || github.event_name == 'pull_request_review'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: python scripts/validate_source_pack.py --review-gate "$BASE_SHA..$HEAD_SHA" "$PR_NUMBER"
+        run: python scripts/validate_source_pack.py --transition-gate "$BASE_SHA..$HEAD_SHA" "$PR_NUMBER"

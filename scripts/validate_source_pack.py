@@ -17,7 +17,6 @@ import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
-from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Mapping
 
@@ -244,14 +243,18 @@ HASH_RE = re.compile(r"\b[a-fA-F0-9]{64}\b")
 WORK_ORDER_ID_RE = r"WEB-[A-Z0-9]+(?:-[A-Z0-9]+)*-[0-9]{3}"
 WORK_ORDER_PATH_RE = re.compile(rf"docs/website/work-orders/{WORK_ORDER_ID_RE}\.md\Z")
 CHECKPOINT_DELTA_PATH_RE = re.compile(rf"docs/website/CHECKPOINT_DELTA-{WORK_ORDER_ID_RE}\.md\Z")
+ASSET_RECORDS_PATH = "docs/website/DECISIONS_LEDGER.md"
 ALLOWED_SOURCE_SUFFIXES = frozenset({".py", ".js", ".jsx", ".ts", ".tsx", ".css"})
 AUTH_REFERENCE_RE = re.compile(
-    rf"(?P<path>docs/website/(?:DECISIONS_LEDGER\.md|work-orders/{WORK_ORDER_ID_RE}\.md))"
+    rf"(?P<path>{re.escape(ASSET_RECORDS_PATH)})"
     r"#(?P<anchor>asset-(?:metadata-review|publication-authorization)-[a-z0-9]+(?:-[a-z0-9]+)*)\Z"
 )
 ASSET_RECORD_HEADING_RE = re.compile(
-    r"(?m)^## (?P<kind>asset-metadata-review|asset-publication-authorization)-"
+    r"(?m)^[ \t]{0,3}## (?P<kind>asset-metadata-review|asset-publication-authorization)-"
     r"(?P<record_id>[a-z0-9]+(?:-[a-z0-9]+)*)[ \t]*$"
+)
+ASSET_RECORD_CANDIDATE_RE = re.compile(
+    r"^[ \t]{0,3}#{1,6}[ \t]+asset-(?:metadata-review|publication-authorization)(?:\b|[-_]).*$"
 )
 ASSET_RECORD_KEYS = frozenset(
     {"schema_version", "record_type", "record_id", "asset_path", "asset_sha256", "status"}
@@ -293,7 +296,6 @@ SVG_PATH_PART_RE = re.compile(r"[MmZzLlHhVvCcSsQqTtAa]|[+-]?(?:[0-9]+(?:\.[0-9]*
 SVG_PATH_ARITY = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7, "Z": 0}
 SVG_RECORD_LIMIT = 10_000
 GITHUB_REPOSITORY = "KayzenRoot/goodz-acai"
-GITHUB_OWNER = "KayzenRoot"
 
 # Construct local-path markers from fragments so this guard does not flag itself.
 LOCAL_PATH_MARKERS = (
@@ -625,21 +627,23 @@ def validate_workflow(text: str) -> list[str]:
         "python scripts/validate_source_pack.py",
         "python -m unittest discover -s tests",
         "--commits",
-        "--review-gate",
+        "--transition-gate",
         "git diff --check",
     )
     for fragment in required_fragments:
         if fragment not in text:
             errors.append(_file_error(WORKFLOW_PATH, "required CI contract missing"))
             break
-    review_gate_position = text.find("name: Verify checkpoint and publication review gate")
+    transition_gate_position = text.find("name: Verify checkpoint and publication transition gate")
     pull_request_whitespace_position = text.find("name: Check whitespace errors (pull request)")
+    if transition_gate_position < 0 or "--review-gate" in text:
+        errors.append(_file_error(WORKFLOW_PATH, "review-dependent transition gate is obsolete"))
     if (
-        review_gate_position >= 0
+        transition_gate_position >= 0
         and pull_request_whitespace_position >= 0
-        and review_gate_position < pull_request_whitespace_position
+        and transition_gate_position < pull_request_whitespace_position
     ):
-        errors.append(_file_error(WORKFLOW_PATH, "review gate must run after independent candidate checks"))
+        errors.append(_file_error(WORKFLOW_PATH, "transition gate must run after independent candidate checks"))
     if "pull_request_target" in text:
         errors.append(_file_error(WORKFLOW_PATH, "unsafe pull_request_target event"))
     if "git diff --exit-code" in text:
@@ -699,10 +703,49 @@ def validate_links(files: Mapping[str, bytes], texts: Mapping[str, str]) -> list
     return sorted(set(errors))
 
 
-def _parse_asset_record_sections(text: str) -> tuple[list[dict[str, str]], list[str]]:
-    matches = list(ASSET_RECORD_HEADING_RE.finditer(text))
-    records: list[dict[str, str]] = []
+def _asset_record_headings(text: str) -> tuple[list[re.Match[str]], list[str]]:
+    matches: list[re.Match[str]] = []
     errors: list[str] = []
+    offset = 0
+    fence: tuple[str, int] | None = None
+    in_comment = False
+    for line in text.splitlines(keepends=True):
+        content = line.rstrip("\r\n")
+        candidate = ASSET_RECORD_CANDIDATE_RE.fullmatch(content)
+        heading = ASSET_RECORD_HEADING_RE.fullmatch(content)
+        if candidate:
+            if heading is None:
+                errors.append("asset approval record heading is malformed")
+            elif fence is not None or in_comment or "<!--" in content or "-->" in content:
+                errors.append("asset approval record heading appears inside a comment or code fence")
+            else:
+                match = ASSET_RECORD_HEADING_RE.match(text, offset)
+                if match is None:
+                    errors.append("asset approval record heading is malformed")
+                else:
+                    matches.append(match)
+
+        if fence is not None:
+            close = re.match(r"^ {0,3}(\x60{3,}|~{3,})[ \t]*$", content)
+            if close and close.group(1)[0] == fence[0] and len(close.group(1)) >= fence[1]:
+                fence = None
+        else:
+            opening = re.match(r"^ {0,3}(\x60{3,}|~{3,})", content)
+            if opening:
+                fence = (opening.group(1)[0], len(opening.group(1)))
+
+        for token in re.finditer(r"<!--|-->", content):
+            if token.group() == "<!--":
+                in_comment = True
+            elif in_comment:
+                in_comment = False
+        offset += len(line)
+    return matches, errors
+
+
+def _parse_asset_record_sections(text: str) -> tuple[list[dict[str, str]], list[str]]:
+    matches, errors = _asset_record_headings(text)
+    records: list[dict[str, str]] = []
     seen_anchors: set[str] = set()
     for index, match in enumerate(matches):
         kind = match.group("kind")
@@ -763,6 +806,27 @@ def _parse_asset_record_sections(text: str) -> tuple[list[dict[str, str]], list[
     return records, errors
 
 
+def _parse_asset_records(files: Mapping[str, bytes]) -> tuple[list[dict[str, str]], list[str]]:
+    records: list[dict[str, str]] = []
+    errors: list[str] = []
+    for path, data in files.items():
+        if PurePosixPath(path).suffix.lower() != ".md":
+            continue
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        found, parse_errors = _parse_asset_record_sections(text)
+        errors.extend(parse_errors)
+        if not found:
+            continue
+        if path != ASSET_RECORDS_PATH:
+            errors.append("asset approval records must be stored in the canonical Decisions Ledger")
+            continue
+        records.extend(found)
+    return records, sorted(set(errors))
+
+
 def _validate_reference(
     field: str,
     value: object,
@@ -770,12 +834,14 @@ def _validate_reference(
     asset_path: str,
     asset_sha256: str,
     files: Mapping[str, bytes],
+    all_records: list[dict[str, str]],
 ) -> list[str]:
     if not isinstance(value, dict) or set(value) != {"reference", "sha256"}:
         return [f"allowlist {field} reference is incomplete"]
     reference = value.get("reference")
     record_sha = value.get("sha256")
     match = AUTH_REFERENCE_RE.fullmatch(reference) if isinstance(reference, str) else None
+    anchor = match.group("anchor") if match is not None else ""
     if match is None or not isinstance(record_sha, str) or not re.fullmatch(r"[a-f0-9]{64}", record_sha):
         return [f"allowlist {field} reference is malformed"]
     record_path = match.group("path")
@@ -789,16 +855,14 @@ def _validate_reference(
         record_text = record.decode("utf-8")
     except UnicodeDecodeError:
         return errors + [f"allowlist {field} record is not UTF-8"]
-    records, parse_errors = _parse_asset_record_sections(record_text)
-    errors.extend(f"allowlist {field}: {error}" for error in parse_errors)
-    if not records:
+    anchored = [item for item in all_records if item["anchor"] == anchor]
+    if len(anchored) != 1:
         errors.append(f"allowlist {field} anchor is missing or invalid")
         return errors
-    anchor = match.group("anchor")
     expected_type = "metadata_review" if field == "metadata review" else "publication_authorization"
     same_asset = [
         item
-        for item in records
+        for item in all_records
         if item["record_type"] == expected_type and item["asset_path"] == asset_path
     ]
     if len(same_asset) != 1:
@@ -819,9 +883,13 @@ def validate_allowlist(
     files: Mapping[str, bytes],
     public_paths: Iterable[str],
 ) -> list[str]:
+    """Check manifest, record, and asset integrity; this does not authenticate human approval."""
     public_set = set(public_paths)
+    all_records, record_errors = _parse_asset_records(files)
     if manifest_data is None:
-        return ["public assets require the versioned allowlist"] if public_set else []
+        return sorted(
+            set(record_errors + (["public assets require the versioned allowlist"] if public_set else []))
+        )
     try:
         manifest_text = manifest_data.decode("utf-8")
         manifest = _parse_json(manifest_text)
@@ -835,7 +903,7 @@ def validate_allowlist(
     if not isinstance(entries, list):
         return ["publication allowlist entries must be a list"]
 
-    errors: list[str] = []
+    errors: list[str] = list(record_errors)
     seen_paths: set[str] = set()
     seen_hashes: set[str] = set()
     entry_paths: set[str] = set()
@@ -899,10 +967,14 @@ def validate_allowlist(
             ):
                 errors.append(_file_error(path, f"allowlist {field} metadata is incomplete"))
         errors.extend(
-            _validate_reference("metadata review", entry.get("metadata_review"), "REVIEWED", path, digest, files)
+            _validate_reference(
+                "metadata review", entry.get("metadata_review"), "REVIEWED", path, digest, files, all_records
+            )
         )
         errors.extend(
-            _validate_reference("authorization", entry.get("authorization"), "APPROVED", path, digest, files)
+            _validate_reference(
+                "authorization", entry.get("authorization"), "APPROVED", path, digest, files, all_records
+            )
         )
 
     for path in sorted(public_set - entry_paths):
@@ -957,21 +1029,38 @@ def validate_readme_scope(texts: Mapping[str, str], files: Mapping[str, bytes]) 
 
 def validate_governance_language(texts: Mapping[str, str]) -> list[str]:
     required_terms = {
-        "AGENTS.md": ("Work Order", "Checkpoint Delta", "aprovação explícita", "allowlist"),
+        "AGENTS.md": ("Work Order", "Checkpoint Delta", "aprovação explícita", "allowlist", "autor da PR", "CI não atesta"),
         "README.md": ("histórico", "Work Order versionado", "Work Orders do produto digital"),
-        "CONTRIBUTING.md": ("Checkpoint Delta", "auditoria independente", "aprovação explícita"),
-        "SECURITY.md": ("allowlist", "revisões formais", "conteúdo privado"),
+        "CONTRIBUTING.md": ("Checkpoint Delta", "auditoria independente", "aceite explícito", "head efetivo", "autor da PR"),
+        "SECURITY.md": ("allowlist", "auditoria independente", "não autentica aprovação humana", "conteúdo privado"),
         "docs/website/README.md": ("Work Orders versionados", "registros históricos"),
-        "docs/website/SECURITY.md": ("allowlist", "revisões formais", "status"),
+        "docs/website/SECURITY.md": ("allowlist", "auditoria independente", "head efetivo", "não autentica o status"),
+        "docs/website/PUBLICATION_POLICY.md": (
+            "DECISIONS_LEDGER.md",
+            "não autenticam a autorização humana",
+            "CANDIDATE",
+            "CI não exige duas aprovações",
+        ),
     }
     stale_patterns = {
-        "AGENTS.md": (r"repositório contém somente documentação",),
+        "AGENTS.md": (
+            r"repositório contém somente documentação",
+            r"registrada em revisão github no head exato",
+        ),
         "README.md": (
             r"work order executável atual\s*:",
             r"nenhum código de aplicação está autorizado neste work order",
         ),
-        "CONTRIBUTING.md": (r"atualize source_inventory, migration_log e checkpoint quando fontes mudarem",),
+        "CONTRIBUTING.md": (
+            r"atualize source_inventory, migration_log e checkpoint quando fontes mudarem",
+            r"aprovação explícita registrada em revisão github no head exato",
+        ),
+        "SECURITY.md": (r"revisões formais do proprietário e de revisor independente",),
         "docs/website/SECURITY.md": (r"antes de implementar, adaptar guard documental",),
+        "docs/website/PUBLICATION_POLICY.md": (
+            r"exige aprovação do usuário proprietário e de outro usuário independente",
+            r"a ci consulta as revisões formais",
+        ),
     }
     errors: list[str] = []
     for path, terms in required_terms.items():
@@ -1288,8 +1377,8 @@ def _checkpoint_delta_errors(
     previous_hash = exact_field("Previous checkpoint SHA-256")
     candidate_hash = exact_field("Candidate checkpoint SHA-256")
     work_order = exact_field("Work Order")
-    if status != "APPROVED_FOR_PROMOTION":
-        return [_file_error(delta_path, "checkpoint delta is not an explicit promotion candidate")]
+    if status != "CANDIDATE":
+        return [_file_error(delta_path, "checkpoint delta is not a structurally consistent candidate")]
     if old_checkpoint is None or new_checkpoint is None:
         return [_file_error(delta_path, "checkpoint delta cannot bind both checkpoint versions")]
     if previous_hash != hashlib.sha256(old_checkpoint).hexdigest():
@@ -1308,100 +1397,27 @@ def _checkpoint_delta_errors(
     return []
 
 
-def validate_pr_review_evidence(
+def validate_pr_transition_context(
     pull_request: object,
-    reviews: object,
     *,
     expected_base_sha: str,
     expected_head_sha: str,
 ) -> list[str]:
+    """Check only current PR state and exact base/head, not audit or owner authorization."""
     errors: list[str] = []
     if not isinstance(pull_request, dict):
         return ["GitHub pull request state is missing or malformed"]
     user = pull_request.get("user")
     base = pull_request.get("base")
     head = pull_request.get("head")
-    if not isinstance(user, dict) or not isinstance(user.get("login"), str):
+    if not isinstance(user, dict) or not isinstance(user.get("login"), str) or not user.get("login"):
         errors.append("GitHub pull request author is missing")
-        author_login = ""
-    else:
-        author_login = user["login"]
     if pull_request.get("state") != "open" or pull_request.get("draft") is not False:
-        errors.append("checkpoint or publication transition requires an open, non-draft PR")
+        errors.append("checkpoint or publication transition requires the current PR to be open and non-draft")
     if not isinstance(base, dict) or base.get("ref") != "main" or base.get("sha") != expected_base_sha:
         errors.append("GitHub pull request base does not match the checked base")
     if not isinstance(head, dict) or head.get("sha") != expected_head_sha:
         errors.append("GitHub pull request head does not match the checked commit")
-    if not isinstance(reviews, list):
-        return errors + ["GitHub pull request review history is missing or malformed"]
-
-    latest: dict[str, tuple[datetime, int, dict[str, object]]] = {}
-    seen_ids: set[int] = set()
-    for review in reviews:
-        if not isinstance(review, dict):
-            errors.append("GitHub pull request review history has an invalid entry")
-            continue
-        review_id = review.get("id")
-        actor = review.get("user")
-        actor_login = actor.get("login") if isinstance(actor, dict) else None
-        actor_type = actor.get("type") if isinstance(actor, dict) else None
-        state = review.get("state")
-        submitted_at = review.get("submitted_at")
-        commit_id = review.get("commit_id")
-        if (
-            isinstance(review_id, bool)
-            or not isinstance(review_id, int)
-            or review_id in seen_ids
-            or not isinstance(actor_login, str)
-            or actor_type not in {"User", "Bot"}
-            or state not in {"APPROVED", "CHANGES_REQUESTED", "COMMENTED", "DISMISSED"}
-            or not isinstance(submitted_at, str)
-            or not isinstance(commit_id, str)
-            or not re.fullmatch(r"[a-fA-F0-9]{40}", commit_id)
-        ):
-            errors.append("GitHub pull request review history has an ambiguous entry")
-            continue
-        try:
-            timestamp = datetime.fromisoformat(submitted_at.replace("Z", "+00:00"))
-        except ValueError:
-            errors.append("GitHub pull request review time is invalid")
-            continue
-        if timestamp.tzinfo is None:
-            errors.append("GitHub pull request review time has no timezone")
-            continue
-        seen_ids.add(review_id)
-        if actor_type == "Bot":
-            continue
-        previous = latest.get(actor_login)
-        if previous is None or (timestamp, review_id) > (previous[0], previous[1]):
-            latest[actor_login] = (timestamp, review_id, review)
-
-    owner_review = latest.get(GITHUB_OWNER)
-    if owner_review is None:
-        errors.append("an explicit owner approval on the current head is required")
-    else:
-        owner = owner_review[2]
-        if owner.get("state") != "APPROVED" or owner.get("commit_id") != expected_head_sha:
-            errors.append("owner approval is absent, stale, dismissed, or superseded")
-        association = owner.get("author_association")
-        if association != "OWNER":
-            errors.append("owner approval identity is not verified")
-        if author_login == GITHUB_OWNER:
-            errors.append("the PR author cannot provide the separate owner approval")
-
-    independent_approval = False
-    for login, (_, _, review) in latest.items():
-        if login in {GITHUB_OWNER, author_login}:
-            continue
-        if (
-            review.get("state") == "APPROVED"
-            and review.get("commit_id") == expected_head_sha
-            and review.get("author_association") in {"COLLABORATOR", "MEMBER"}
-        ):
-            independent_approval = True
-            break
-    if not independent_approval:
-        errors.append("an independent collaborator review on the current head is required")
     return sorted(set(errors))
 
 
@@ -1413,8 +1429,8 @@ def validate_checkpoint_transition(
     expected_base_sha: str,
     expected_head_sha: str,
     pull_request: object = None,
-    reviews: object = None,
 ) -> list[str]:
+    """Validate structural transition consistency; human closure decisions remain external."""
     paths = set(changed_paths)
     errors: list[str] = []
     business_checkpoint = "docs/00-project/CHECKPOINT.md"
@@ -1448,14 +1464,16 @@ def validate_checkpoint_transition(
                 delta_text = head_files[path].decode("utf-8")
             except UnicodeDecodeError:
                 continue
-            if re.search(r"(?mi)^Promotion status[ \t]*:[ \t]*APPROVED_FOR_PROMOTION[ \t]*$", delta_text):
-                errors.append(_file_error(path, "promotion cannot be claimed while the checkpoint is unchanged"))
+            if re.search(
+                r"(?mi)^Promotion status[ \t]*:[ \t]*(?:CANDIDATE|APPROVED_FOR_PROMOTION)[ \t]*$",
+                delta_text,
+            ):
+                errors.append(_file_error(path, "checkpoint candidate cannot be claimed while the checkpoint is unchanged"))
 
     if digital_checkpoint in paths or checkpoint_changed or asset_changed:
         errors.extend(
-            validate_pr_review_evidence(
+            validate_pr_transition_context(
                 pull_request,
-                reviews,
                 expected_base_sha=expected_base_sha,
                 expected_head_sha=expected_head_sha,
             )
@@ -1470,36 +1488,27 @@ def _github_api_json(url: str) -> object:
     )
     with urllib.request.urlopen(request, timeout=10) as response:
         if response.status != 200:
-            raise RuntimeError("GitHub review API returned an unexpected status")
+            raise RuntimeError("GitHub API returned an unexpected status")
         body = response.read(1_000_001)
     if len(body) > 1_000_000:
-        raise RuntimeError("GitHub review API response exceeded the supported size")
+        raise RuntimeError("GitHub API response exceeded the supported size")
     try:
         return _parse_json(body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
-        raise RuntimeError("GitHub review API response was malformed") from exc
+        raise RuntimeError("GitHub API response was malformed") from exc
 
 
-def _fetch_pr_reviews(pr_number: int) -> tuple[object, object]:
+def _fetch_pull_request(pr_number: int) -> object:
     api_root = f"https://api.github.com/repos/{GITHUB_REPOSITORY}/pulls/{pr_number}"
-    pull_request = _github_api_json(api_root)
-    reviews: list[object] = []
-    for page in range(1, 11):
-        batch = _github_api_json(f"{api_root}/reviews?per_page=100&page={page}")
-        if not isinstance(batch, list):
-            raise RuntimeError("GitHub review list was malformed")
-        reviews.extend(batch)
-        if len(batch) < 100:
-            return pull_request, reviews
-    raise RuntimeError("GitHub review history exceeded the supported page limit")
+    return _github_api_json(api_root)
 
 
-def scan_review_gate(root: Path, commit_range: str, pr_number: int) -> list[str]:
+def scan_transition_gate(root: Path, commit_range: str, pr_number: int) -> list[str]:
     if commit_range.count("..") != 1 or "..." in commit_range:
-        return ["review-gate range must use BASE..HEAD"]
+        return ["transition-gate range must use BASE..HEAD"]
     base, head = commit_range.split("..", 1)
     if not re.fullmatch(r"[a-fA-F0-9]{40}", base) or not re.fullmatch(r"[a-fA-F0-9]{40}", head):
-        return ["review-gate range must use full commit SHAs"]
+        return ["transition-gate range must use full commit SHAs"]
     if isinstance(pr_number, bool) or not isinstance(pr_number, int) or pr_number <= 0:
         return ["pull request number is invalid"]
     try:
@@ -1508,11 +1517,11 @@ def scan_review_gate(root: Path, commit_range: str, pr_number: int) -> list[str]
         _git(root, "merge-base", "--is-ancestor", base_sha, head_sha)
         changed_paths = _candidate_changed_paths(root, base_sha, head_sha)
     except (RuntimeError, UnicodeDecodeError):
-        return ["review-gate commit range could not be resolved"]
+        return ["transition-gate commit range could not be resolved"]
     base_tree, base_errors = _read_commit_tree(root, base_sha)
     head_tree, head_errors = _read_commit_tree(root, head_sha)
     if base_errors or head_errors:
-        return ["review-gate candidate trees could not be read"]
+        return ["transition-gate candidate trees could not be read"]
     base_files = {path: item.data for path, item in base_tree.items()}
     head_files = {path: item.data for path, item in head_tree.items()}
 
@@ -1525,9 +1534,9 @@ def scan_review_gate(root: Path, commit_range: str, pr_number: int) -> list[str]
             expected_head_sha=head_sha,
         )
     try:
-        pull_request, reviews = _fetch_pr_reviews(pr_number)
+        pull_request = _fetch_pull_request(pr_number)
     except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError, RuntimeError, ValueError):
-        return ["required GitHub review evidence could not be read; transition fails closed"]
+        return ["required GitHub pull request state could not be read; transition fails closed"]
     return validate_checkpoint_transition(
         base_files,
         head_files,
@@ -1535,7 +1544,6 @@ def scan_review_gate(root: Path, commit_range: str, pr_number: int) -> list[str]
         expected_base_sha=base_sha,
         expected_head_sha=head_sha,
         pull_request=pull_request,
-        reviews=reviews,
     )
 
 
@@ -1547,20 +1555,25 @@ def main(argv: list[str] | None = None) -> int:
         help="scan every candidate commit tree in the range, including intermediate additions",
     )
     parser.add_argument(
+        "--transition-gate",
         "--review-gate",
+        dest="transition_gate",
         nargs=2,
         metavar=("BASE..HEAD", "PR_NUMBER"),
-        help="verify checkpoint/publication transitions against formal GitHub reviews on the exact PR head",
+        help=(
+            "verify checkpoint/publication transition consistency against the exact current PR state; "
+            "--review-gate is a compatibility alias and does not authenticate human approval"
+        ),
     )
     args = parser.parse_args(argv)
-    if args.review_gate:
+    if args.transition_gate:
         try:
-            pr_number = int(args.review_gate[1])
+            pr_number = int(args.transition_gate[1])
         except ValueError:
             errors = ["pull request number is invalid"]
         else:
-            errors = scan_review_gate(ROOT, args.review_gate[0], pr_number)
-        label = "GOODZ CHECKPOINT/PUBLICATION REVIEW GATE"
+            errors = scan_transition_gate(ROOT, args.transition_gate[0], pr_number)
+        label = "GOODZ CHECKPOINT/PUBLICATION TRANSITION GATE"
     elif args.commits:
         count, errors = scan_commit_range(ROOT, args.commits)
         label = f"GOODZ CANDIDATE HISTORY ({count} commits)"
