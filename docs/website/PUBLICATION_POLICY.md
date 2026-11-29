@@ -10,7 +10,7 @@ O guard usa uma lista explícita de documentos públicos existentes, arquivos de
 |---|---|
 | Documentação | Paths Markdown enumerados no guard e Work Orders versionados `docs/website/work-orders/WEB-*.md`; somente texto UTF-8 sujeito aos scanners e revisão local |
 | Script de validação | `scripts/validate_source_pack.py` |
-| Testes | `tests/` com `.py`, `.js`, `.jsx`, `.ts`, `.tsx` ou `.css`; fixtures sintéticas ficam em temporários locais |
+| Testes | `tests/` com `.py`, `.js`, `.jsx`, `.ts`, `.tsx` ou `.css`; única exceção JSON: `tests/export-fixture-markers.json` |
 | Software futuro | `src/` com `.py`, `.js`, `.jsx`, `.ts`, `.tsx` ou `.css`; paths aceitos não autorizam um incremento sem Work Order aplicável |
 | Configuração futura | Nomes exatos conhecidos para package, lockfiles, TypeScript, Next.js, CSS, lint, teste e toolchain Python |
 | CI | Apenas `.github/workflows/docs-quality.yml`, Actions fixadas por SHA, permissões mínimas e sem credenciais persistentes |
@@ -18,9 +18,15 @@ O guard usa uma lista explícita de documentos públicos existentes, arquivos de
 
 Qualquer outro path, extensão, arquivo binário, nome ambíguo, symlink ou submodule é rejeitado. Conteúdo é validado por UTF-8, limites de tamanho, padrões de segredo/dados privados, verificação de links e controles específicos do tipo. Uma extensão permitida nunca é suficiente para aprovar o conteúdo. Não são aceitos arquivos de ambiente, arquivos comerciais, originais, planilhas, documentos, archives, fontes binárias, imagens raster ou formatos ainda sem validador estrutural.
 
+`tests/export-fixture-markers.json` é a única configuração JSON versionada permitida em `tests/`: contém marcadores sintéticos compartilhados pelos testes e pelo auditor do export. Nenhum outro JSON em `tests/` é aceito; fixtures e conteúdos sintéticos adicionais são montados em memória ou em temporários durante os testes.
+
 ## Allowlist de assets
 
-[`PUBLICATION_ALLOWLIST.json`](PUBLICATION_ALLOWLIST.json) começa com `entries: []`. Cada entrada futura deve ter exatamente:
+[`PUBLICATION_ALLOWLIST.json`](PUBLICATION_ALLOWLIST.json) começa com `entries: []`. O schema TypeScript espelha a estrutura do manifesto do guard Python: `metadata_review` e `authorization` são objetos exatos `{ "reference", "sha256" }`, com caminho/âncora canônicos e digest hexadecimal minúsculo. `origin`, `license` e `purpose` são textos não vazios de até 512 caracteres, sem placeholders (`TBD`, `pending`, `unknown`, `none`, `n/a`) ou caracteres de controle/formatação.
+
+O parse TypeScript valida somente estrutura e formato. Não lê o ledger, não recomputa bytes, não verifica licença ou existência de registros e não autentica aprovação humana. A validação efetiva continua no Publication Guard Python, que confere ledger, âncoras, hashes dos registros e do asset, tamanho, tipo SVG, path, estado e correspondência da árvore pública. O build depende desse guard; uma aprovação estruturada no consumidor não substitui essa verificação.
+
+Cada entrada futura deve ter exatamente:
 
 - `path`: path público exato sob `public/`;
 - `type`: MIME real validado pelo guard;

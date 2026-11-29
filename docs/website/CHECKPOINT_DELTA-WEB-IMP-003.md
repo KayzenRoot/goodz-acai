@@ -4,13 +4,19 @@ Estado: **PROPOSTO**; aguardando auditoria separada e aceite explícito do propr
 
 Promotion status: PROPOSED
 Work Order: `docs/website/work-orders/WEB-IMP-003.md`
-Correction Delta: [AUD-IMP003-01 a AUD-IMP003-04](https://github.com/KayzenRoot/goodz-acai/pull/8#issuecomment-7261179605)
+Correction Deltas: [AUD-IMP003-01 a AUD-IMP003-04](https://github.com/KayzenRoot/goodz-acai/pull/8#issuecomment-7261179605) e [AUD-IMP003-05 a AUD-IMP003-06](https://github.com/KayzenRoot/goodz-acai/pull/8#issuecomment-7263026381)
 Repositório: KayzenRoot/goodz-acai
 Branch / PR: `work/WEB-IMP-003` / [PR #8](https://github.com/KayzenRoot/goodz-acai/pull/8), draft
 Base autorizada: `542cfb10a5882255ec41b15a28ff07fc0606dd5e`
 Head auditado com findings: `b41d4badf41704c0833de846a0488947e368c135`
 Head corrigido: SHA publicado registrado no Evidence Bundle desta execução
 Risco reavaliado desta correção: ELEVATED, pois altera a fronteira de autorização do domínio; o risco do Work Order original era STANDARD.
+
+## Correction Delta 02 — proposta de fechamento dos findings 05 e 06
+
+- **AUD-IMP003-05:** `PublicationAllowlistEntrySchema` espelha a forma do manifesto exigida pelo guard Python. As referências de `metadata_review` e `authorization` são objetos estritos com `reference` e SHA-256; campos de metadados, path SVG, tamanho, MIME, digest, âncoras e extensão ambígua seguem limites estruturais correspondentes. Testes Vitest chamam o `validate_allowlist` real usando os mesmos bytes/objetos sintéticos aceitos pelo schema e negativos para formatos legados, referências, hashes, metadados, path, tipo, tamanho, bytes e registros divergentes. O schema TS não verifica bytes/registros/licenças nem prova autorização; a allowlist real continua vazia e o guard permanece canônico.
+- **AUD-IMP003-06:** `PUBLICATION_POLICY.md` declara a exceção exata `tests/export-fixture-markers.json`. Outros JSON sob `tests/` continuam proibidos pelo `KNOWN_JSON` fechado em `scripts/validate_source_pack.py`; o guard não foi ampliado. README e DATA_MODEL explicam a divisão entre parse estrutural TS e verificação efetiva Python.
+- **Evidência:** hashes de manifesto A/B, contagens dos testes, Context Lock e CI remoto do novo head constam no Evidence Bundle da PR #8. Esta proposta permanece aguardando auditoria separada; não altera checkpoint nem a allowlist.
 
 ## Resposta proposta aos findings
 

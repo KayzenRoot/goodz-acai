@@ -70,23 +70,95 @@ const ConfirmationSchema = z.discriminatedUnion('state', [
 
 export const PublicAssetReferenceSchema = z
   .object({
-    path: z.string().regex(/^public\/(?:[a-z0-9][a-z0-9._-]*\/)*[a-z0-9][a-z0-9._-]*\.svg$/u),
+    path: z.string().refine(isSafePublicationAssetPath),
     sha256: z.string().regex(/^[a-f0-9]{64}$/u),
   })
   .strict()
 export type PublicAssetReference = z.infer<typeof PublicAssetReferenceSchema>
+
+const PUBLICATION_METADATA_PLACEHOLDERS = new Set(['tbd', 'pending', 'unknown', 'none', 'n/a'])
+const PUBLICATION_METADATA_CONTROL_CHARACTERS = /[\p{Cc}\p{Cf}]/u
+
+const PublicationMetadataTextSchema = z
+  .string()
+  .min(1)
+  .refine((value) => Array.from(value).length <= 512)
+  .refine((value) => value.trim().length > 0)
+  .refine((value) => !PUBLICATION_METADATA_PLACEHOLDERS.has(value.trim().toLowerCase()))
+  .refine((value) => !PUBLICATION_METADATA_CONTROL_CHARACTERS.test(value))
+
+const PublicationRecordSha256Schema = z.string().regex(/^[a-f0-9]{64}$/u)
+
+const MetadataReviewReferenceSchema = z
+  .object({
+    reference: z
+      .string()
+      .regex(/^docs\/website\/DECISIONS_LEDGER\.md#asset-metadata-review-[a-z0-9]+(?:-[a-z0-9]+)*$/u),
+    sha256: PublicationRecordSha256Schema,
+  })
+  .strict()
+
+const PublicationAuthorizationReferenceSchema = z
+  .object({
+    reference: z
+      .string()
+      .regex(/^docs\/website\/DECISIONS_LEDGER\.md#asset-publication-authorization-[a-z0-9]+(?:-[a-z0-9]+)*$/u),
+    sha256: PublicationRecordSha256Schema,
+  })
+  .strict()
+
+function isSafePublicationAssetPath(path: string): boolean {
+  if (
+    path.startsWith('/') ||
+    path.includes('\\') ||
+    path.includes(':') ||
+    path.includes('\0') ||
+    path.normalize('NFC') !== path ||
+    PUBLICATION_METADATA_CONTROL_CHARACTERS.test(path)
+  ) {
+    return false
+  }
+
+  const segments = path.split('/')
+  if (
+    segments.length < 2 ||
+    segments[0] !== 'public' ||
+    segments.some(
+      (segment) =>
+        segment.length === 0 ||
+        segment === '.' ||
+        segment === '..' ||
+        segment.endsWith('.') ||
+        segment.endsWith(' '),
+    )
+  ) {
+    return false
+  }
+
+  const reservedWindowsName = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/iu
+  if (segments.some((segment) => reservedWindowsName.test(segment.split('.', 1)[0] ?? ''))) {
+    return false
+  }
+
+  const filename = segments[segments.length - 1] ?? ''
+  return (
+    !filename.startsWith('.') &&
+    filename.split('.').length === 2 &&
+    filename.slice(filename.lastIndexOf('.') + 1).toLowerCase() === 'svg'
+  )
+}
 
 export const PublicationAllowlistEntrySchema = z
   .object({
     path: PublicAssetReferenceSchema.shape.path,
     type: z.literal('image/svg+xml'),
     size_bytes: z.number().int().positive().max(256_000),
-    sha256: z.string().regex(/^[a-f0-9]{64}$/u),
-    origin: ReferenceSchema,
-    license: ReferenceSchema,
-    purpose: PublicTextSchema,
-    metadata_review: ReferenceSchema,
-    authorization: ReferenceSchema,
+    sha256: PublicationRecordSha256Schema,
+    origin: PublicationMetadataTextSchema,
+    license: PublicationMetadataTextSchema,
+    purpose: PublicationMetadataTextSchema,
+    metadata_review: MetadataReviewReferenceSchema,
+    authorization: PublicationAuthorizationReferenceSchema,
   })
   .strict()
 export type PublicationAllowlistEntry = z.infer<typeof PublicationAllowlistEntrySchema>

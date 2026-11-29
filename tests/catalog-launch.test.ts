@@ -244,8 +244,14 @@ describe('strict catalog and safe projection', () => {
       origin: 'test-fixture-origin',
       license: 'test-fixture-license',
       purpose: 'Asset sintético exclusivo de teste.',
-      metadata_review: 'test-fixture-metadata-review',
-      authorization: 'test-fixture-asset-authorization',
+      metadata_review: {
+        reference: 'docs/website/DECISIONS_LEDGER.md#asset-metadata-review-synthetic-001',
+        sha256: 'a'.repeat(64),
+      },
+      authorization: {
+        reference: 'docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-synthetic-001',
+        sha256: 'a'.repeat(64),
+      },
     }
     const release = createRelease('ACTIVE', 1)
     const products = release.products as Array<Record<string, unknown>>

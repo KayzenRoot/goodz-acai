@@ -26,3 +26,9 @@ O snapshot operacional lista gates individuais com status, release/versão e ref
 A projeção pública enumera explicitamente produto, variante e asset. Um asset só é projetado quando path e SHA-256 coincidem com a allowlist e com o snapshot aprovado. A allowlist e a configuração real de canais continuam vazias. Seleção por slug opera apenas sobre essa projeção; múltiplas variantes exigem escolha explícita e SKU ausente, alheio ou revogado resulta em not-found sem fallback.
 
 O handle retornado pela resolução é guardado em `WeakMap` privado e congelado profundamente, sem destino de canal visível no contexto. As funções públicas de ação recusam objetos fabricados ou cópias e não aceitam destinos passados pelo chamador. Isso protege a API do domínio de construção/modificação estrutural acidental; não é autenticação, isolamento de JavaScript hostil ou controle de acesso do host. Uma nova resolução deve ser feita após alteração ou revogação da entrada confiável.
+
+## Contrato de allowlist de publicação
+
+O schema TypeScript aceita `metadata_review` e `authorization` somente como objetos estritos com `reference` e `sha256`; as referências seguem o caminho e o tipo de âncora do `DECISIONS_LEDGER.md`. `origin`, `license` e `purpose` seguem o limite, os placeholders proibidos e a regra de caracteres do Publication Guard. Paths, extensão SVG, MIME, tamanho e SHA-256 também são limitados estruturalmente.
+
+Esse schema não verifica bytes, conteúdo SVG, existência ou hash dos registros do ledger, licença, estado atual do registro ou autorização humana. A validação efetiva é responsabilidade do guard Python no workflow obrigatório. O manifesto real permanece com `entries: []`; compatibilidade do formato não autoriza importar assets.
