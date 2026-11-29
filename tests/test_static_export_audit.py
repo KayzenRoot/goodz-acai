@@ -276,6 +276,17 @@ class StaticExportAuditTests(unittest.TestCase):
 
         self.assertTrue(any("credential pattern" in error for error in self._errors()))
 
+    def test_rejects_test_only_catalog_sentinel_in_export(self) -> None:
+        self._write_text(
+            "_next/static/chunks/runtime-fixture.js",
+            f"const marker = '{audit.TEST_ONLY_SENTINELS[0]}';\n",
+        )
+
+        errors = self._errors()
+
+        self.assertTrue(any("test-only sentinel" in error for error in errors))
+        self.assertNotIn(audit.TEST_ONLY_SENTINELS[0], " ".join(errors))
+
     def test_rejects_private_data_and_local_path_markers(self) -> None:
         synthetic_email = "fixture" + "@" + "example" + "." + "invalid"
         self._write_text(

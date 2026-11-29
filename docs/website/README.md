@@ -86,6 +86,8 @@ O manifesto local lista caminho relativo, bytes e SHA-256 por arquivo. No CI, o 
 
 ## Governança e limites
 
-WEB-IMP-002 não implementa catálogo, regras comerciais, design final, Digital Asset Pack, serviços, backend, banco, domínio, deploy ou operação. A allowlist continua vazia. O estágio executor preservou ambos os checkpoints. O fechamento prepara somente o checkpoint digital; o empresarial permanece inalterado. V02 tem auditoria técnica e aceite do proprietário, condicionado à integração validada. WEB-IMP-003 exige Work Order próprio.
+WEB-IMP-002 não implementou catálogo, regras comerciais, design final, Digital Asset Pack, serviços, backend, banco, domínio, deploy ou operação. WEB-IMP-003 autoriza somente módulos puros de catálogo, política de lançamento e canais, schemas e integração de validação ao build. A configuração real permanece `PRE_LAUNCH`, sem produtos, canais, destinos ou assets; `PUBLICATION_ALLOWLIST.json` continua com `entries: []`. As fixtures `.invalid` existem apenas em testes e não são catálogo ou homologação reais. O bootstrap técnico e o 404 HTTP permanecem. O checkpoint empresarial e o digital não são alterados por esta execução; V03 continua sujeito a auditoria independente e aceite explícito, e WEB-IMP-004 não está autorizado.
+
+O estado `ACTIVE` nos testes é uma simulação estrutural com evidência sintética. A consistência dos schemas, das referências ou dos hashes não autentica aprovação humana nem demonstra ownership, operação de marketplace, disponibilidade ou venda. Não existe checkout, My Way transacional, processamento de pedidos ou publicação comercial.
 
 Consulte a [PR #7](https://github.com/KayzenRoot/goodz-acai/pull/7) para o Evidence Bundle do head efetivo e o [Checkpoint Delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-002.md). O candidato estrutural não substitui aceite explícito do SHA efetivo nem validação pós-merge.

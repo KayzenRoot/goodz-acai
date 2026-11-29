@@ -34,6 +34,7 @@ GUARD_DISTINCTIVE_PATTERNS = tuple(
 )
 
 LOCAL_BUILD_ID = "web-imp-002-local"
+TEST_ONLY_SENTINELS = ("GOODZ_TEST_ONLY_CATALOG_SENTINEL_9F4E2C71",)
 CHUNK_NAME = re.compile(r"\A[a-z0-9][a-z0-9_-]{0,127}\.(?:js|css)\Z")
 COMMIT_SHA = re.compile(r"\A[a-fA-F0-9]{40}\Z")
 SOURCE_MAP_REFERENCE = re.compile(r"sourceMappingURL\s*=", re.IGNORECASE)
@@ -431,6 +432,8 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
             errors.append("export content matches a credential pattern")
         if any(pattern.search(text) for pattern in publication_guard.PRIVATE_DATA_PATTERNS):
             errors.append("export content matches a private-data pattern")
+        if any(sentinel in text for sentinel in TEST_ONLY_SENTINELS):
+            errors.append("export content contains a test-only sentinel")
         if SOURCE_MAP_REFERENCE.search(text):
             errors.append("export content contains a source-map reference")
 
