@@ -23,9 +23,9 @@ Direção de produto, stack, arquitetura estática, toolchain, Cloudflare Pages,
 
 ## Governança digital
 
-WEB-IMP-001: auditoria técnica APPROVED e aceite do proprietário registrados. [Delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-001.md) e [Checkpoint](CHECKPOINT.md) indicam os gates de integração.
+WEB-IMP-001: APPROVED, integrado e validado na PR #6; [registro de encerramento](https://github.com/KayzenRoot/goodz-acai/pull/6#issuecomment-7256327944), [Checkpoint](CHECKPOINT.md).
 
-WEB-IMP-002: autorização restrita ao bootstrap técnico da ordem versionada e à PR #7. A execução prepara V02 como proposta para auditoria independente e aceite do proprietário no head efetivo. O Checkpoint permanece inalterado até esses gates. Não autoriza WEB-IMP-003, assets, catálogo, domínio, serviços, deploy, promoção ou merge. Consulte a [PR #7](https://github.com/KayzenRoot/goodz-acai/pull/7) e o [Checkpoint Delta proposto](CHECKPOINT_DELTA-WEB-IMP-002.md).
+WEB-IMP-002: auditoria técnica APPROVED e aceite explícito do proprietário para preparar fechamento. [PR #7](https://github.com/KayzenRoot/goodz-acai/pull/7) e [Checkpoint Delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-002.md). V02 efetivado somente por CI, auditoria e aceite do SHA final, squash merge e validação da main. Não autoriza WEB-IMP-003, assets, catálogo, domínio, serviços ou deploy.
 
 ## WEB-IMP-002 — toolchain fixada
 
@@ -86,6 +86,6 @@ O manifesto local lista caminho relativo, bytes e SHA-256 por arquivo. No CI, o 
 
 ## Governança e limites
 
-WEB-IMP-002 não implementa catálogo, regras comerciais, design final, Digital Asset Pack, serviços, backend, banco, domínio, deploy ou operação. A allowlist continua vazia. O checkpoint digital e o empresarial não foram alterados; V02 é somente proposta para auditoria independente e aceite explícito do proprietário no head efetivo. WEB-IMP-003 exige Work Order próprio.
+WEB-IMP-002 não implementa catálogo, regras comerciais, design final, Digital Asset Pack, serviços, backend, banco, domínio, deploy ou operação. A allowlist continua vazia. O estágio executor preservou ambos os checkpoints. O fechamento prepara somente o checkpoint digital; o empresarial permanece inalterado. V02 tem auditoria técnica e aceite do proprietário, condicionado à integração validada. WEB-IMP-003 exige Work Order próprio.
 
-Consulte a [PR #7](https://github.com/KayzenRoot/goodz-acai/pull/7) para o Evidence Bundle do head efetivo e o [Checkpoint Delta proposto](CHECKPOINT_DELTA-WEB-IMP-002.md). A proposta não é promoção nem autorização de merge.
+Consulte a [PR #7](https://github.com/KayzenRoot/goodz-acai/pull/7) para o Evidence Bundle do head efetivo e o [Checkpoint Delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-002.md). O candidato estrutural não substitui aceite explícito do SHA efetivo nem validação pós-merge.
