@@ -111,7 +111,6 @@ export function projectAuthorizedCatalog(
     const variants = product.variants.filter(
       (variant) =>
         variant.status === 'PUBLISHED' &&
-        variant.homologation.state === 'APPROVED' &&
         skus.has(variant.sku),
     )
     if (variants.length === 0) continue
@@ -135,8 +134,7 @@ export function projectSyntheticPreviewCatalog(
   for (const product of products) {
     if (product.status === 'REVOKED') continue
     const variants = product.variants.filter(
-      (variant) =>
-        variant.status !== 'REVOKED' && variant.homologation.state !== 'REVOKED',
+      (variant) => variant.status !== 'REVOKED',
     )
     if (variants.length === 0) continue
     const assets = product.assets.filter((asset) => isInPublicationAllowlist(asset, allowlist))

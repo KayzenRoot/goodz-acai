@@ -158,7 +158,9 @@ ALLOWED_MARKDOWN = frozenset(
     }
 )
 
-KNOWN_JSON = frozenset({"package.json", "tsconfig.json", ALLOWLIST_PATH})
+KNOWN_JSON = frozenset(
+    {"package.json", "tsconfig.json", ALLOWLIST_PATH, "tests/export-fixture-markers.json"}
+)
 KNOWN_YAML = frozenset({"pnpm-lock.yaml", "pnpm-workspace.yaml"})
 KNOWN_TOML = frozenset({"pyproject.toml", "ruff.toml"})
 KNOWN_SOURCE_CONFIG = frozenset(

@@ -120,6 +120,7 @@ class PathPolicyTests(unittest.TestCase):
     def test_known_future_source_paths_are_explicitly_supported(self) -> None:
         self.assertEqual(guard.classify_path("src/app/page.tsx"), "source")
         self.assertEqual(guard.classify_path("tests/test_catalog.py"), "source")
+        self.assertEqual(guard.classify_path("tests/export-fixture-markers.json"), "json")
         self.assertEqual(guard.classify_path("package.json"), "json")
         self.assertEqual(guard.classify_path("pnpm-lock.yaml"), "yaml")
         self.assertEqual(guard.classify_path("public/icons/brand.svg"), "asset")
@@ -127,6 +128,7 @@ class PathPolicyTests(unittest.TestCase):
     def test_unknown_paths_types_and_ambiguous_names_fail_closed(self) -> None:
         for path in (
             "vendor/module.py",
+            "tests/other-fixtures.json",
             "src/image.png",
             "public/image.png",
             "src/../escape.ts",

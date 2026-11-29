@@ -1,0 +1,19 @@
+{
+  "sentinel": "GOODZ_TEST_ONLY_CATALOG_SENTINEL_9F4E2C71",
+  "fixturePrefix": "test_fixture_",
+  "releaseId": "test_fixture_release_001",
+  "productId": "test_fixture_product_001",
+  "skuPrefix": "test_fixture_sku_",
+  "firstSku": "test_fixture_sku_001",
+  "slug": "produto sintético teste",
+  "normalizedSlug": "produto-sintetico-teste",
+  "productName": "Produto sintético de teste GOODZ_TEST_ONLY_CATALOG_SENTINEL_9F4E2C71",
+  "description": "Descrição sintética exclusiva de teste.",
+  "composition": "conteúdo sintético de teste",
+  "allergen": "alergênico sintético de teste",
+  "channelHosts": [
+    "whatsapp-test.invalid",
+    "ifood-test.invalid",
+    "99food-test.invalid"
+  ]
+}

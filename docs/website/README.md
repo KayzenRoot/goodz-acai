@@ -90,4 +90,14 @@ WEB-IMP-002 não implementou catálogo, regras comerciais, design final, Digital
 
 O estado `ACTIVE` nos testes é uma simulação estrutural com evidência sintética. A consistência dos schemas, das referências ou dos hashes não autentica aprovação humana nem demonstra ownership, operação de marketplace, disponibilidade ou venda. Não existe checkout, My Way transacional, processamento de pedidos ou publicação comercial.
 
-Consulte a [PR #7](https://github.com/KayzenRoot/goodz-acai/pull/7) para o Evidence Bundle do head efetivo e o [Checkpoint Delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-002.md). O candidato estrutural não substitui aceite explícito do SHA efetivo nem validação pós-merge.
+Consulte a [PR #7](https://github.com/KayzenRoot/goodz-acai/pull/7) apenas como registro histórico do WEB-IMP-002 e o [Checkpoint Delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-002.md). A PR #7 não é o Evidence Bundle do WEB-IMP-003.
+
+## WEB-IMP-003 — catálogo, política de lançamento e canais
+
+O Work Order [WEB-IMP-003](work-orders/WEB-IMP-003.md) e sua correção AUD-IMP003-01 a AUD-IMP003-04 são executados exclusivamente na [PR #8](https://github.com/KayzenRoot/goodz-acai/pull/8), mantida draft até auditoria separada. O [Checkpoint Delta proposto](CHECKPOINT_DELTA-WEB-IMP-003.md) registra a base, o head auditado, as correções e os limites; o SHA corrigido está no Evidence Bundle da PR. O delta não promove V03 nem inicia WEB-IMP-004.
+
+`ReleaseCandidate` e `TrustedAuthorizationSnapshot` são entradas distintas. O snapshot de conteúdo compara o catálogo público completo de forma canônica e as homologações por SKU vinculam composição, alergênicos, assets e volume. O snapshot operacional exige gates versionados para identificação, conteúdo, fotos/licenças, volumes, alergênicos, condições comerciais, operação, delivery, atendimento, regularização, propriedade do canal, autorização do proprietário, aceite da release e smoke. A configuração real conserva os snapshots nulos, canais/destinos vazios e `entries: []`; não há aprovação ou operação comercial real neste Source Pack.
+
+O preço não é modelado nos schemas e é rejeitado como campo desconhecido. Os volumes nominais individuais de 300, 500, 700 e 1000 ml são valores técnicos do contrato de validação sintética, não uma lista de SKUs homologados. Volumes, montagem e modelo de combos My Way/Together continuam pendentes de fonte e modelagem próprias. Referências, estruturas, estados ou serializações não autenticam aprovação humana. O contexto de lançamento é opaco para a API de ação e congelado em runtime; isso não é autenticação nem controle de acesso do host.
+
+O Evidence Bundle atualizado, os resultados AC01–AC07 e as 24 combinações esperadas/observadas estão na PR #8. Fixtures sintéticas são compartilhadas entre testes e auditor de export por `tests/export-fixture-markers.json`; o scanner procura valores e classes parciais efetivamente usados pelas fixtures, sem afirmar detecção absoluta de todo dado privado.

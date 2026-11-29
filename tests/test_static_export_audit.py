@@ -287,6 +287,54 @@ class StaticExportAuditTests(unittest.TestCase):
         self.assertTrue(any("test-only sentinel" in error for error in errors))
         self.assertNotIn(audit.TEST_ONLY_SENTINELS[0], " ".join(errors))
 
+    def test_fixture_markers_are_loaded_from_the_shared_used_fixture_inventory(self) -> None:
+        fixture_source = (audit.ROOT / "tests" / "domain-fixtures.ts").read_text(
+            encoding="utf-8"
+        )
+        fixture_source += (audit.ROOT / "tests" / "catalog-launch.test.ts").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("export-fixture-markers.json", fixture_source)
+        for field in (
+            "releaseId",
+            "productId",
+            "skuPrefix",
+            "slug",
+            "normalizedSlug",
+            "productName",
+            "description",
+            "composition",
+            "allergen",
+            "channelHosts",
+        ):
+            self.assertIn(f"EXPORT_FIXTURE_MARKERS.{field}", fixture_source)
+        self.assertGreaterEqual(len(audit.TEST_FIXTURE_MARKERS), 10)
+
+    def test_rejects_each_shared_fixture_marker_class_in_export(self) -> None:
+        for marker in audit.TEST_FIXTURE_MARKERS:
+            with self.subTest(marker=marker):
+                self._write_text(
+                    "_next/static/chunks/runtime-fixture.js",
+                    f"const leaked = {marker!r};\n",
+                )
+                errors = self._errors()
+                joined_errors = " ".join(errors)
+                self.assertTrue(any("fixture marker" in error for error in errors))
+                self.assertNotIn(marker, joined_errors)
+
+    def test_rejects_partial_fixture_markers_without_the_primary_sentinel(self) -> None:
+        marker = audit.FIXTURE_MARKERS["firstSku"]
+        self.assertNotIn(audit.FIXTURE_MARKERS["sentinel"], marker)
+        self._write_text(
+            "_next/static/chunks/runtime-fixture.js",
+            f"const sku = '{marker}';\n",
+        )
+
+        errors = self._errors()
+
+        self.assertTrue(any("fixture marker" in error for error in errors))
+        self.assertNotIn(marker, " ".join(errors))
+
     def test_rejects_private_data_and_local_path_markers(self) -> None:
         synthetic_email = "fixture" + "@" + "example" + "." + "invalid"
         self._write_text(

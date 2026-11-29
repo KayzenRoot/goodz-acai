@@ -120,25 +120,7 @@ const NominalVolumeSchema = z.union([
   z.literal(700),
   z.literal(1000),
 ])
-
-export const HomologationEvidenceSchema = z
-  .object({
-    state: EvidenceStatusSchema,
-    sku: StableIdSchema,
-    productId: StableIdSchema,
-    nominalVolumeMl: NominalVolumeSchema,
-    reference: ReferenceSchema.optional(),
-  })
-  .strict()
-  .superRefine((evidence, context) => {
-    if (evidence.state !== 'PENDING' && evidence.reference === undefined) {
-      context.addIssue({
-        code: 'custom',
-        path: ['reference'],
-        message: 'approved and revoked evidence requires a reference',
-      })
-    }
-  })
+export type NominalVolume = z.infer<typeof NominalVolumeSchema>
 
 export const PublicVariantSchema = z
   .object({
@@ -146,36 +128,8 @@ export const PublicVariantSchema = z
     productId: StableIdSchema,
     nominalVolumeMl: NominalVolumeSchema,
     status: PublicationStatusSchema,
-    homologation: HomologationEvidenceSchema,
   })
   .strict()
-  .superRefine((variant, context) => {
-    if (
-      variant.homologation.sku !== variant.sku ||
-      variant.homologation.productId !== variant.productId ||
-      variant.homologation.nominalVolumeMl !== variant.nominalVolumeMl
-    ) {
-      context.addIssue({
-        code: 'custom',
-        path: ['homologation'],
-        message: 'homologation scope does not match variant',
-      })
-    }
-    if (variant.status === 'PUBLISHED' && variant.homologation.state !== 'APPROVED') {
-      context.addIssue({
-        code: 'custom',
-        path: ['homologation', 'state'],
-        message: 'published variants require approved homologation',
-      })
-    }
-    if (variant.status === 'REVOKED' && variant.homologation.state !== 'REVOKED') {
-      context.addIssue({
-        code: 'custom',
-        path: ['homologation', 'state'],
-        message: 'revoked variants require revoked homologation',
-      })
-    }
-  })
 export type PublicVariant = z.infer<typeof PublicVariantSchema>
 
 export const PublicProductSchema = z
@@ -365,47 +319,134 @@ export const TrustedChannelPolicySchema = z
   })
 export type TrustedChannelPolicy = z.infer<typeof TrustedChannelPolicySchema>
 
+const ReleaseVersionSchema = z.string().regex(/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/u)
+
+const ConfirmedContentSchema = z
+  .object({ state: z.literal('CONFIRMED'), items: z.array(PublicTextSchema).max(80) })
+  .strict()
+
+export const HomologationPublicContentSchema = z
+  .object({
+    product: z
+      .object({
+        id: StableIdSchema,
+        slug: SlugSchema,
+        category: ProductCategorySchema,
+        name: PublicTextSchema,
+        description: PublicTextSchema,
+        composition: ConfirmedContentSchema,
+        allergens: ConfirmedContentSchema,
+        assets: z.array(PublicAssetReferenceSchema).max(64),
+      })
+      .strict(),
+    variant: z
+      .object({
+        productId: StableIdSchema,
+        sku: StableIdSchema,
+        nominalVolumeMl: NominalVolumeSchema,
+      })
+      .strict(),
+  })
+  .strict()
+export type HomologationPublicContent = z.infer<typeof HomologationPublicContentSchema>
+
+export const HomologationEvidenceSchema = z
+  .object({
+    state: EvidenceStatusSchema,
+    releaseId: StableIdSchema,
+    releaseVersion: ReleaseVersionSchema,
+    sku: StableIdSchema,
+    productId: StableIdSchema,
+    nominalVolumeMl: NominalVolumeSchema,
+    publicContent: HomologationPublicContentSchema,
+    reference: ReferenceSchema.optional(),
+  })
+  .strict()
+  .superRefine((evidence, context) => {
+    if (evidence.state !== 'PENDING' && evidence.reference === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['reference'],
+        message: 'approved and revoked evidence requires a reference',
+      })
+    }
+    if (
+      evidence.productId !== evidence.publicContent.product.id ||
+      evidence.productId !== evidence.publicContent.variant.productId ||
+      evidence.sku !== evidence.publicContent.variant.sku ||
+      evidence.nominalVolumeMl !== evidence.publicContent.variant.nominalVolumeMl
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['publicContent'],
+        message: 'homologation scope must match its exact public content',
+      })
+    }
+  })
+
 export const ContentAuthorizationSchema = z
   .object({
     state: z.enum(['APPROVED', 'REVOKED']),
     releaseId: StableIdSchema,
-    releaseVersion: z.string().regex(/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/u),
-    productIds: z.array(StableIdSchema).max(500),
-    skus: z.array(StableIdSchema).max(2000),
-    assets: z.array(PublicAssetReferenceSchema).max(256),
+    releaseVersion: ReleaseVersionSchema,
+    approvedProducts: CatalogSchema,
+    homologations: z.array(HomologationEvidenceSchema).max(2000),
     reference: ReferenceSchema,
   })
   .strict()
   .superRefine((authorization, context) => {
-    const uniqueIds = (values: string[], field: 'productIds' | 'skus') => {
-      const seen = new Set<string>()
-      values.forEach((value, index) => {
-        const normalized = normalizeStableId(value)
-        if (seen.has(normalized)) {
-          context.addIssue({
-            code: 'custom',
-            path: [field, index],
-            message: 'duplicate authorization scope id',
-          })
-        }
-        seen.add(normalized)
-      })
-    }
-    uniqueIds(authorization.productIds, 'productIds')
-    uniqueIds(authorization.skus, 'skus')
-    const assets = new Set<string>()
-    authorization.assets.forEach((asset, index) => {
-      if (assets.has(asset.path)) {
+    const skus = new Set<string>()
+    authorization.homologations.forEach((evidence, index) => {
+      const sku = normalizeStableId(evidence.sku)
+      if (skus.has(sku)) {
         context.addIssue({
           code: 'custom',
-          path: ['assets', index, 'path'],
-          message: 'duplicate authorized asset',
+          path: ['homologations', index, 'sku'],
+          message: 'duplicate homologation SKU',
         })
       }
-      assets.add(asset.path)
+      skus.add(sku)
     })
   })
 export type ContentAuthorization = z.infer<typeof ContentAuthorizationSchema>
+
+export const ApprovalRecordSchema = z
+  .object({
+    state: EvidenceStatusSchema,
+    releaseId: StableIdSchema,
+    releaseVersion: ReleaseVersionSchema,
+    reference: ReferenceSchema.optional(),
+  })
+  .strict()
+  .superRefine((approval, context) => {
+    if (approval.state !== 'PENDING' && approval.reference === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['reference'],
+        message: 'approved and revoked gate evidence requires a reference',
+      })
+    }
+  })
+
+export const CommercialOperationalGatesSchema = z
+  .object({
+    productIdentification: ApprovalRecordSchema,
+    publicContent: ApprovalRecordSchema,
+    photosAndLicenses: ApprovalRecordSchema,
+    volumes: ApprovalRecordSchema,
+    allergens: ApprovalRecordSchema,
+    commercialTerms: ApprovalRecordSchema,
+    operations: ApprovalRecordSchema,
+    deliveryConditions: ApprovalRecordSchema,
+    serviceConditions: ApprovalRecordSchema,
+    regularization: ApprovalRecordSchema,
+    channelOwnership: ApprovalRecordSchema,
+    ownerAuthorization: ApprovalRecordSchema,
+    releaseAcceptance: ApprovalRecordSchema,
+    releaseSmoke: ApprovalRecordSchema,
+  })
+  .strict()
+export type CommercialOperationalGates = z.infer<typeof CommercialOperationalGatesSchema>
 
 export const OperationsChannelAuthorizationSchema = z
   .object({
@@ -430,7 +471,8 @@ export const OperationsAuthorizationSchema = z
   .object({
     state: z.enum(['APPROVED', 'REVOKED']),
     releaseId: StableIdSchema,
-    releaseVersion: z.string().regex(/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/u),
+    releaseVersion: ReleaseVersionSchema,
+    gates: CommercialOperationalGatesSchema,
     channels: z.array(OperationsChannelAuthorizationSchema).max(3),
     reference: ReferenceSchema,
   })
@@ -450,17 +492,23 @@ export const OperationsAuthorizationSchema = z
   })
 export type OperationsAuthorization = z.infer<typeof OperationsAuthorizationSchema>
 
-export const PublicReleaseSchema = z
+export const TrustedAuthorizationSnapshotSchema = z
+  .object({
+    content: ContentAuthorizationSchema.nullable(),
+    operations: OperationsAuthorizationSchema.nullable(),
+  })
+  .strict()
+export type TrustedAuthorizationSnapshot = z.infer<typeof TrustedAuthorizationSnapshotSchema>
+
+export const ReleaseCandidateSchema = z
   .object({
     id: StableIdSchema,
-    version: z.string().regex(/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/u),
+    version: ReleaseVersionSchema,
     mode: LaunchModeSchema,
-    contentClass: z.enum(['EMPTY', 'SYNTHETIC', 'APPROVED']),
+    contentClass: z.enum(['EMPTY', 'SYNTHETIC', 'PUBLIC_CANDIDATE']),
     products: CatalogSchema,
     channels: z.array(ChannelSchema).max(3),
     publicationAllowlist: PublicationAllowlistSchema,
-    contentAuthorization: ContentAuthorizationSchema.nullable(),
-    operationsAuthorization: OperationsAuthorizationSchema.nullable(),
   })
   .strict()
   .superRefine((release, context) => {
@@ -478,4 +526,4 @@ export const PublicReleaseSchema = z
       if (channel.destination) destinations.add(channel.destination)
     })
   })
-export type PublicRelease = z.infer<typeof PublicReleaseSchema>
+export type ReleaseCandidate = z.infer<typeof ReleaseCandidateSchema>
