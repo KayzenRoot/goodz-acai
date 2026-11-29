@@ -90,11 +90,11 @@ jobs:
           tool_dir="$RUNNER_TEMP/goodz-web-toolchain"
           mkdir -p "$tool_dir"
           node_archive="node-v$NODE_VERSION-linux-x64.tar.xz"
-          curl --fail --location --proto-redir '=https' --silent --show-error --retry 3 "https://nodejs.org/dist/v$NODE_VERSION/$node_archive" --output "$tool_dir/$node_archive"
+          curl --fail --proto '=https' --proto-redir '=https' --location --silent --show-error --retry 3 "https://nodejs.org/dist/v$NODE_VERSION/$node_archive" --output "$tool_dir/$node_archive"
           printf '%s  %s\n' "$NODE_SHA256" "$tool_dir/$node_archive" | sha256sum --check --status
           tar --extract --xz --file "$tool_dir/$node_archive" --directory "$tool_dir"
           pnpm_archive="pnpm-linux-x64.tar.gz"
-          curl --fail --location --proto-redir '=https' --silent --show-error --retry 3 "https://github.com/pnpm/pnpm/releases/download/v$PNPM_VERSION/$pnpm_archive" --output "$tool_dir/$pnpm_archive"
+          curl --fail --proto '=https' --proto-redir '=https' --location --silent --show-error --retry 3 "https://github.com/pnpm/pnpm/releases/download/v$PNPM_VERSION/$pnpm_archive" --output "$tool_dir/$pnpm_archive"
           printf '%s  %s\n' "$PNPM_SHA256" "$tool_dir/$pnpm_archive" | sha256sum --check --status
           tar --extract --gzip --file "$tool_dir/$pnpm_archive" --directory "$tool_dir"
           chmod 0755 "$tool_dir/pnpm"
