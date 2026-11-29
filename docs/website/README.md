@@ -18,3 +18,6 @@ Direção de produto, stack, arquitetura estática, toolchain, Cloudflare Pages,
 
 ## Complemento visual
 [Visual Lock v1.0](VISUAL_LOCK.md), [inventário de assets](VISUAL_ASSET_MANIFEST.md) e [Work Order documental](VISUAL_LOCK_WORK_ORDER.md). Digital Asset Pack v1.0 e escolha visual são referência visual; publicação de cada arquivo, licenças e allowlist dependem de autorização própria. Consulte a [política de publicação](PUBLICATION_POLICY.md) e a [allowlist](PUBLICATION_ALLOWLIST.json). Discovery histórico preservado; promoção de checkpoint depende do gate documentado.
+
+## Governança digital
+WEB-IMP-001: auditoria técnica APPROVED e aceite do proprietário registrado. [Delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-001.md) e [Checkpoint](CHECKPOINT.md) indicam os gates de integração. WEB-IMP-002 permanece não autorizado. Nenhum código de aplicação ou asset real foi incluído nesta fase.

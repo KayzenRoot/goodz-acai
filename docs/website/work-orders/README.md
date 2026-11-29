@@ -4,6 +4,6 @@ Cada incremento exige um Work Order versionado, autorização explícita, Contex
 
 ## Ordens registradas
 
-- [WEB-IMP-001 — governança, Publication Guard e CI](WEB-IMP-001.md): execução e Correction Delta aguardam nova auditoria. A ordem não autoriza aplicação, assets reais, deploy, promoção de checkpoint ou incrementos seguintes.
+- [WEB-IMP-001 — governança, Publication Guard e CI](WEB-IMP-001.md): auditoria técnica APPROVED e aceite do proprietário registrado. [Delta de fechamento](../CHECKPOINT_DELTA-WEB-IMP-001.md); efetivação somente após CI, auditoria e aceite do head final, merge e releitura de main. A ordem não autoriza aplicação, assets reais, deploy ou incrementos seguintes.
 
 Ordens futuras serão adicionadas a este índice somente após autorização própria. A conclusão de uma ordem não autoriza automaticamente a seguinte.
