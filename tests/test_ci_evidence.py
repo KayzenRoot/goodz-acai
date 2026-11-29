@@ -30,6 +30,14 @@ class LicenseInventoryTests(unittest.TestCase):
         self.assertEqual(count, 1)
         self.assertEqual(categories, {"Apache-2.0 AND LGPL-3.0-or-later": 1})
 
+    def test_accepts_linux_split_lgpl_category(self) -> None:
+        inventory = _inventory("LGPL-3.0-or-later", "LGPL-3.0-or-later")
+
+        count, categories = ci_evidence.summarize_license_inventory(inventory)
+
+        self.assertEqual(count, 1)
+        self.assertEqual(categories, {"LGPL-3.0-or-later": 1})
+
     def test_rejects_empty_inventory(self) -> None:
         with self.assertRaises(ValueError):
             ci_evidence.summarize_license_inventory({})

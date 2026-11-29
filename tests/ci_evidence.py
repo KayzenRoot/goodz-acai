@@ -22,6 +22,7 @@ KNOWN_LICENSE_CATEGORIES = frozenset(
         "BlueOak-1.0.0",
         "CC-BY-4.0",
         "ISC",
+        "LGPL-3.0-or-later",
         "MIT",
         "MPL-2.0",
     }
