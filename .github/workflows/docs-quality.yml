@@ -2,6 +2,9 @@ name: GOODZ Documentation Quality
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
   push:
     branches: [main]
 
@@ -31,19 +34,27 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Validate Python syntax
-        run: python -m py_compile scripts/validate_source_pack.py tests/test_publication_guard.py
+        run: python -m py_compile scripts/validate_source_pack.py tests/test_publication_guard.py tests/test_correction_delta.py
 
-      - name: Fetch PR base for history and whitespace checks
-        if: github.event_name == 'pull_request'
+      - name: Fetch PR base for history, review gate, and whitespace checks
+        if: github.event_name == 'pull_request' || github.event_name == 'pull_request_review'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: git fetch --no-tags origin "$BASE_SHA"
 
       - name: Scan every candidate commit tree (pull request)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'pull_request_review'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: python scripts/validate_source_pack.py --commits "$BASE_SHA..HEAD"
+
+      - name: Verify checkpoint and publication review gate
+        if: github.event_name == 'pull_request' || github.event_name == 'pull_request_review'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python scripts/validate_source_pack.py --review-gate "$BASE_SHA..$HEAD_SHA" "$PR_NUMBER"
 
       - name: Scan every candidate commit tree (push to main)
         if: github.event_name == 'push'
@@ -51,14 +62,8 @@ jobs:
           BASE_SHA: ${{ github.event.before }}
         run: python scripts/validate_source_pack.py --commits "$BASE_SHA..HEAD"
 
-      - name: Keep approved checkpoints unchanged in this increment
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: git diff --exit-code "$BASE_SHA...HEAD" -- docs/website/CHECKPOINT.md docs/00-project/CHECKPOINT.md
-
       - name: Check whitespace errors (pull request)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'pull_request_review'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: git diff --check "$BASE_SHA...HEAD"

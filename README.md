@@ -1,6 +1,6 @@
 # GOODZ AÇAÍ
 
-Repositório oficial de documentação e preservação do projeto GOODZ AÇAÍ.
+Repositório público da GOODZ AÇAÍ para Source Pack sanitizado, governança digital, ferramentas de validação e incrementos explicitamente autorizados por Work Order.
 
 > **Status histórico:** Source Pack v1.0 e preservação documental registrados no Checkpoint aprovado.
 > **Escopo empresarial:** decisões, planejamento e documentos operacionais permanecem sujeitos às fronteiras pública/privada aprovadas.
@@ -25,11 +25,11 @@ Repositório oficial de documentação e preservação do projeto GOODZ AÇAÍ.
 
 ## Escopo e estado dos incrementos
 
-Preservação documental histórica: fase GOODZ-REPO-PRESERVATION-001, mantida como registro aprovado.
+As fases de preservação e decisões aprovadas permanecem registros históricos do projeto.
 
-Work Order executável atual: WEB-IMP-001, limitado à governança, Publication Guard, allowlist vazia e CI.
+Cada incremento de software ou publicação depende do Work Order versionado aplicável. Consulte o [índice de Work Orders do produto digital](docs/website/work-orders/README.md).
 
-A aplicação e a importação de assets reais permanecem fora de WEB-IMP-001.
+O escopo de cada Work Order é limitado ao que ele autoriza; uma aprovação não se estende automaticamente a incrementos posteriores.
 
 Antes de stage, commit e push, revise localmente cada arquivo, seus bytes e os diffs de todos os commits candidatos. CI executada depois do push não torna seguro enviar conteúdo restrito.
 Consulte [Publication Policy](docs/website/PUBLICATION_POLICY.md) e [allowlist](docs/website/PUBLICATION_ALLOWLIST.json).
@@ -74,6 +74,8 @@ Consulte [Publication Policy](docs/website/PUBLICATION_POLICY.md) e [allowlist](
 6. Documentos derivados, pesquisas e resumos.
 7. Conversas e hipóteses não homologadas.
 
+Para o produto digital, use o Checkpoint, Decisions Ledger, Scope, Definition of Done, Architecture, Requirements e Security digitais, além do Work Order aplicável. A autorização do Work Order não altera decisões aprovadas nem promove checkpoint.
+
 Nenhuma divergência será resolvida silenciosamente. Valores, receitas, preços, fornecedores e controles operacionais só serão promovidos a verdade aprovada mediante evidência e revisão.
 
 ## Segurança e publicação
@@ -91,7 +93,7 @@ Originais não são sobrescritos. Duplicatas são identificadas por hash. Materi
 - Source Pack v1.0 mesclado em `main` pela PR #1.
 - Arquivos originais selecionados preservados na Library privada e no repositório GitHub privado; PR privada #1 mesclada.
 - CI documental final da PR #1 aprovado: Run #22.
-- Nenhum código de aplicação está autorizado neste Work Order.
+- Código de aplicação e assets públicos exigem Work Order específico, paths/tipos autorizados e os gates de publicação aplicáveis; originais comerciais e conteúdo privado continuam proibidos.
 - Nenhuma unidade, produto, fornecedor, embalagem ou processo deve ser considerado homologado apenas por constar na documentação.
 
 ## Idioma

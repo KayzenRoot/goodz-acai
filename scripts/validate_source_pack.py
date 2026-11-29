@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import posixpath
 import re
@@ -12,8 +13,11 @@ import stat
 import subprocess
 import sys
 import unicodedata
+import urllib.error
+import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Mapping
 
@@ -79,10 +83,9 @@ WEBSITE_REQUIRED = (
     "docs/website/VISUAL_LOCK_CHECKPOINT_DELTA.md",
     "docs/website/VISUAL_LOCK_WORK_ORDER.md",
     "docs/website/WORK_ORDER.md",
-    "docs/website/work-orders/WEB-IMP-001.md",
+    "docs/website/work-orders/README.md",
     "docs/website/PUBLICATION_POLICY.md",
     ALLOWLIST_PATH,
-    "docs/website/CHECKPOINT_DELTA-WEB-IMP-001.md",
     "tests/test_publication_guard.py",
 )
 REQUIRED = tuple(dict.fromkeys((*REQUIRED_BASE, *WEBSITE_REQUIRED)))
@@ -151,8 +154,8 @@ ALLOWED_MARKDOWN = frozenset(
         "docs/website/VISUAL_LOCK_CHECKPOINT_DELTA.md",
         "docs/website/VISUAL_LOCK_WORK_ORDER.md",
         "docs/website/WORK_ORDER.md",
+        "docs/website/work-orders/README.md",
         "docs/website/PUBLICATION_POLICY.md",
-        "docs/website/CHECKPOINT_DELTA-WEB-IMP-001.md",
     }
 )
 
@@ -238,19 +241,25 @@ PRIVATE_DATA_PATTERNS = (
 )
 LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 HASH_RE = re.compile(r"\b[a-fA-F0-9]{64}\b")
-WORK_ORDER_PATH_RE = re.compile(r"docs/website/work-orders/WEB-IMP-[0-9]{3}\.md\Z")
+WORK_ORDER_ID_RE = r"WEB-[A-Z0-9]+(?:-[A-Z0-9]+)*-[0-9]{3}"
+WORK_ORDER_PATH_RE = re.compile(rf"docs/website/work-orders/{WORK_ORDER_ID_RE}\.md\Z")
+CHECKPOINT_DELTA_PATH_RE = re.compile(rf"docs/website/CHECKPOINT_DELTA-{WORK_ORDER_ID_RE}\.md\Z")
 ALLOWED_SOURCE_SUFFIXES = frozenset({".py", ".js", ".jsx", ".ts", ".tsx", ".css"})
 AUTH_REFERENCE_RE = re.compile(
-    r"(?P<path>docs/website/(?:DECISIONS_LEDGER\.md|work-orders/WEB-IMP-[0-9]{3}\.md))"
-    r"#(?P<anchor>[A-Za-z0-9][A-Za-z0-9._/-]{0,127})\Z"
+    rf"(?P<path>docs/website/(?:DECISIONS_LEDGER\.md|work-orders/{WORK_ORDER_ID_RE}\.md))"
+    r"#(?P<anchor>asset-(?:metadata-review|publication-authorization)-[a-z0-9]+(?:-[a-z0-9]+)*)\Z"
+)
+ASSET_RECORD_HEADING_RE = re.compile(
+    r"(?m)^## (?P<kind>asset-metadata-review|asset-publication-authorization)-"
+    r"(?P<record_id>[a-z0-9]+(?:-[a-z0-9]+)*)[ \t]*$"
+)
+ASSET_RECORD_KEYS = frozenset(
+    {"schema_version", "record_type", "record_id", "asset_path", "asset_sha256", "status"}
 )
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
 SVG_ELEMENTS = frozenset({"svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon"})
-SVG_ATTRIBUTES = frozenset(
+SVG_COMMON_ATTRIBUTES = frozenset(
     {
-        "viewBox",
-        "width",
-        "height",
         "fill",
         "fill-rule",
         "stroke",
@@ -260,26 +269,31 @@ SVG_ATTRIBUTES = frozenset(
         "opacity",
         "fill-opacity",
         "stroke-opacity",
-        "x",
-        "y",
-        "x1",
-        "x2",
-        "y1",
-        "y2",
-        "cx",
-        "cy",
-        "r",
-        "rx",
-        "ry",
-        "d",
-        "points",
         "transform",
         "vector-effect",
         "aria-hidden",
         "role",
-        "aria-label",
     }
 )
+SVG_ELEMENT_ATTRIBUTES = {
+    "svg": SVG_COMMON_ATTRIBUTES | {"viewBox", "width", "height"},
+    "g": SVG_COMMON_ATTRIBUTES,
+    "path": SVG_COMMON_ATTRIBUTES | {"d"},
+    "rect": SVG_COMMON_ATTRIBUTES | {"x", "y", "width", "height", "rx", "ry"},
+    "circle": SVG_COMMON_ATTRIBUTES | {"cx", "cy", "r"},
+    "ellipse": SVG_COMMON_ATTRIBUTES | {"cx", "cy", "rx", "ry"},
+    "line": SVG_COMMON_ATTRIBUTES | {"x1", "y1", "x2", "y2"},
+    "polyline": SVG_COMMON_ATTRIBUTES | {"points"},
+    "polygon": SVG_COMMON_ATTRIBUTES | {"points"},
+}
+SVG_NUMBER_PATTERN = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
+SVG_NUMBER_RE = re.compile(rf"\A{SVG_NUMBER_PATTERN}\Z")
+SVG_COLOR_RE = re.compile(r"\A(?:none|#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8}))\Z")
+SVG_PATH_PART_RE = re.compile(r"[MmZzLlHhVvCcSsQqTtAa]|[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)|[\s,]+")
+SVG_PATH_ARITY = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7, "Z": 0}
+SVG_RECORD_LIMIT = 10_000
+GITHUB_REPOSITORY = "KayzenRoot/goodz-acai"
+GITHUB_OWNER = "KayzenRoot"
 
 # Construct local-path markers from fragments so this guard does not flag itself.
 LOCAL_PATH_MARKERS = (
@@ -291,13 +305,6 @@ LOCAL_PATH_MARKERS = (
     "D:/" + "Projects" + "/",
 )
 ENV_NAME = "." + "env"
-
-README_SCOPE_MARKERS = (
-    "Preservação documental histórica: fase GOODZ-REPO-PRESERVATION-001, mantida como registro aprovado.",
-    "Work Order executável atual: WEB-IMP-001, limitado à governança, Publication Guard, allowlist vazia e CI.",
-    "A aplicação e a importação de assets reais permanecem fora de WEB-IMP-001.",
-)
-
 
 @dataclass(frozen=True)
 class SnapshotFile:
@@ -323,7 +330,7 @@ def _safe_path(path: str) -> bool:
 def classify_path(path: str) -> str | None:
     if not _safe_path(path):
         return None
-    if path in ALLOWED_MARKDOWN or WORK_ORDER_PATH_RE.fullmatch(path):
+    if path in ALLOWED_MARKDOWN or WORK_ORDER_PATH_RE.fullmatch(path) or CHECKPOINT_DELTA_PATH_RE.fullmatch(path):
         return "markdown"
     if path in KNOWN_JSON:
         return "json"
@@ -351,7 +358,8 @@ def classify_path(path: str) -> str | None:
 
 
 def _display_path(path: str) -> str:
-    return path if _safe_path(path) else "<unsafe-path>"
+    # Even syntactically safe names can disclose a person's name or other private context.
+    return "<path redacted>"
 
 
 def _file_error(path: str, detail: str) -> str:
@@ -379,43 +387,174 @@ def _parse_json(text: str) -> object:
     )
 
 
+def _svg_number(value: str, *, positive: bool = False, nonnegative: bool = False) -> float | None:
+    if len(value) > 24 or not SVG_NUMBER_RE.fullmatch(value):
+        return None
+    try:
+        number = float(value)
+    except ValueError:
+        return None
+    if not math.isfinite(number) or abs(number) > 1_000_000:
+        return None
+    if positive and number <= 0:
+        return None
+    if nonnegative and number < 0:
+        return None
+    return number
+
+
+def _svg_number_list(value: str) -> list[float] | None:
+    if not value or len(value) > 16_384 or re.search(r",\s*,|^\s*,|,\s*$", value):
+        return None
+    fields = re.split(r"[\s,]+", value.strip())
+    if not fields or any(not field for field in fields):
+        return None
+    numbers = [_svg_number(field) for field in fields]
+    if any(number is None for number in numbers):
+        return None
+    return [number for number in numbers if number is not None]
+
+
+def _valid_svg_path_data(value: str) -> bool:
+    if not value or len(value) > 65_536 or re.search(r",\s*,|^\s*,|,\s*$", value):
+        return False
+    parts: list[tuple[str, str]] = []
+    position = 0
+    while position < len(value):
+        match = SVG_PATH_PART_RE.match(value, position)
+        if match is None:
+            return False
+        part = match.group(0)
+        position = match.end()
+        if part.isspace() or part == "," or re.fullmatch(r"[\s,]+", part):
+            continue
+        if part in "MmZzLlHhVvCcSsQqTtAa":
+            parts.append(("command", part))
+            continue
+        number = _svg_number(part)
+        if number is None:
+            return False
+        parts.append(("number", part))
+
+    if not parts or parts[0] != ("command", "M") and parts[0] != ("command", "m"):
+        return False
+    index = 0
+    while index < len(parts):
+        kind, command = parts[index]
+        if kind != "command":
+            return False
+        index += 1
+        arity = SVG_PATH_ARITY[command.upper()]
+        numbers: list[str] = []
+        while index < len(parts) and parts[index][0] == "number":
+            numbers.append(parts[index][1])
+            index += 1
+        if arity == 0:
+            if numbers:
+                return False
+            continue
+        if len(numbers) < arity or len(numbers) % arity:
+            return False
+        if command.upper() == "A":
+            if any(numbers[offset] not in {"0", "1"} for offset in range(3, len(numbers), 7)):
+                return False
+            if any(numbers[offset] not in {"0", "1"} for offset in range(4, len(numbers), 7)):
+                return False
+    return True
+
+
+def _valid_svg_transform(value: str) -> bool:
+    match = re.fullmatch(r"(translate|scale|rotate)\(([^()]*)\)", value)
+    if match is None:
+        return False
+    name, raw_args = match.groups()
+    args = _svg_number_list(raw_args)
+    if args is None:
+        return False
+    return (name in {"translate", "scale"} and len(args) in {1, 2}) or (
+        name == "rotate" and len(args) in {1, 3}
+    )
+
+
+def _valid_svg_attribute(element: str, name: str, value: str) -> bool:
+    if len(value) > 65_536 or any(
+        unicodedata.category(char) in {"Cc", "Cf"} and char not in "\t\n\r" for char in value
+    ):
+        return False
+    if name in {"fill", "stroke"}:
+        return bool(SVG_COLOR_RE.fullmatch(value))
+    if name in {"fill-rule", "clip-rule"}:
+        return value in {"nonzero", "evenodd"}
+    if name == "stroke-linecap":
+        return value in {"butt", "round", "square"}
+    if name == "stroke-linejoin":
+        return value in {"miter", "round", "bevel"}
+    if name in {"opacity", "fill-opacity", "stroke-opacity"}:
+        number = _svg_number(value)
+        return number is not None and 0 <= number <= 1
+    if name == "stroke-width":
+        number = _svg_number(value, nonnegative=True)
+        return number is not None
+    if name in {"width", "height"}:
+        number = _svg_number(value, positive=True)
+        return number is not None
+    if name in {"r", "rx", "ry"}:
+        number = _svg_number(value, nonnegative=True)
+        return number is not None
+    if name in {"x", "y", "x1", "x2", "y1", "y2", "cx", "cy"}:
+        return _svg_number(value) is not None
+    if name == "viewBox":
+        numbers = _svg_number_list(value)
+        return numbers is not None and len(numbers) == 4 and numbers[2] > 0 and numbers[3] > 0
+    if name == "d":
+        return element == "path" and _valid_svg_path_data(value)
+    if name == "points":
+        numbers = _svg_number_list(value)
+        return numbers is not None and len(numbers) >= 4 and len(numbers) % 2 == 0
+    if name == "transform":
+        return _valid_svg_transform(value)
+    if name == "vector-effect":
+        return value in {"none", "non-scaling-stroke"}
+    if name == "aria-hidden":
+        return value in {"true", "false"}
+    if name == "role":
+        return value == "img"
+    return False
+
+
 def validate_svg(data: bytes) -> list[str]:
     errors: list[str] = []
     if len(data) > MAX_SVG_BYTES:
         return ["SVG exceeds the supported size limit"]
-    if re.search(
-        rb"<!\s*(?:DOCTYPE|ENTITY)|<\?xml-stylesheet|<!--|<\?(?!xml(?:\s|\?>))",
-        data,
-        re.IGNORECASE,
-    ):
+    if re.search(rb"<!\s*(?:DOCTYPE|ENTITY)|<!--|<\?", data, re.IGNORECASE):
         return ["SVG contains a prohibited declaration"]
     try:
         text = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
         root = ET.fromstring(text)
-    except (UnicodeDecodeError, ET.ParseError):
+    except (UnicodeDecodeError, ET.ParseError, RecursionError):
         return ["SVG is not valid UTF-8 XML"]
 
     expected_root = f"{{{SVG_NAMESPACE}}}svg"
     if root.tag != expected_root:
         errors.append("SVG root or namespace is unsupported")
-    for element in root.iter():
+    for index, element in enumerate(root.iter()):
+        if index >= SVG_RECORD_LIMIT:
+            errors.append("SVG exceeds the supported element count")
+            break
         if not isinstance(element.tag, str) or not element.tag.startswith(f"{{{SVG_NAMESPACE}}}"):
             errors.append("SVG contains an unsupported namespace")
             continue
         name = element.tag.rsplit("}", 1)[-1]
         if name not in SVG_ELEMENTS:
             errors.append("SVG contains an unsupported element")
+            continue
+        allowed_attributes = SVG_ELEMENT_ATTRIBUTES[name]
         for raw_name, value in element.attrib.items():
             if "}" in raw_name:
                 errors.append("SVG contains a namespaced attribute")
                 continue
-            attr = raw_name
-            if attr not in SVG_ATTRIBUTES:
-                errors.append("SVG contains an unsupported attribute")
-            if re.search(r"(?i)url\s*\(|javascript\s*:|data\s*:", value):
-                errors.append("SVG contains a reference or executable value")
-            if any(unicodedata.category(char) in {"Cc", "Cf"} and char not in "\t\n\r" for char in value):
-                errors.append("SVG contains a control character")
+            if raw_name not in allowed_attributes or not _valid_svg_attribute(name, raw_name, value):
+                errors.append("SVG contains an unsupported or unsafe attribute value")
         if element.text and element.text.strip():
             errors.append("SVG text nodes are unsupported")
         if element.tail and element.tail.strip():
@@ -474,6 +613,8 @@ def validate_workflow(text: str) -> list[str]:
     required_fragments = (
         "name: GOODZ Documentation Quality",
         "  pull_request:",
+        "  pull_request_review:",
+        "    types: [submitted, edited, dismissed]",
         "  push:",
         "    branches: [main]",
         "permissions:\n  contents: read",
@@ -484,8 +625,8 @@ def validate_workflow(text: str) -> list[str]:
         "python scripts/validate_source_pack.py",
         "python -m unittest discover -s tests",
         "--commits",
+        "--review-gate",
         "git diff --check",
-        "git diff --exit-code",
     )
     for fragment in required_fragments:
         if fragment not in text:
@@ -493,6 +634,8 @@ def validate_workflow(text: str) -> list[str]:
             break
     if "pull_request_target" in text:
         errors.append(_file_error(WORKFLOW_PATH, "unsafe pull_request_target event"))
+    if "git diff --exit-code" in text:
+        errors.append(_file_error(WORKFLOW_PATH, "checkpoint immutability must use the reviewed promotion gate"))
     action_lines = re.findall(r"(?m)^\s+uses:\s+(\S+)(?:\s+#.*)?\s*$", text)
     if not action_lines or any(not re.search(r"@[0-9a-fA-F]{40}\Z", item) for item in action_lines):
         errors.append(_file_error(WORKFLOW_PATH, "actions must be pinned to full commit SHAs"))
@@ -548,22 +691,68 @@ def validate_links(files: Mapping[str, bytes], texts: Mapping[str, str]) -> list
     return sorted(set(errors))
 
 
-def _section_after(text: str, anchor: str) -> str | None:
-    heading = re.compile(rf"(?m)^#{{1,6}}\s+{re.escape(anchor)}\s*$")
-    match = heading.search(text)
-    if match is None:
-        # Decisions Ledger rows use stable IDs instead of Markdown headings.
-        position = text.find(anchor)
-        if position < 0:
-            return None
-        start = position
-    else:
-        start = match.start()
-    line_end = text.find("\n", start)
-    body_start = line_end + 1 if line_end >= 0 else len(text)
-    next_heading = re.search(r"(?m)^#{1,6}\s+", text[body_start:])
-    end = body_start + next_heading.start() if next_heading else len(text)
-    return text[start:end]
+def _parse_asset_record_sections(text: str) -> tuple[list[dict[str, str]], list[str]]:
+    matches = list(ASSET_RECORD_HEADING_RE.finditer(text))
+    records: list[dict[str, str]] = []
+    errors: list[str] = []
+    seen_anchors: set[str] = set()
+    for index, match in enumerate(matches):
+        kind = match.group("kind")
+        record_id = match.group("record_id")
+        anchor = f"{kind}-{record_id}"
+        if anchor in seen_anchors:
+            errors.append("asset approval record has a duplicate anchor")
+        seen_anchors.add(anchor)
+        next_heading = re.search(r"(?m)^#{1,2}[ \t]+", text[match.end() :])
+        end = match.end() + next_heading.start() if next_heading else len(text)
+        section = text[match.end() : end]
+        if "<!--" in section or "-->" in section:
+            errors.append("asset approval record contains a comment")
+            continue
+        fenced = re.fullmatch(r"\s*```json[ \t]*\n(?P<body>.*?)\n```[ \t]*\s*", section, re.DOTALL)
+        if fenced is None:
+            errors.append("asset approval record must contain one exact JSON block")
+            continue
+        try:
+            record = _parse_json(fenced.group("body"))
+        except (json.JSONDecodeError, ValueError):
+            errors.append("asset approval record JSON is invalid or ambiguous")
+            continue
+        if not isinstance(record, dict) or set(record) != ASSET_RECORD_KEYS:
+            errors.append("asset approval record has unknown or missing fields")
+            continue
+        expected_type = "metadata_review" if kind == "asset-metadata-review" else "publication_authorization"
+        valid_statuses = {"REVIEWED", "REVOKED"} if expected_type == "metadata_review" else {"APPROVED", "REVOKED"}
+        version = record.get("schema_version")
+        if isinstance(version, bool) or version != 1:
+            errors.append("asset approval record schema version is unsupported")
+            continue
+        if record.get("record_type") != expected_type or record.get("record_id") != record_id:
+            errors.append("asset approval record type or identifier is inconsistent")
+            continue
+        status = record.get("status")
+        if not isinstance(status, str) or status not in valid_statuses:
+            errors.append("asset approval record status is not an exact allowed value")
+            continue
+        path = record.get("asset_path")
+        digest = record.get("asset_sha256")
+        if not isinstance(path, str) or not _safe_path(path) or classify_path(path) != "asset":
+            errors.append("asset approval record path is unsafe or unsupported")
+            continue
+        if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            errors.append("asset approval record hash is malformed")
+            continue
+        records.append(
+            {
+                "anchor": anchor,
+                "record_type": expected_type,
+                "record_id": record_id,
+                "asset_path": path,
+                "asset_sha256": digest,
+                "status": status,
+            }
+        )
+    return records, errors
 
 
 def _validate_reference(
@@ -574,7 +763,6 @@ def _validate_reference(
     asset_sha256: str,
     files: Mapping[str, bytes],
 ) -> list[str]:
-    errors: list[str] = []
     if not isinstance(value, dict) or set(value) != {"reference", "sha256"}:
         return [f"allowlist {field} reference is incomplete"]
     reference = value.get("reference")
@@ -586,21 +774,35 @@ def _validate_reference(
     record = files.get(record_path)
     if record is None:
         return [f"allowlist {field} record is missing"]
+    errors: list[str] = []
     if hashlib.sha256(record).hexdigest() != record_sha:
         errors.append(f"allowlist {field} record hash does not match")
     try:
         record_text = record.decode("utf-8")
     except UnicodeDecodeError:
         return errors + [f"allowlist {field} record is not UTF-8"]
-    section = _section_after(record_text, match.group("anchor"))
-    if section is None:
-        errors.append(f"allowlist {field} anchor is missing")
-    else:
-        if asset_path not in section or asset_sha256 not in section:
-            errors.append(f"allowlist {field} record does not bind the asset bytes")
-        status_pattern = r"(?i)\bstatus\s*:\s*" + re.escape(expected_status) + r"\b"
-        if not re.search(status_pattern, section):
-            errors.append(f"allowlist {field} record status is not verified")
+    records, parse_errors = _parse_asset_record_sections(record_text)
+    errors.extend(f"allowlist {field}: {error}" for error in parse_errors)
+    if not records:
+        errors.append(f"allowlist {field} anchor is missing or invalid")
+        return errors
+    anchor = match.group("anchor")
+    expected_type = "metadata_review" if field == "metadata review" else "publication_authorization"
+    same_asset = [
+        item
+        for item in records
+        if item["record_type"] == expected_type and item["asset_path"] == asset_path
+    ]
+    if len(same_asset) != 1:
+        errors.append(f"allowlist {field} record is duplicated or contradictory")
+        return sorted(set(errors))
+    selected = same_asset[0]
+    if selected["anchor"] != anchor:
+        errors.append(f"allowlist {field} anchor does not identify the asset record")
+    if selected["asset_sha256"] != asset_sha256:
+        errors.append(f"allowlist {field} record does not bind the asset bytes")
+    if selected["status"] != expected_status:
+        errors.append(f"allowlist {field} record status is not exactly approved")
     return errors
 
 
@@ -718,6 +920,79 @@ def _check_path_set(paths: Iterable[str]) -> list[str]:
     return errors
 
 
+def validate_readme_scope(texts: Mapping[str, str], files: Mapping[str, bytes]) -> list[str]:
+    readme = texts.get("README.md")
+    index_path = "docs/website/work-orders/README.md"
+    order_index = texts.get(index_path)
+    if readme is None or order_index is None or index_path not in files:
+        return [_file_error("README.md", "historical scope or Work Order index is missing")]
+    if not re.search(r"(?i)\b(?:hist[oó]rico|hist[oó]rica|registros? históricos?)\b", readme):
+        return [_file_error("README.md", "historical scope is not identified")]
+    if not re.search(r"(?i)\bwork orders?\b.{0,160}\b(?:versionad\w*|aplic[aá]vel\w*)", readme):
+        return [_file_error("README.md", "generic versioned Work Order scope is missing")]
+    readme_links = {
+        _resolve_markdown_target("README.md", target)[0]
+        for target in LINK_RE.findall(readme)
+        if not _resolve_markdown_target("README.md", target)[1]
+    }
+    if index_path not in readme_links:
+        return [_file_error("README.md", "generic Work Order index link is missing")]
+    linked_orders: set[str] = set()
+    for target in LINK_RE.findall(order_index):
+        resolved, problem = _resolve_markdown_target(index_path, target)
+        if not problem and resolved and WORK_ORDER_PATH_RE.fullmatch(resolved) and resolved in files:
+            linked_orders.add(resolved)
+    if not linked_orders:
+        return [_file_error(index_path, "versioned Work Order index has no valid entry")]
+    return []
+
+
+def validate_governance_language(texts: Mapping[str, str]) -> list[str]:
+    required_terms = {
+        "AGENTS.md": ("Work Order", "Checkpoint Delta", "aprovação explícita", "allowlist"),
+        "README.md": ("histórico", "Work Order versionado", "Work Orders do produto digital"),
+        "CONTRIBUTING.md": ("Checkpoint Delta", "auditoria independente", "aprovação explícita"),
+        "SECURITY.md": ("allowlist", "revisões formais", "conteúdo privado"),
+        "docs/website/README.md": ("Work Orders versionados", "registros históricos"),
+        "docs/website/SECURITY.md": ("allowlist", "revisões formais", "status"),
+    }
+    stale_patterns = {
+        "AGENTS.md": (r"repositório contém somente documentação",),
+        "README.md": (
+            r"work order executável atual\s*:",
+            r"nenhum código de aplicação está autorizado neste work order",
+        ),
+        "CONTRIBUTING.md": (r"atualize source_inventory, migration_log e checkpoint quando fontes mudarem",),
+        "docs/website/SECURITY.md": (r"antes de implementar, adaptar guard documental",),
+    }
+    errors: list[str] = []
+    for path, terms in required_terms.items():
+        text = texts.get(path)
+        if text is None or any(term.casefold() not in text.casefold() for term in terms):
+            errors.append(_file_error(path, "governance text does not distinguish history, scope, and promotion gates"))
+    for path, patterns in stale_patterns.items():
+        text = texts.get(path, "")
+        normalized = re.sub(r"\s+", " ", text).casefold()
+        if any(re.search(pattern, normalized) for pattern in patterns):
+            errors.append(_file_error(path, "obsolete or conflicting governance wording"))
+    return sorted(set(errors))
+
+
+def validate_squash_rollback_policy(text: str) -> list[str]:
+    heading = re.search(r"(?mi)^##[ \t]+Rollback[ \t]*$", text)
+    if heading is None:
+        return ["checkpoint delta has no rollback section"]
+    end_match = re.search(r"(?m)^##[ \t]+", text[heading.end() :])
+    section = text[heading.end() : heading.end() + end_match.start()] if end_match else text[heading.end() :]
+    normalized = re.sub(r"\s+", " ", section).casefold()
+    required = ("squash merge", "merge_commit_sha", "novo pr", "head da branch")
+    if any(term not in normalized for term in required):
+        return ["rollback must identify the effective squash commit and use a new PR"]
+    if "reverter o commit desta pr" in normalized:
+        return ["rollback must not assume that the branch head is the squash commit"]
+    return []
+
+
 def validate_snapshot(
     snapshot: Mapping[str, SnapshotFile],
     *,
@@ -756,13 +1031,20 @@ def validate_snapshot(
 
     readme = texts.get("README.md")
     if readme is not None and require_full:
-        if any(marker not in readme for marker in README_SCOPE_MARKERS):
-            errors.append("README does not reconcile the historical and current Work Order scope")
+        errors.extend(validate_readme_scope(texts, contents))
+        errors.extend(validate_governance_language(texts))
 
     if require_full:
         for path in REQUIRED:
             if path not in paths:
                 errors.append(_file_error(path, "required publication source is missing"))
+        if not any(WORK_ORDER_PATH_RE.fullmatch(path) for path in paths):
+            errors.append("versioned Work Order source is missing")
+        if not any(CHECKPOINT_DELTA_PATH_RE.fullmatch(path) for path in paths):
+            errors.append("versioned Checkpoint Delta is missing")
+        for path, text in texts.items():
+            if CHECKPOINT_DELTA_PATH_RE.fullmatch(path):
+                errors.extend(_file_error(path, detail) for detail in validate_squash_rollback_policy(text))
     manifest = contents.get(ALLOWLIST_PATH)
     public_paths = {path for path in paths if path.startswith("public/")}
     if manifest is not None or public_paths:
@@ -947,6 +1229,306 @@ def scan_commit_range(root: Path, commit_range: str) -> tuple[int, list[str]]:
     return len(commit_list), sorted(set(errors))
 
 
+def _protected_transition(paths: Iterable[str]) -> bool:
+    return any(
+        path in {"docs/website/CHECKPOINT.md", ALLOWLIST_PATH} or path.startswith("public/")
+        for path in paths
+    )
+
+
+def _candidate_changed_paths(root: Path, base_sha: str, head_sha: str) -> set[str]:
+    try:
+        commits = _git(root, "rev-list", "--parents", "--reverse", "--topo-order", f"{base_sha}..{head_sha}")
+    except RuntimeError as exc:
+        raise RuntimeError("candidate commit ancestry could not be read") from exc
+    changed_paths: set[str] = set()
+    for raw_commit in commits.splitlines():
+        fields = raw_commit.decode("ascii").split()
+        if not fields:
+            continue
+        commit = fields[0]
+        parent = fields[1] if len(fields) > 1 else base_sha
+        try:
+            raw_paths = _git(root, "diff", "--no-renames", "--name-only", "-z", parent, commit)
+        except RuntimeError as exc:
+            raise RuntimeError("candidate commit paths could not be read") from exc
+        for raw_path in raw_paths.split(b"\x00"):
+            if raw_path:
+                changed_paths.add(_decode_git_path(raw_path))
+    return changed_paths
+
+
+def _checkpoint_delta_errors(
+    delta_path: str,
+    delta_data: bytes,
+    old_checkpoint: bytes | None,
+    new_checkpoint: bytes | None,
+    head_files: Mapping[str, bytes],
+) -> list[str]:
+    try:
+        text = delta_data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    except UnicodeDecodeError:
+        return [_file_error(delta_path, "checkpoint delta is not UTF-8")]
+    if "<!--" in text or "-->" in text:
+        return [_file_error(delta_path, "checkpoint delta contains a hidden comment")]
+
+    def exact_field(name: str) -> str | None:
+        values = re.findall(rf"(?mi)^{re.escape(name)}[ \t]*:[ \t]*(.*?)[ \t]*$", text)
+        return values[0] if len(values) == 1 else None
+
+    status = exact_field("Promotion status")
+    previous_hash = exact_field("Previous checkpoint SHA-256")
+    candidate_hash = exact_field("Candidate checkpoint SHA-256")
+    work_order = exact_field("Work Order")
+    if status != "APPROVED_FOR_PROMOTION":
+        return [_file_error(delta_path, "checkpoint delta is not an explicit promotion candidate")]
+    if old_checkpoint is None or new_checkpoint is None:
+        return [_file_error(delta_path, "checkpoint delta cannot bind both checkpoint versions")]
+    if previous_hash != hashlib.sha256(old_checkpoint).hexdigest():
+        return [_file_error(delta_path, "previous checkpoint hash is missing, ambiguous, or mismatched")]
+    if candidate_hash != hashlib.sha256(new_checkpoint).hexdigest():
+        return [_file_error(delta_path, "candidate checkpoint hash is missing, ambiguous, or mismatched")]
+    delta_match = re.fullmatch(
+        rf"docs/website/CHECKPOINT_DELTA-(?P<id>{WORK_ORDER_ID_RE})\.md",
+        delta_path,
+    )
+    order_match = WORK_ORDER_PATH_RE.fullmatch(work_order) if isinstance(work_order, str) else None
+    if order_match is None or work_order not in head_files:
+        return [_file_error(delta_path, "checkpoint delta does not reference a versioned Work Order")]
+    if delta_match is None or delta_match.group("id") != order_match.group(0).rsplit("/", 1)[-1][:-3]:
+        return [_file_error(delta_path, "checkpoint delta and Work Order identifiers do not match")]
+    return []
+
+
+def validate_pr_review_evidence(
+    pull_request: object,
+    reviews: object,
+    *,
+    expected_base_sha: str,
+    expected_head_sha: str,
+) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(pull_request, dict):
+        return ["GitHub pull request state is missing or malformed"]
+    user = pull_request.get("user")
+    base = pull_request.get("base")
+    head = pull_request.get("head")
+    if not isinstance(user, dict) or not isinstance(user.get("login"), str):
+        errors.append("GitHub pull request author is missing")
+        author_login = ""
+    else:
+        author_login = user["login"]
+    if pull_request.get("state") != "open" or pull_request.get("draft") is not False:
+        errors.append("checkpoint or publication transition requires an open, non-draft PR")
+    if not isinstance(base, dict) or base.get("ref") != "main" or base.get("sha") != expected_base_sha:
+        errors.append("GitHub pull request base does not match the checked base")
+    if not isinstance(head, dict) or head.get("sha") != expected_head_sha:
+        errors.append("GitHub pull request head does not match the checked commit")
+    if not isinstance(reviews, list):
+        return errors + ["GitHub pull request review history is missing or malformed"]
+
+    latest: dict[str, tuple[datetime, int, dict[str, object]]] = {}
+    seen_ids: set[int] = set()
+    for review in reviews:
+        if not isinstance(review, dict):
+            errors.append("GitHub pull request review history has an invalid entry")
+            continue
+        review_id = review.get("id")
+        actor = review.get("user")
+        actor_login = actor.get("login") if isinstance(actor, dict) else None
+        actor_type = actor.get("type") if isinstance(actor, dict) else None
+        state = review.get("state")
+        submitted_at = review.get("submitted_at")
+        commit_id = review.get("commit_id")
+        if (
+            isinstance(review_id, bool)
+            or not isinstance(review_id, int)
+            or review_id in seen_ids
+            or not isinstance(actor_login, str)
+            or actor_type != "User"
+            or state not in {"APPROVED", "CHANGES_REQUESTED", "COMMENTED", "DISMISSED"}
+            or not isinstance(submitted_at, str)
+            or not isinstance(commit_id, str)
+            or not re.fullmatch(r"[a-fA-F0-9]{40}", commit_id)
+        ):
+            errors.append("GitHub pull request review history has an ambiguous entry")
+            continue
+        try:
+            timestamp = datetime.fromisoformat(submitted_at.replace("Z", "+00:00"))
+        except ValueError:
+            errors.append("GitHub pull request review time is invalid")
+            continue
+        if timestamp.tzinfo is None:
+            errors.append("GitHub pull request review time has no timezone")
+            continue
+        seen_ids.add(review_id)
+        previous = latest.get(actor_login)
+        if previous is None or (timestamp, review_id) > (previous[0], previous[1]):
+            latest[actor_login] = (timestamp, review_id, review)
+
+    owner_review = latest.get(GITHUB_OWNER)
+    if owner_review is None:
+        errors.append("an explicit owner approval on the current head is required")
+    else:
+        owner = owner_review[2]
+        if owner.get("state") != "APPROVED" or owner.get("commit_id") != expected_head_sha:
+            errors.append("owner approval is absent, stale, dismissed, or superseded")
+        association = owner.get("author_association")
+        if association != "OWNER":
+            errors.append("owner approval identity is not verified")
+        if author_login == GITHUB_OWNER:
+            errors.append("the PR author cannot provide the separate owner approval")
+
+    independent_approval = False
+    for login, (_, _, review) in latest.items():
+        if login in {GITHUB_OWNER, author_login}:
+            continue
+        if (
+            review.get("state") == "APPROVED"
+            and review.get("commit_id") == expected_head_sha
+            and review.get("author_association") in {"COLLABORATOR", "MEMBER"}
+        ):
+            independent_approval = True
+            break
+    if not independent_approval:
+        errors.append("an independent collaborator review on the current head is required")
+    return sorted(set(errors))
+
+
+def validate_checkpoint_transition(
+    base_files: Mapping[str, bytes],
+    head_files: Mapping[str, bytes],
+    changed_paths: Iterable[str],
+    *,
+    expected_base_sha: str,
+    expected_head_sha: str,
+    pull_request: object = None,
+    reviews: object = None,
+) -> list[str]:
+    paths = set(changed_paths)
+    errors: list[str] = []
+    business_checkpoint = "docs/00-project/CHECKPOINT.md"
+    digital_checkpoint = "docs/website/CHECKPOINT.md"
+    if business_checkpoint in paths:
+        errors.append(_file_error(business_checkpoint, "business checkpoint is immutable in digital promotion"))
+    checkpoint_changed = base_files.get(digital_checkpoint) != head_files.get(digital_checkpoint)
+    asset_changed = any(path == ALLOWLIST_PATH or path.startswith("public/") for path in paths)
+
+    if checkpoint_changed:
+        delta_paths = sorted(path for path in paths if CHECKPOINT_DELTA_PATH_RE.fullmatch(path))
+        if len(delta_paths) != 1:
+            errors.append("a checkpoint promotion requires exactly one changed versioned Checkpoint Delta")
+        elif delta_paths[0] not in head_files:
+            errors.append(_file_error(delta_paths[0], "checkpoint promotion delta is missing from the candidate tree"))
+        else:
+            errors.extend(
+                _checkpoint_delta_errors(
+                    delta_paths[0],
+                    head_files[delta_paths[0]],
+                    base_files.get(digital_checkpoint),
+                    head_files.get(digital_checkpoint),
+                    head_files,
+                )
+            )
+    else:
+        for path in paths:
+            if not CHECKPOINT_DELTA_PATH_RE.fullmatch(path) or path not in head_files:
+                continue
+            try:
+                delta_text = head_files[path].decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+            if re.search(r"(?mi)^Promotion status[ \t]*:[ \t]*APPROVED_FOR_PROMOTION[ \t]*$", delta_text):
+                errors.append(_file_error(path, "promotion cannot be claimed while the checkpoint is unchanged"))
+
+    if digital_checkpoint in paths or checkpoint_changed or asset_changed:
+        errors.extend(
+            validate_pr_review_evidence(
+                pull_request,
+                reviews,
+                expected_base_sha=expected_base_sha,
+                expected_head_sha=expected_head_sha,
+            )
+        )
+    return sorted(set(errors))
+
+
+def _github_api_json(url: str) -> object:
+    request = urllib.request.Request(
+        url,
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "GOODZ-publication-guard"},
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        if response.status != 200:
+            raise RuntimeError("GitHub review API returned an unexpected status")
+        body = response.read(1_000_001)
+    if len(body) > 1_000_000:
+        raise RuntimeError("GitHub review API response exceeded the supported size")
+    try:
+        return _parse_json(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        raise RuntimeError("GitHub review API response was malformed") from exc
+
+
+def _fetch_pr_reviews(pr_number: int) -> tuple[object, object]:
+    api_root = f"https://api.github.com/repos/{GITHUB_REPOSITORY}/pulls/{pr_number}"
+    pull_request = _github_api_json(api_root)
+    reviews: list[object] = []
+    for page in range(1, 11):
+        batch = _github_api_json(f"{api_root}/reviews?per_page=100&page={page}")
+        if not isinstance(batch, list):
+            raise RuntimeError("GitHub review list was malformed")
+        reviews.extend(batch)
+        if len(batch) < 100:
+            return pull_request, reviews
+    raise RuntimeError("GitHub review history exceeded the supported page limit")
+
+
+def scan_review_gate(root: Path, commit_range: str, pr_number: int) -> list[str]:
+    if commit_range.count("..") != 1 or "..." in commit_range:
+        return ["review-gate range must use BASE..HEAD"]
+    base, head = commit_range.split("..", 1)
+    if not re.fullmatch(r"[a-fA-F0-9]{40}", base) or not re.fullmatch(r"[a-fA-F0-9]{40}", head):
+        return ["review-gate range must use full commit SHAs"]
+    if isinstance(pr_number, bool) or not isinstance(pr_number, int) or pr_number <= 0:
+        return ["pull request number is invalid"]
+    try:
+        base_sha = _git(root, "rev-parse", "--verify", f"{base}^{{commit}}").decode("ascii").strip()
+        head_sha = _git(root, "rev-parse", "--verify", f"{head}^{{commit}}").decode("ascii").strip()
+        _git(root, "merge-base", "--is-ancestor", base_sha, head_sha)
+        changed_paths = _candidate_changed_paths(root, base_sha, head_sha)
+    except (RuntimeError, UnicodeDecodeError):
+        return ["review-gate commit range could not be resolved"]
+    base_tree, base_errors = _read_commit_tree(root, base_sha)
+    head_tree, head_errors = _read_commit_tree(root, head_sha)
+    if base_errors or head_errors:
+        return ["review-gate candidate trees could not be read"]
+    base_files = {path: item.data for path, item in base_tree.items()}
+    head_files = {path: item.data for path, item in head_tree.items()}
+
+    if not _protected_transition(changed_paths):
+        return validate_checkpoint_transition(
+            base_files,
+            head_files,
+            changed_paths,
+            expected_base_sha=base_sha,
+            expected_head_sha=head_sha,
+        )
+    try:
+        pull_request, reviews = _fetch_pr_reviews(pr_number)
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError, RuntimeError, ValueError):
+        return ["required GitHub review evidence could not be read; transition fails closed"]
+    return validate_checkpoint_transition(
+        base_files,
+        head_files,
+        changed_paths,
+        expected_base_sha=base_sha,
+        expected_head_sha=head_sha,
+        pull_request=pull_request,
+        reviews=reviews,
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -954,8 +1536,22 @@ def main(argv: list[str] | None = None) -> int:
         metavar="BASE..HEAD",
         help="scan every candidate commit tree in the range, including intermediate additions",
     )
+    parser.add_argument(
+        "--review-gate",
+        nargs=2,
+        metavar=("BASE..HEAD", "PR_NUMBER"),
+        help="verify checkpoint/publication transitions against formal GitHub reviews on the exact PR head",
+    )
     args = parser.parse_args(argv)
-    if args.commits:
+    if args.review_gate:
+        try:
+            pr_number = int(args.review_gate[1])
+        except ValueError:
+            errors = ["pull request number is invalid"]
+        else:
+            errors = scan_review_gate(ROOT, args.review_gate[0], pr_number)
+        label = "GOODZ CHECKPOINT/PUBLICATION REVIEW GATE"
+    elif args.commits:
         count, errors = scan_commit_range(ROOT, args.commits)
         label = f"GOODZ CANDIDATE HISTORY ({count} commits)"
     else:

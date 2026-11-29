@@ -20,11 +20,13 @@
 - [ ] Cada arquivo e seus bytes foram revisados localmente antes de stage/commit/push.
 - [ ] Arquivos e diffs de cada commit candidato foram inspecionados; CI posterior não substitui essa revisão.
 - [ ] Allowlist vazia ou entradas validadas contra autorização verificável; manifesto não é autorização por si só.
+- [ ] Se checkpoint digital, allowlist ou `public/` mudarem: Checkpoint Delta com hashes consistentes e reviews formais do proprietário e auditor independente no head exato.
+- [ ] Checkpoint empresarial preservado; promoção não depende de flag ou texto autodeclarado.
 
 ## Validação
 - [ ] `python scripts/validate_source_pack.py`
 - [ ] `python -m unittest discover -s tests -v`
-- [ ] `python -m py_compile scripts/validate_source_pack.py tests/test_publication_guard.py`
+- [ ] `python -m py_compile scripts/validate_source_pack.py tests/test_publication_guard.py tests/test_correction_delta.py`
 - [ ] `git diff --check`
 - [ ] CI do head final concluído com sucesso.
 - [ ] Links e referências conferidos.
@@ -32,6 +34,7 @@
 ## Evidências
 - Testes / CI run:
 - Scan de commits candidatos:
+- Review gate de checkpoint/publicação:
 - Arquivos:
 - Diffs:
 - Riscos residuais:

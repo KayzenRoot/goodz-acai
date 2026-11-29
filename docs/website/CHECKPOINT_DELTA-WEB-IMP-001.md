@@ -15,8 +15,10 @@ Estado: PROPOSTO; requer auditoria independente e aceite explícito antes de pro
 
 - Reconciliar instruções de agentes, README, segurança, contribuição, assets, template de PR e backlog para distinguir preservação histórica, decisões digitais aprovadas e o escopo limitado do Work Order.
 - Fortalecer o guard sem dependências novas: paths/tipos fechados, blobs do índice e worktree, arquivos staged/untracked, UTF-8, links, hashes, padrões de segredo/dados privados, symlinks/gitlinks e validação de árvores de commits candidatos.
-- Criar a política de publicação e manifesto versionado com allowlist vazia. O validador de assets implementado é restrito a SVG; todos os outros formatos permanecem bloqueados.
-- Manter o workflow obrigatório, Python 3.12, Actions pinadas, `contents: read`, checkout sem credenciais persistentes, testes e scan de histórico candidato.
+- Criar a política de publicação e manifesto versionado com allowlist vazia. O validador de assets é restrito a SVG com gramática de valores fechada; todos os outros formatos permanecem bloqueados.
+- Manter o workflow obrigatório, Python 3.12, Actions pinadas, `contents: read`, checkout sem credenciais persistentes, testes e scan de histórico candidato. Promoção digital exige checkpoint/delta hash-consistente e reviews formais do proprietário e auditor independente no head exato.
+- Correction Delta 01: registros de asset estruturados com JSON estrito, anchors formais únicos, sem comentários, duplicatas, contradições ou status ambíguo; hash do registro não prova aprovação do proprietário.
+- Correction Delta 01: tornar o README e a governança reutilizáveis entre Work Orders, permitir promoção futura por gate auditável sem autoaprovar checkpoint, redigir paths nas mensagens e corrigir rollback para squash merge.
 - Nenhum código de aplicação, asset real, segredo, dado empresarial privado, serviço, deploy ou mudança de proteção é parte deste delta.
 
 ## Evidências esperadas para auditoria
@@ -29,6 +31,10 @@ O executor registra AC01–AC07, comandos e exit codes, revisão de cada arquivo
 - Checkpoint: permanece no estado histórico vigente até auditoria e decisão explícita.
 - Merge, promoção, deploy, alteração de visibilidade e WEB-IMP-002: não autorizados por este delta.
 
+## Gate reutilizável para futura promoção
+
+O checkpoint empresarial permanece imutável neste fluxo. Para uma promoção digital futura, a PR deve alterar exatamente um Checkpoint Delta versionado com o status `APPROVED_FOR_PROMOTION`, SHA-256 do checkpoint anterior e candidato, e o Work Order correspondente. Esses campos só conferem consistência: a CI consulta as revisões GitHub e exige aprovação formal do proprietário e de revisor independente no head exato, em PR aberta e fora de draft. A PR de execução atual mantém o checkpoint digital sem alteração e o delta como PROPOSTO.
+
 ## Rollback
 
-Após eventual merge autorizado, reverter o commit desta PR por commit de revert revisado. Não reescrever histórico, não usar force-push. A allowlist inicial vazia mantém assets reais bloqueados durante e após a reversão.
+Após eventual squash merge autorizado, obter `merge_commit_sha` da PR e confirmar que esse SHA efetivo está em `main`. Abrir um novo PR que reverta esse commit de squash por SHA, com revisão própria. O SHA do head da branch não substitui o SHA criado pelo squash merge. Não reescrever histórico e não usar force-push. A allowlist inicial vazia mantém assets reais bloqueados durante e após a reversão.
