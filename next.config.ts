@@ -1,4 +1,7 @@
 import type { NextConfig } from 'next'
+import { validateBootstrapRelease } from './src/content/release'
+
+validateBootstrapRelease()
 
 const sourceCommit = process.env.SOURCE_COMMIT
 

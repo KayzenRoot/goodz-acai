@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import re
 import stat
@@ -34,6 +35,51 @@ GUARD_DISTINCTIVE_PATTERNS = tuple(
 )
 
 LOCAL_BUILD_ID = "web-imp-002-local"
+FIXTURE_MARKERS_PATH = ROOT / "tests" / "export-fixture-markers.json"
+try:
+    FIXTURE_MARKERS = json.loads(FIXTURE_MARKERS_PATH.read_text(encoding="utf-8"))
+except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+    raise RuntimeError("test-only export marker inventory is unavailable") from error
+REQUIRED_FIXTURE_MARKER_FIELDS = frozenset(
+    {
+        "sentinel",
+        "fixturePrefix",
+        "releaseId",
+        "productId",
+        "skuPrefix",
+        "firstSku",
+        "slug",
+        "normalizedSlug",
+        "productName",
+        "description",
+        "composition",
+        "allergen",
+        "channelHosts",
+    }
+)
+if (
+    not isinstance(FIXTURE_MARKERS, dict)
+    or REQUIRED_FIXTURE_MARKER_FIELDS - FIXTURE_MARKERS.keys()
+    or not isinstance(FIXTURE_MARKERS.get("channelHosts"), list)
+    or len(FIXTURE_MARKERS["channelHosts"]) != 3
+):
+    raise RuntimeError("test-only export marker inventory is incomplete")
+
+
+def _flatten_marker_values(value: object) -> tuple[str, ...]:
+    if isinstance(value, str):
+        return (value,) if len(value) >= 4 else ()
+    if isinstance(value, list):
+        return tuple(marker for item in value for marker in _flatten_marker_values(item))
+    if isinstance(value, dict):
+        return tuple(marker for item in value.values() for marker in _flatten_marker_values(item))
+    raise RuntimeError("test-only export marker inventory has an unsupported value")
+
+
+TEST_FIXTURE_MARKERS = tuple(sorted(set(_flatten_marker_values(FIXTURE_MARKERS))))
+TEST_ONLY_SENTINELS = (FIXTURE_MARKERS["sentinel"],)
+if len(TEST_FIXTURE_MARKERS) < 10:
+    raise RuntimeError("test-only export marker inventory is unexpectedly small")
 CHUNK_NAME = re.compile(r"\A[a-z0-9][a-z0-9_-]{0,127}\.(?:js|css)\Z")
 COMMIT_SHA = re.compile(r"\A[a-fA-F0-9]{40}\Z")
 SOURCE_MAP_REFERENCE = re.compile(r"sourceMappingURL\s*=", re.IGNORECASE)
@@ -431,6 +477,8 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
             errors.append("export content matches a credential pattern")
         if any(pattern.search(text) for pattern in publication_guard.PRIVATE_DATA_PATTERNS):
             errors.append("export content matches a private-data pattern")
+        if any(marker in text for marker in TEST_FIXTURE_MARKERS):
+            errors.append("export content contains a test-only sentinel or fixture marker")
         if SOURCE_MAP_REFERENCE.search(text):
             errors.append("export content contains a source-map reference")
 

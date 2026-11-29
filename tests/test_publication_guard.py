@@ -120,13 +120,21 @@ class PathPolicyTests(unittest.TestCase):
     def test_known_future_source_paths_are_explicitly_supported(self) -> None:
         self.assertEqual(guard.classify_path("src/app/page.tsx"), "source")
         self.assertEqual(guard.classify_path("tests/test_catalog.py"), "source")
+        self.assertEqual(guard.classify_path("tests/export-fixture-markers.json"), "json")
         self.assertEqual(guard.classify_path("package.json"), "json")
         self.assertEqual(guard.classify_path("pnpm-lock.yaml"), "yaml")
         self.assertEqual(guard.classify_path("public/icons/brand.svg"), "asset")
 
+    def test_publication_policy_documents_the_single_test_json_exception(self) -> None:
+        policy = (ROOT / "docs/website/PUBLICATION_POLICY.md").read_text(encoding="utf-8")
+        self.assertIn("tests/export-fixture-markers.json", policy)
+        self.assertIn("Nenhum outro JSON em", policy)
+        self.assertIsNone(guard.classify_path("tests/other-fixture.json"))
+
     def test_unknown_paths_types_and_ambiguous_names_fail_closed(self) -> None:
         for path in (
             "vendor/module.py",
+            "tests/other-fixtures.json",
             "src/image.png",
             "public/image.png",
             "src/../escape.ts",
