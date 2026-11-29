@@ -48,14 +48,6 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: python scripts/validate_source_pack.py --commits "$BASE_SHA..HEAD"
 
-      - name: Verify checkpoint and publication review gate
-        if: github.event_name == 'pull_request' || github.event_name == 'pull_request_review'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: python scripts/validate_source_pack.py --review-gate "$BASE_SHA..$HEAD_SHA" "$PR_NUMBER"
-
       - name: Scan every candidate commit tree (push to main)
         if: github.event_name == 'push'
         env:
@@ -73,3 +65,11 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.before }}
         run: git diff --check "$BASE_SHA...HEAD"
+
+      - name: Verify checkpoint and publication review gate
+        if: github.event_name == 'pull_request' || github.event_name == 'pull_request_review'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python scripts/validate_source_pack.py --review-gate "$BASE_SHA..$HEAD_SHA" "$PR_NUMBER"

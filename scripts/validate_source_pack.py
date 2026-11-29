@@ -632,6 +632,14 @@ def validate_workflow(text: str) -> list[str]:
         if fragment not in text:
             errors.append(_file_error(WORKFLOW_PATH, "required CI contract missing"))
             break
+    review_gate_position = text.find("name: Verify checkpoint and publication review gate")
+    pull_request_whitespace_position = text.find("name: Check whitespace errors (pull request)")
+    if (
+        review_gate_position >= 0
+        and pull_request_whitespace_position >= 0
+        and review_gate_position < pull_request_whitespace_position
+    ):
+        errors.append(_file_error(WORKFLOW_PATH, "review gate must run after independent candidate checks"))
     if "pull_request_target" in text:
         errors.append(_file_error(WORKFLOW_PATH, "unsafe pull_request_target event"))
     if "git diff --exit-code" in text:

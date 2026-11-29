@@ -394,6 +394,22 @@ class GenericGovernanceAndEvidenceTests(unittest.TestCase):
         )
         self.assertTrue(guard.validate_squash_rollback_policy(obsolete))
 
+    def test_workflow_runs_independent_checks_before_the_review_gate(self) -> None:
+        workflow = (ROOT / guard.WORKFLOW_PATH).read_text(encoding="utf-8")
+        self.assertEqual(guard.validate_workflow(workflow), [])
+        gate_marker = "      - name: Verify checkpoint and publication review gate"
+        gate_position = workflow.index(gate_marker)
+        gate_block = workflow[gate_position:].rstrip() + "\n"
+        without_gate = workflow[:gate_position].rstrip() + "\n"
+        whitespace_position = without_gate.index("      - name: Check whitespace errors (pull request)")
+        invalid_order = (
+            without_gate[:whitespace_position]
+            + gate_block
+            + "\n"
+            + without_gate[whitespace_position:]
+        )
+        self.assertTrue(guard.validate_workflow(invalid_order))
+
     def test_error_output_redacts_syntactically_safe_private_path(self) -> None:
         private_path = "docs/people/person-name-9172/fixture.py"
         output = io.StringIO()
