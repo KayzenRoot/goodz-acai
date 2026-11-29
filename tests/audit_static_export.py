@@ -75,8 +75,17 @@ ROUTE_FILES = frozenset(
     {
         "_not-found/__next._full.txt",
         "_not-found/__next._tree.txt",
-        "_not-found/__next._not-found/__PAGE__.txt",
     }
+)
+ROUTE_LAYOUTS = (
+    (
+        frozenset({"_not-found/__next._not-found/__PAGE__.txt"}),
+        frozenset({"_not-found/__next._not-found"}),
+    ),
+    (
+        frozenset({"_not-found/__next._not-found.__PAGE__.txt"}),
+        frozenset(),
+    ),
 )
 ROOT_DIRS = frozenset({"_next", "_not-found"})
 STATIC_DIRS = frozenset({"_next/static", "_next/static/chunks"})
@@ -113,23 +122,37 @@ def _expected_build_id() -> str | None:
     return source_commit
 
 
-def _fixed_files(build_id: str) -> frozenset[str]:
-    files = set(ROOT_FILES | ROUTE_FILES)
+def _fixed_files(
+    build_id: str, route_files: frozenset[str] = ROUTE_LAYOUTS[0][0]
+) -> frozenset[str]:
+    files = set(ROOT_FILES | ROUTE_FILES | route_files)
     files.update(
         f"_next/static/{build_id}/{name}" for name in STATIC_MANIFEST_FILES
     )
     return frozenset(files)
 
 
-def _expected_directories(build_id: str) -> frozenset[str]:
+def _expected_directories(
+    build_id: str, route_directories: frozenset[str] = ROUTE_LAYOUTS[0][1]
+) -> frozenset[str]:
     return frozenset(
         ROOT_DIRS
         | STATIC_DIRS
         | {
             f"_next/{build_id}",
             f"_next/static/{build_id}",
-            "_not-found/__next._not-found",
         }
+        | route_directories
+    )
+
+
+def _closed_layouts(build_id: str) -> tuple[tuple[frozenset[str], frozenset[str]], ...]:
+    return tuple(
+        (
+            _fixed_files(build_id, route_files),
+            _expected_directories(build_id, route_directories),
+        )
+        for route_files, route_directories in ROUTE_LAYOUTS
     )
 
 
@@ -300,7 +323,12 @@ def _is_expected_chunk(path: str) -> bool:
 
 
 def _allowed_files(build_id: str, observed_files: set[str]) -> set[str]:
-    fixed = set(_fixed_files(build_id))
+    fixed = set().union(
+        *(
+            set(_fixed_files(build_id, route_files))
+            for route_files, _ in ROUTE_LAYOUTS
+        )
+    )
     chunks = {path for path in observed_files if _is_expected_chunk(path)}
     return fixed | chunks
 
@@ -351,19 +379,31 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
         if actual_ids and actual_ids != {build_id}:
             errors.append("export build identifier does not match SOURCE_COMMIT")
 
-    allowed_directories = set(_expected_directories(build_id))
+    layouts = _closed_layouts(build_id)
+    layout_files = [set(files) for files, _ in layouts]
+    layout_directories = [set(directories) for _, directories in layouts]
+    allowed_directories = set().union(*layout_directories)
+    required_directories = set.intersection(*layout_directories)
     if actual_directories - allowed_directories:
         errors.append("export tree contains an unexpected directory")
-    if allowed_directories - actual_directories:
+    if required_directories - actual_directories:
         errors.append("export tree is missing a required directory")
 
     allowed_files = _allowed_files(build_id, actual_files)
     if actual_files - allowed_files:
         errors.append("export tree contains an unexpected file or path/type mismatch")
-    if allowed_files - actual_files:
+    required_files = set.intersection(*layout_files)
+    if required_files - actual_files:
         errors.append("export tree is missing a required file")
 
     chunk_files = {path for path in actual_files if _is_expected_chunk(path)}
+    fixed_actual_files = actual_files - chunk_files
+    if not any(
+        fixed_actual_files == set(files) and actual_directories == set(directories)
+        for files, directories in layouts
+    ):
+        errors.append("export tree does not match an approved platform layout")
+
     if not any(path.endswith(".js") for path in chunk_files) or not any(
         path.endswith(".css") for path in chunk_files
     ):

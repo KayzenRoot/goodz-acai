@@ -81,6 +81,28 @@ class StaticExportAuditTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(len(manifest), 16)
 
+    def test_accepts_linux_flattened_not_found_payload(self) -> None:
+        windows_payload = self.root / "_not-found" / "__next._not-found" / "__PAGE__.txt"
+        content = windows_payload.read_text(encoding="utf-8")
+        windows_payload.unlink()
+        windows_payload.parent.rmdir()
+        self._write_text("_not-found/__next._not-found.__PAGE__.txt", content)
+
+        errors, manifest = audit.inspect_export(self.root)
+
+        self.assertEqual(errors, [])
+        self.assertEqual(len(manifest), 16)
+
+    def test_rejects_mixed_windows_and_linux_route_layouts(self) -> None:
+        self._write_text(
+            "_not-found/__next._not-found.__PAGE__.txt",
+            "synthetic static payload\n",
+        )
+
+        errors = self._errors()
+
+        self.assertTrue(any("approved platform layout" in error for error in errors))
+
     def test_rejects_nested_text_file_outside_the_closed_tree_and_redacts_path(self) -> None:
         self._write_text("_not-found/unexpected/nested.txt", "synthetic payload\n")
 
