@@ -251,6 +251,10 @@ class CheckpointPromotionGateTests(unittest.TestCase):
         bot_reviews[1]["user"] = {"login": "independent-reviewer[bot]", "type": "Bot"}
         self.assertTrue(_checkpoint_transition(reviews=bot_reviews))
 
+        bot_comment = _review(3, "automation[bot]", "COMMENTED", "NONE")
+        bot_comment["user"] = {"login": "automation[bot]", "type": "Bot"}
+        self.assertEqual(_checkpoint_transition(reviews=_valid_reviews() + [bot_comment]), [])
+
     def test_business_checkpoint_and_malformed_promotion_delta_fail_closed(self) -> None:
         previous = b"historical checkpoint\n"
         candidate = b"candidate checkpoint\n"

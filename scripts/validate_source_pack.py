@@ -1353,7 +1353,7 @@ def validate_pr_review_evidence(
             or not isinstance(review_id, int)
             or review_id in seen_ids
             or not isinstance(actor_login, str)
-            or actor_type != "User"
+            or actor_type not in {"User", "Bot"}
             or state not in {"APPROVED", "CHANGES_REQUESTED", "COMMENTED", "DISMISSED"}
             or not isinstance(submitted_at, str)
             or not isinstance(commit_id, str)
@@ -1370,6 +1370,8 @@ def validate_pr_review_evidence(
             errors.append("GitHub pull request review time has no timezone")
             continue
         seen_ids.add(review_id)
+        if actor_type == "Bot":
+            continue
         previous = latest.get(actor_login)
         if previous is None or (timestamp, review_id) > (previous[0], previous[1]):
             latest[actor_login] = (timestamp, review_id, review)
