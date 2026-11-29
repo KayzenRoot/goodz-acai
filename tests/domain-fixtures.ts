@@ -160,30 +160,60 @@ export function createTrustedAuthorizationSnapshot(options: {
   }
 }
 
+type FixtureRelease = {
+  id: string
+  version: string
+  mode: LaunchMode
+  contentClass: 'SYNTHETIC' | 'PUBLIC_CANDIDATE' | 'EMPTY'
+  products: ReturnType<typeof createSyntheticProduct>[]
+  channels: Array<{
+    id: (typeof CHANNEL_FIXTURES)[number]['id']
+    label: string
+    enabled: boolean
+    priority: number
+    destination: string
+    verificationRef: string
+  }>
+  publicationAllowlist: { version: 1; entries: never[] }
+}
+
+export function createRelease(mode: LaunchMode, channelMask: number): FixtureRelease
+export function createRelease(
+  mode: LaunchMode,
+  channelMask: number,
+  overrides: Record<string, unknown>,
+): Record<string, unknown>
 export function createRelease(
   mode: LaunchMode,
   channelMask: number,
   overrides: Record<string, unknown> = {},
-) {
+): Record<string, unknown> {
   const hasSyntheticCatalog = mode !== 'PRE_LAUNCH'
   const products = hasSyntheticCatalog ? [createSyntheticProduct()] : []
   const channels = CHANNEL_FIXTURES.map((channel, index) => ({
     ...channel,
     enabled: (channelMask & (1 << index)) !== 0,
   }))
-  return Object.assign(
-    {
-      id: RELEASE_ID,
-      version: RELEASE_VERSION,
-      mode,
-      contentClass: mode === 'PREVIEW' ? 'SYNTHETIC' : mode === 'ACTIVE' ? 'PUBLIC_CANDIDATE' : 'EMPTY',
-      products,
-      channels,
-      publicationAllowlist: { version: 1, entries: [] },
-    },
-    overrides,
-    { channels: overrides.channels ?? channels },
-  )
+  let contentClass: 'SYNTHETIC' | 'PUBLIC_CANDIDATE' | 'EMPTY'
+  if (mode === 'PREVIEW') contentClass = 'SYNTHETIC'
+  else if (mode === 'ACTIVE') contentClass = 'PUBLIC_CANDIDATE'
+  else contentClass = 'EMPTY'
+
+  const base: FixtureRelease = {
+    id: RELEASE_ID,
+    version: RELEASE_VERSION,
+    mode,
+    contentClass,
+    products,
+    channels,
+    publicationAllowlist: { version: 1, entries: [] },
+  }
+
+  return {
+    ...base,
+    ...overrides,
+    channels: overrides.channels ?? channels,
+  }
 }
 
 export function resolveFixtureLaunch(

@@ -101,7 +101,7 @@ function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
   const record = value as Record<string, unknown>
   return `{${Object.keys(record)
-    .sort()
+    .sort((left, right) => left.localeCompare(right, 'en', { sensitivity: 'variant' }))
     .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
     .join(',')}}`
 }
@@ -316,7 +316,7 @@ export function resolveContextualChannelAction(
   selectedSku?: string,
 ): ContextualResolution {
   const state = internalState(context)
-  if (!state || state.state !== 'ACTIVE' || state.mode !== 'ACTIVE') {
+  if (state?.state !== 'ACTIVE' || state.mode !== 'ACTIVE') {
     return deepFreeze({ kind: 'unavailable', action: { kind: 'none', channels: [] } })
   }
 
