@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Inspect a static export and emit its sorted SHA-256 content manifest."""
+"""Validate the exact Next static-export tree and emit a SHA-256 manifest."""
 from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import re
+import stat
 import sys
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
@@ -12,17 +14,34 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPORT_ROOT = ROOT / "out"
-ALLOWED_SUFFIXES = frozenset({".html", ".js", ".css", ".json", ".txt"})
-SECRET_PATTERNS = (
-    re.compile(r"(?<![A-Z0-9])(?:AKIA|ASIA)[0-9A-Z]{16}(?![A-Z0-9])"),
-    re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{20,}\b"),
-    re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"),
-    re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts import validate_source_pack as publication_guard
+
+GENERIC_POLICY_MARKER = "(?:TOKEN|SECRET|PASSWORD|PRIVATE_KEY|API_KEY)"
+GUARD_ASSIGNMENT_PATTERNS = tuple(
+    pattern
+    for pattern in publication_guard.SECRET_PATTERNS
+    if GENERIC_POLICY_MARKER in pattern.pattern
 )
-REMOTE_CSS_URL = re.compile(r"url\(\s*['\"]?\s*(?:(?:https?:)?//)", re.IGNORECASE)
-REMOTE_CSS_IMPORT = re.compile(
-    r"@import\s+(?:url\(\s*)?['\"]?\s*(?:(?:https?:)?//)", re.IGNORECASE
+if len(GUARD_ASSIGNMENT_PATTERNS) != 1:
+    raise RuntimeError("Publication Guard credential policy changed; review export audit")
+GUARD_DISTINCTIVE_PATTERNS = tuple(
+    pattern
+    for pattern in publication_guard.SECRET_PATTERNS
+    if pattern not in GUARD_ASSIGNMENT_PATTERNS
 )
+
+LOCAL_BUILD_ID = "web-imp-002-local"
+CHUNK_NAME = re.compile(r"\A[a-z0-9][a-z0-9_-]{0,127}\.(?:js|css)\Z")
+COMMIT_SHA = re.compile(r"\A[a-fA-F0-9]{40}\Z")
+SOURCE_MAP_REFERENCE = re.compile(r"sourceMappingURL\s*=", re.IGNORECASE)
+INLINE_JS_SECRET_ASSIGNMENT = re.compile(
+    r"(?im)\b[A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|PRIVATE_KEY|API_KEY)[A-Z0-9_]*"
+    r"\s*[:=]\s*(?:\"[^\"\\]{12,}\"|'[^'\\]{12,}'|`[^`\\]{12,}`)"
+)
+CSS_RESOURCE_SYNTAX = re.compile(r"@import\b|url\s*\(", re.IGNORECASE)
 WINDOWS_LOCAL_PATH = re.compile(
     r"(?:^|[\"'=\s(,;])[A-Z]:[\\/](?=[^\\/\s\"'])", re.IGNORECASE
 )
@@ -32,7 +51,8 @@ UNIX_LOCAL_PATH = re.compile(
 FILE_LOCAL_PATH = re.compile(
     r"\bfile:///(?:[A-Z]:[\\/]|(?:home|users|workspace)/)", re.IGNORECASE
 )
-REQUIRED_ROOT_ENTRIES = frozenset(
+
+ROOT_FILES = frozenset(
     {
         "index.html",
         "404.html",
@@ -42,55 +62,247 @@ REQUIRED_ROOT_ENTRIES = frozenset(
         "__next.__PAGE__.txt",
         "__next._full.txt",
         "__next._tree.txt",
-        "_next",
-        "_not-found",
     }
 )
-OPTIONAL_ROOT_ENTRIES = frozenset()
+STATIC_MANIFEST_FILES = frozenset(
+    {
+        "_buildManifest.js",
+        "_clientMiddlewareManifest.js",
+        "_ssgManifest.js",
+    }
+)
+ROUTE_FILES = frozenset(
+    {
+        "_not-found/__next._full.txt",
+        "_not-found/__next._tree.txt",
+        "_not-found/__next._not-found/__PAGE__.txt",
+    }
+)
+ROOT_DIRS = frozenset({"_next", "_not-found"})
+STATIC_DIRS = frozenset({"_next/static", "_next/static/chunks"})
+ALLOWED_HTML_TAGS = frozenset(
+    {"html", "head", "body", "meta", "link", "script", "title", "div", "main", "section", "p", "h1", "a"}
+)
+ALLOWED_HTML_ATTRIBUTES = {
+    "html": frozenset({"lang"}),
+    "head": frozenset(),
+    "body": frozenset(),
+    "meta": frozenset({"charset", "name", "content"}),
+    "link": frozenset({"rel", "href", "as", "data-precedence", "fetchpriority"}),
+    "script": frozenset({"async", "id", "nomodule", "src"}),
+    "title": frozenset(),
+    "div": frozenset({"hidden"}),
+    "main": frozenset({"class"}),
+    "section": frozenset({"class"}),
+    "p": frozenset({"class"}),
+    "h1": frozenset({"class"}),
+    "a": frozenset({"class", "href"}),
+}
+URL_ATTRIBUTES = frozenset(
+    {"href", "src", "srcset", "action", "formaction", "data", "poster", "xlink:href"}
+)
+CHUNK_URL_PREFIX = "_next/static/chunks/"
+
+
+def _expected_build_id() -> str | None:
+    source_commit = os.environ.get("SOURCE_COMMIT")
+    if source_commit is None:
+        return LOCAL_BUILD_ID
+    if not COMMIT_SHA.fullmatch(source_commit):
+        return None
+    return source_commit
+
+
+def _fixed_files(build_id: str) -> frozenset[str]:
+    files = set(ROOT_FILES | ROUTE_FILES)
+    files.update(
+        f"_next/static/{build_id}/{name}" for name in STATIC_MANIFEST_FILES
+    )
+    return frozenset(files)
+
+
+def _expected_directories(build_id: str) -> frozenset[str]:
+    return frozenset(
+        ROOT_DIRS
+        | STATIC_DIRS
+        | {
+            f"_next/{build_id}",
+            f"_next/static/{build_id}",
+            "_not-found/__next._not-found",
+        }
+    )
+
+
+def _entry_is_link_or_reparse(entry: os.DirEntry[str], metadata: os.stat_result) -> bool:
+    if stat.S_ISLNK(metadata.st_mode):
+        return True
+    # Windows junctions and other reparse points must not be followed either.
+    return bool(getattr(metadata, "st_file_attributes", 0) & 0x400)
+
+
+def _walk_export(root: Path) -> tuple[dict[str, str], list[str]]:
+    entries: dict[str, str] = {}
+    errors: list[str] = []
+    pending: list[tuple[Path, str]] = [(root, "")]
+
+    while pending:
+        directory, parent = pending.pop()
+        try:
+            with os.scandir(directory) as scan:
+                children = list(scan)
+        except OSError:
+            errors.append("export tree contains an unreadable directory")
+            continue
+
+        for child in children:
+            relative = f"{parent}/{child.name}" if parent else child.name
+            try:
+                metadata = child.stat(follow_symlinks=False)
+            except OSError:
+                errors.append("export tree contains an unreadable entry")
+                continue
+
+            if _entry_is_link_or_reparse(child, metadata):
+                errors.append("export tree contains a symbolic link or reparse point")
+                continue
+            if stat.S_ISDIR(metadata.st_mode):
+                entries[relative] = "directory"
+                pending.append((Path(child.path), relative))
+            elif stat.S_ISREG(metadata.st_mode):
+                entries[relative] = "file"
+            else:
+                errors.append("export tree contains a non-regular filesystem entry")
+
+    return entries, errors
 
 
 class ExportHtmlAudit(HTMLParser):
-    def __init__(self) -> None:
+    def __init__(self, exported_files: frozenset[str], page_name: str) -> None:
         super().__init__(convert_charrefs=True)
-        self.robots: list[str] = []
+        self.exported_files = exported_files
+        self.page_name = page_name
+        self.errors: set[str] = set()
+        self.robots: list[list[str]] = []
         self.has_canonical = False
-        self.remote_resources: list[str] = []
+        self.tags: set[str] = set()
+        self.referenced_files: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        normalized_tag = tag.lower()
+        self.tags.add(normalized_tag)
+        allowed_attributes = ALLOWED_HTML_ATTRIBUTES.get(normalized_tag)
+        if normalized_tag not in ALLOWED_HTML_TAGS:
+            self.errors.add("HTML contains an unapproved element")
+            allowed_attributes = frozenset()
+
+        names = [name.lower() for name, _ in attrs]
+        if len(names) != len(set(names)):
+            self.errors.add("HTML contains ambiguous duplicate attributes")
+
         attributes = {name.lower(): value or "" for name, value in attrs}
-        if tag == "meta" and attributes.get("name", "").lower() == "robots":
-            self.robots.append(attributes.get("content", "").lower())
-        if tag == "link" and "canonical" in attributes.get("rel", "").lower().split():
+        if any(name not in (allowed_attributes or ()) for name in names):
+            self.errors.add("HTML contains an unapproved attribute")
+
+        if normalized_tag == "meta" and attributes.get("name", "").lower() == "robots":
+            directives = [
+                directive.strip().lower()
+                for directive in attributes.get("content", "").split(",")
+                if directive.strip()
+            ]
+            self.robots.append(directives)
+
+        if normalized_tag == "link" and "canonical" in attributes.get("rel", "").lower().split():
             self.has_canonical = True
 
-        resource_attributes: tuple[str, ...] = ()
-        if tag in {"script", "img", "iframe", "source", "video", "audio", "embed"}:
-            resource_attributes = ("src",)
-        elif tag == "object":
-            resource_attributes = ("data",)
-        elif tag == "link":
-            resource_attributes = ("href",)
-        elif tag in {"a", "area", "base"}:
-            resource_attributes = ("href",)
-        elif tag == "form":
-            resource_attributes = ("action",)
+        if normalized_tag == "a" and (
+            "href" not in attributes
+            or self.page_name not in {"404.html", "_not-found.html"}
+        ):
+            self.errors.add("HTML contains an unapproved destination")
+        if normalized_tag == "link" and not attributes.get("href"):
+            self.errors.add("HTML contains an unapproved destination")
 
-        for name in resource_attributes:
-            value = attributes.get(name, "")
-            if not value:
-                continue
+        for name in names:
+            if name in URL_ATTRIBUTES:
+                value = attributes.get(name, "")
+                if not self._allowed_destination(normalized_tag, name, value, attributes):
+                    self.errors.add("HTML contains an unapproved URL destination")
+
+    def _allowed_destination(
+        self, tag: str, attribute: str, value: str, attributes: dict[str, str]
+    ) -> bool:
+        if not value or value != value.strip() or any(ord(char) < 0x20 for char in value):
+            return False
+        if "\\" in value or "%" in value:
+            return False
+        try:
             parsed = urlsplit(value)
-            if parsed.scheme.lower() in {"http", "https"} and parsed.netloc:
-                self.remote_resources.append(value)
-            elif parsed.netloc:
-                self.remote_resources.append(value)
+        except ValueError:
+            return False
+        if parsed.scheme or parsed.netloc or parsed.query or parsed.fragment:
+            return False
+        if tag == "a" and attribute == "href":
+            return value == "/"
+        if tag not in {"link", "script"} or attribute not in {"href", "src"}:
+            return False
+        if not value.startswith("/") or value.startswith("//"):
+            return False
+        path = parsed.path[1:]
+        if path not in self.exported_files:
+            return False
+        if tag == "script" and not path.endswith(".js"):
+            return False
+        if tag == "link":
+            relation = set(attributes.get("rel", "").lower().split())
+            if path.endswith(".css"):
+                if relation != {"stylesheet"} or attributes.get("as"):
+                    return False
+            elif path.endswith(".js"):
+                if not (
+                    (relation == {"preload"} and attributes.get("as", "").lower() == "script")
+                    or (relation == {"modulepreload"} and not attributes.get("as"))
+                ):
+                    return False
+            else:
+                return False
+        elif not path.endswith(".js"):
+            return False
+        if not (path.startswith(CHUNK_URL_PREFIX) or path.startswith("_next/static/")):
+            return False
+        self.referenced_files.add(path)
+        return True
 
 
 def _contains_absolute_local_path(text: str) -> bool:
+    if any(marker in text for marker in publication_guard.LOCAL_PATH_MARKERS):
+        return True
     return any(
         pattern.search(text)
         for pattern in (WINDOWS_LOCAL_PATH, UNIX_LOCAL_PATH, FILE_LOCAL_PATH)
     )
+
+
+def _contains_secret(text: str, suffix: str) -> bool:
+    # Reuse the Publication Guard's distinctive credential families. Its broad
+    # assignment heuristic also matches symbolic identifiers in Next's
+    # generated runtime, so JavaScript is checked for quoted secret literals.
+    if any(pattern.search(text) for pattern in GUARD_DISTINCTIVE_PATTERNS):
+        return True
+    if suffix == ".js":
+        return bool(INLINE_JS_SECRET_ASSIGNMENT.search(text))
+    return bool(GUARD_ASSIGNMENT_PATTERNS[0].search(text))
+
+
+def _is_expected_chunk(path: str) -> bool:
+    if not path.startswith(CHUNK_URL_PREFIX):
+        return False
+    return bool(CHUNK_NAME.fullmatch(path[len(CHUNK_URL_PREFIX) :]))
+
+
+def _allowed_files(build_id: str, observed_files: set[str]) -> set[str]:
+    fixed = set(_fixed_files(build_id))
+    chunks = {path for path in observed_files if _is_expected_chunk(path)}
+    return fixed | chunks
 
 
 def _outside_repository(path: Path) -> bool:
@@ -112,75 +324,107 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
     manifest: list[tuple[str, int, str]] = []
     expected_root = EXPORT_ROOT.resolve(strict=False)
 
-    if root.is_symlink() or root.resolve(strict=False) != expected_root or not root.is_dir():
+    if (
+        root.is_symlink()
+        or (hasattr(root, "is_junction") and root.is_junction())
+        or root.resolve(strict=False) != expected_root
+        or not root.is_dir()
+    ):
         return ["export root must be the repository out directory"], manifest
 
-    root_entries = {entry.name for entry in root.iterdir()}
-    if not REQUIRED_ROOT_ENTRIES.issubset(root_entries) or root_entries - (
-        REQUIRED_ROOT_ENTRIES | OPTIONAL_ROOT_ENTRIES
+    build_id = _expected_build_id()
+    if build_id is None:
+        return ["SOURCE_COMMIT must be a full Git commit SHA"], manifest
+
+    entries, walk_errors = _walk_export(root)
+    errors.extend(walk_errors)
+    actual_files = {path for path, kind in entries.items() if kind == "file"}
+    actual_directories = {path for path, kind in entries.items() if kind == "directory"}
+
+    for prefix in ("_next", "_next/static"):
+        actual_ids = {
+            path[len(prefix) + 1 :]
+            for path in actual_directories
+            if path.startswith(f"{prefix}/") and "/" not in path[len(prefix) + 1 :]
+            and COMMIT_SHA.fullmatch(path[len(prefix) + 1 :])
+        }
+        if actual_ids and actual_ids != {build_id}:
+            errors.append("export build identifier does not match SOURCE_COMMIT")
+
+    allowed_directories = set(_expected_directories(build_id))
+    if actual_directories - allowed_directories:
+        errors.append("export tree contains an unexpected directory")
+    if allowed_directories - actual_directories:
+        errors.append("export tree is missing a required directory")
+
+    allowed_files = _allowed_files(build_id, actual_files)
+    if actual_files - allowed_files:
+        errors.append("export tree contains an unexpected file or path/type mismatch")
+    if allowed_files - actual_files:
+        errors.append("export tree is missing a required file")
+
+    chunk_files = {path for path in actual_files if _is_expected_chunk(path)}
+    if not any(path.endswith(".js") for path in chunk_files) or not any(
+        path.endswith(".css") for path in chunk_files
     ):
-        errors.append("export root contains missing or unexpected entries")
+        errors.append("export is missing required JavaScript or CSS chunks")
 
-    for path in sorted(root.rglob("*"), key=lambda item: item.relative_to(root).as_posix()):
-        relative = path.relative_to(root).as_posix()
-        if path.is_symlink():
-            errors.append(f"{relative}: symbolic links are not allowed")
-            continue
-        if path.is_dir():
-            continue
-        if not path.is_file():
-            errors.append(f"{relative}: non-regular output is not allowed")
-            continue
+    if errors:
+        # Tree-shape failures make file content untrusted; do not read or manifest it.
+        return sorted(set(errors)), manifest
 
-        suffix = PurePosixPath(relative).suffix.lower()
-        if suffix == ".map":
-            errors.append(f"{relative}: source maps are not allowed")
-            continue
-        if suffix not in ALLOWED_SUFFIXES:
-            errors.append(f"{relative}: unexpected or binary export type")
-            continue
-
+    exported_files = frozenset(actual_files)
+    referenced_chunks: set[str] = set()
+    for relative in sorted(actual_files):
+        path = root / PurePosixPath(relative)
         try:
             content = path.read_bytes()
             text = content.decode("utf-8")
         except (OSError, UnicodeDecodeError):
-            errors.append(f"{relative}: output must be readable UTF-8 text")
+            errors.append("export files must be readable UTF-8 text")
             continue
 
+        suffix = PurePosixPath(relative).suffix.lower()
         if _contains_absolute_local_path(text):
-            errors.append(f"{relative}: absolute local path detected")
-        if any(pattern.search(text) for pattern in SECRET_PATTERNS):
-            errors.append(f"{relative}: credential pattern detected")
-        if "sourceMappingURL=" in text:
-            errors.append(f"{relative}: source map reference detected")
+            errors.append("export content contains an absolute local path")
+        if _contains_secret(text, suffix):
+            errors.append("export content matches a credential pattern")
+        if any(pattern.search(text) for pattern in publication_guard.PRIVATE_DATA_PATTERNS):
+            errors.append("export content matches a private-data pattern")
+        if SOURCE_MAP_REFERENCE.search(text):
+            errors.append("export content contains a source-map reference")
 
         if suffix == ".html":
-            html_audit = ExportHtmlAudit()
-            html_audit.feed(text)
-            directives = {
-                directive.strip()
-                for value in html_audit.robots
-                for directive in value.split(",")
-            }
-            if not {"noindex", "nofollow"}.issubset(directives):
-                errors.append(f"{relative}: noindex and nofollow metadata are required")
+            html_audit = ExportHtmlAudit(exported_files, PurePosixPath(relative).name)
+            try:
+                html_audit.feed(text)
+                html_audit.close()
+            except (AssertionError, ValueError):
+                errors.append("HTML could not be parsed safely")
+            errors.extend(html_audit.errors)
+            if not {"html", "head", "body", "title"}.issubset(html_audit.tags):
+                errors.append("HTML is missing required document structure")
+            referenced_chunks.update(
+                path for path in html_audit.referenced_files if _is_expected_chunk(path)
+            )
+            directives = [value for group in html_audit.robots for value in group]
+            if (
+                not html_audit.robots
+                or any(value not in {"noindex", "nofollow"} for value in directives)
+                or set(directives) != {"noindex", "nofollow"}
+            ):
+                errors.append("HTML robots directives are missing or contradictory")
             if html_audit.has_canonical:
-                errors.append(f"{relative}: canonical metadata is not allowed")
-            if html_audit.remote_resources:
-                errors.append(f"{relative}: remote resource reference detected")
-        elif suffix == ".css" and (
-            REMOTE_CSS_URL.search(text) or REMOTE_CSS_IMPORT.search(text)
-        ):
-            errors.append(f"{relative}: remote CSS resource reference detected")
+                errors.append("HTML canonical metadata is not allowed")
+        elif suffix == ".css" and CSS_RESOURCE_SYNTAX.search(text):
+            errors.append("CSS contains an unapproved resource reference")
 
         manifest.append((relative, len(content), hashlib.sha256(content).hexdigest()))
 
-    required_files = {"index.html", "404.html"}
-    actual_files = {path for path, _, _ in manifest}
-    if not required_files.issubset(actual_files):
-        errors.append("index.html and 404.html are required")
+    if referenced_chunks != chunk_files:
+        errors.append("export contains unreferenced or missing static chunks")
 
-    return errors, manifest
+    return sorted(set(errors)), manifest
 
 
 def main() -> int:
@@ -218,7 +462,7 @@ def main() -> int:
 
     print(
         f"STATIC_EXPORT_AUDIT: PASS files={len(manifest)} "
-        "index.html=present 404.html=present noindex=nofollow"
+        "tree=closed noindex=nofollow destinations=local"
     )
     return 0
 

@@ -34,7 +34,7 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Validate Python syntax
-        run: python -m py_compile scripts/validate_source_pack.py tests/test_publication_guard.py tests/test_correction_delta.py
+        run: python -m py_compile scripts/validate_source_pack.py tests/test_publication_guard.py tests/test_correction_delta.py tests/audit_static_export.py tests/test_static_export_audit.py tests/rebuild_compare.py tests/test_rebuild_compare.py tests/ci_evidence.py tests/test_ci_evidence.py
 
       - name: Fetch PR base for history, transition gate, and whitespace checks
         if: github.event_name == 'pull_request' || github.event_name == 'pull_request_review'
@@ -73,6 +73,20 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python scripts/validate_source_pack.py --transition-gate "$BASE_SHA..$HEAD_SHA" "$PR_NUMBER"
+
+      - name: Record effective CI source commit
+        shell: bash
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          effective_source_commit="$(git rev-parse HEAD)"
+          printf 'CI_PROVENANCE: effective_source_commit=%s\n' "$effective_source_commit"
+          if [[ "${PR_HEAD_SHA:-}" =~ ^[a-fA-F0-9]{40}$ ]]; then
+            printf 'CI_PROVENANCE: pull_request_head=%s\n' "$PR_HEAD_SHA"
+          else
+            printf 'CI_PROVENANCE: pull_request_head=not-applicable\n'
+          fi
 
       - name: Download and verify pinned Node.js and pnpm
         shell: bash
@@ -115,29 +129,14 @@ jobs:
           set -euo pipefail
           pnpm audit --audit-level=high
           pnpm peers check
-          pnpm licenses list --json > "$RUNNER_TEMP/goodz-license-inventory.raw.json"
-          python - "$RUNNER_TEMP/goodz-license-inventory.raw.json" <<'PY'
-          import json
-          import sys
-          from pathlib import Path
-
-          inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-          packages = [package for group in inventory.values() for package in group]
-          counts = {license: len(group) for license, group in sorted(inventory.items())}
-          unidentified = [
-              {"name": package.get("name"), "versions": package.get("versions", [])}
-              for package in packages
-              if str(package.get("license") or "").casefold()
-              in {"unknown", "unlicensed", "noassertion"}
-          ]
-          print(json.dumps({
-              "package_count": len(packages),
-              "license_counts": counts,
-              "packages_without_declared_license": unidentified,
-          }, ensure_ascii=False, sort_keys=True))
-          if unidentified:
-              raise SystemExit("dependency without declared license")
-          PY
+          inventory_file="$RUNNER_TEMP/goodz-license-inventory.json"
+          inventory_error_file="$RUNNER_TEMP/goodz-license-inventory.stderr"
+          trap 'rm -f "$inventory_file" "$inventory_error_file"' EXIT
+          if ! pnpm licenses list --json > "$inventory_file" 2> "$inventory_error_file"; then
+            echo "LICENSE_AUDIT: FAIL pnpm inventory command failed" >&2
+            exit 1
+          fi
+          python tests/ci_evidence.py --license-inventory "$inventory_file"
 
       - name: Lint application and configuration
         run: pnpm run lint
@@ -152,7 +151,7 @@ jobs:
         run: SOURCE_COMMIT="$(git rev-parse HEAD)" pnpm run build
 
       - name: Audit exported files and write manifest
-        run: python tests/audit_static_export.py --directory out --manifest "$RUNNER_TEMP/goodz-export-build-a.txt"
+        run: SOURCE_COMMIT="$(git rev-parse HEAD)" python tests/audit_static_export.py --directory out --manifest "$RUNNER_TEMP/goodz-export-build-a.txt"
 
       - name: Install pinned Chromium for Playwright
         run: pnpm exec playwright install --with-deps chromium

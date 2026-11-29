@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import audit_static_export as audit
 
@@ -12,10 +14,15 @@ class StaticExportAuditTests(unittest.TestCase):
         self.temporary_directory = tempfile.TemporaryDirectory()
         self.root = Path(self.temporary_directory.name)
         self.original_export_root = audit.EXPORT_ROOT
+        self.original_link_check = audit._entry_is_link_or_reparse
+        self.build_id = "a" * 40
+        self.environment = patch.dict(os.environ, {"SOURCE_COMMIT": self.build_id})
+        self.environment.start()
         audit.EXPORT_ROOT = self.root
 
-        (self.root / "_next").mkdir()
-        (self.root / "_not-found").mkdir()
+        for directory in audit._expected_directories(self.build_id):
+            (self.root / Path(*directory.split("/"))).mkdir(parents=True, exist_ok=True)
+
         self._write_html("index.html")
         self._write_html("404.html")
         self._write_html("_not-found.html")
@@ -25,70 +32,271 @@ class StaticExportAuditTests(unittest.TestCase):
             "__next.__PAGE__.txt",
             "__next._full.txt",
             "__next._tree.txt",
+            "_not-found/__next._full.txt",
+            "_not-found/__next._tree.txt",
+            "_not-found/__next._not-found/__PAGE__.txt",
         ):
-            (self.root / name).write_text("synthetic static payload\n", encoding="utf-8")
+            self._write_text(name, "synthetic static payload\n")
+
+        for name in audit.STATIC_MANIFEST_FILES:
+            self._write_text(f"_next/static/{self.build_id}/{name}", "export {};\n")
+        self._write_text(
+            "_next/static/chunks/runtime-fixture.js",
+            'const example = "https://example.invalid"; '
+            'new URL(e, "x:/"); const runtimeKey = "NEXT_CACHE_REVALIDATE_TAG_TOKEN_HEADER";\n',
+        )
+        self._write_text("_next/static/chunks/fixture.css", ":root { --fixture: 1; }\n")
 
     def tearDown(self) -> None:
         audit.EXPORT_ROOT = self.original_export_root
+        audit._entry_is_link_or_reparse = self.original_link_check
+        self.environment.stop()
         self.temporary_directory.cleanup()
+
+    def _write_text(self, name: str, content: str) -> Path:
+        path = self.root / Path(*name.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return path
 
     def _write_html(self, name: str, body: str = "Technical fixture") -> None:
         html = (
             '<!doctype html><html lang="pt-BR"><head>'
+            "<title>Synthetic technical page</title>"
             '<meta name="robots" content="noindex,nofollow">'
-            "</head><body>"
+            '<link rel="stylesheet" href="/_next/static/chunks/fixture.css">'
+            "</head><body><script src=\"/_next/static/chunks/runtime-fixture.js\"></script>"
             f"{body}"
             "</body></html>"
         )
-        (self.root / name).write_text(html, encoding="utf-8")
+        self._write_text(name, html)
 
-    def test_accepts_static_export_and_protocol_strings_in_javascript(self) -> None:
-        (self.root / "_next" / "runtime.js").write_text(
-            'const example = "https://example.invalid"; new URL(e, "x:/");\n',
-            encoding="utf-8",
-        )
+    def _errors(self) -> list[str]:
+        errors, _ = audit.inspect_export(self.root)
+        return errors
 
+    def test_accepts_closed_export_and_legitimate_runtime_protocol_strings(self) -> None:
         errors, manifest = audit.inspect_export(self.root)
 
         self.assertEqual(errors, [])
-        self.assertGreaterEqual(len(manifest), 9)
+        self.assertEqual(len(manifest), 16)
 
-    def test_rejects_absolute_local_path_constructed_as_fixture(self) -> None:
-        synthetic_path = chr(67) + ":" + chr(92) + "Users" + chr(92) + "fixture"
-        (self.root / "_next" / "runtime.js").write_text(
-            f'const source = "{synthetic_path}";\n', encoding="utf-8"
+    def test_rejects_nested_text_file_outside_the_closed_tree_and_redacts_path(self) -> None:
+        self._write_text("_not-found/unexpected/nested.txt", "synthetic payload\n")
+
+        errors = self._errors()
+
+        self.assertTrue(any("unexpected directory" in error for error in errors))
+        self.assertTrue(any("unexpected file" in error for error in errors))
+        self.assertNotIn("nested.txt", " ".join(errors))
+        self.assertNotIn("_not-found", " ".join(errors))
+
+    def test_rejects_type_and_path_mismatch_even_when_suffix_is_text(self) -> None:
+        self._write_text("_next/static/chunks/unexpected.txt", "text is not allowed here\n")
+
+        errors = self._errors()
+
+        self.assertTrue(any("path/type mismatch" in error for error in errors))
+
+    def test_rejects_unreferenced_chunk_with_a_valid_generated_name(self) -> None:
+        self._write_text("_next/static/chunks/orphan-runtime.js", "export {};\n")
+
+        self.assertTrue(any("unreferenced" in error for error in self._errors()))
+
+    def test_rejects_unexpected_directory(self) -> None:
+        (self.root / "_next" / "unexpected").mkdir()
+
+        self.assertTrue(any("unexpected directory" in error for error in self._errors()))
+
+    def test_rejects_build_id_that_differs_from_source_commit(self) -> None:
+        with patch.dict(os.environ, {"SOURCE_COMMIT": "b" * 40}):
+            errors = self._errors()
+
+        self.assertTrue(any("does not match SOURCE_COMMIT" in error for error in errors))
+
+    def test_rejects_missing_required_static_file(self) -> None:
+        (self.root / "__next._full.txt").unlink()
+
+        self.assertTrue(any("missing a required file" in error for error in self._errors()))
+
+    def test_rejects_unapproved_binary_output(self) -> None:
+        (self.root / "_next" / "static" / "chunks" / "unexpected.png").write_bytes(
+            bytes((137, 80, 78, 71))
         )
 
-        errors, _ = audit.inspect_export(self.root)
+        self.assertTrue(any("unexpected file" in error for error in self._errors()))
 
-        self.assertTrue(any("absolute local path" in error for error in errors))
+    def test_rejects_symbolic_links(self) -> None:
+        candidate = self.root / "_next" / "static" / "chunks" / "linked.js"
+        target = self.root / "_next" / "static" / "chunks" / "runtime-fixture.js"
+        try:
+            candidate.symlink_to(target)
+        except OSError:
+            original = audit._entry_is_link_or_reparse
+            with patch.object(
+                audit,
+                "_entry_is_link_or_reparse",
+                side_effect=lambda entry, metadata: entry.name == "runtime-fixture.js"
+                or original(entry, metadata),
+            ):
+                errors = self._errors()
+        else:
+            errors = self._errors()
+
+        self.assertTrue(any("symbolic link" in error for error in errors))
+
+    def test_rejects_invalid_utf8(self) -> None:
+        (self.root / "index.txt").write_bytes(bytes((255,)))
+
+        errors = self._errors()
+
+        self.assertTrue(any("UTF-8" in error for error in errors))
+
+    def test_rejects_remote_and_non_http_url_schemes(self) -> None:
+        for destination in (
+            "https://example.invalid/",
+            "//example.invalid/",
+            "javascript:alert(1)",
+            "data:text/html,fixture",
+            "mailto:" + "fixture" + "@" + "example" + "." + "invalid",
+            "tel:+5500000000000",
+            "file:///fixture",
+        ):
+            with self.subTest(destination=destination):
+                self._write_html("index.html", f'<a href="{destination}">fixture</a>')
+                errors = self._errors()
+                self.assertTrue(any("unapproved URL destination" in error for error in errors))
 
     def test_rejects_remote_html_resource(self) -> None:
-        self._write_html(
-            "index.html",
-            '<a href="https://example.invalid/">external fixture</a>',
+        self._write_html("index.html", '<a href="https://example.invalid/">external fixture</a>')
+
+        self.assertTrue(
+            any("unapproved URL destination" in error for error in self._errors())
         )
 
-        errors, _ = audit.inspect_export(self.root)
+    def test_rejects_homepage_cta_destination(self) -> None:
+        self._write_html("index.html", '<a href="/">Order now</a>')
 
-        self.assertTrue(any("remote resource reference" in error for error in errors))
+        self.assertTrue(any("unapproved destination" in error for error in self._errors()))
+
+    def test_rejects_resource_element_with_path_type_mismatch(self) -> None:
+        page = self.root / "index.html"
+        html = page.read_text(encoding="utf-8")
+        html = html.replace(
+            '/_next/static/chunks/fixture.css',
+            '/_next/static/chunks/runtime-fixture.js',
+        )
+        page.write_text(html, encoding="utf-8")
+
+        self.assertTrue(any("unapproved URL destination" in error for error in self._errors()))
+
+    def test_rejects_srcset_and_inline_style(self) -> None:
+        self._write_html("index.html", '<img srcset="/local.webp 1x" alt="fixture">')
+        self.assertTrue(any("unapproved" in error for error in self._errors()))
+
+        self._write_html("index.html", '<p style="background:url(data:image/png,fixture)">fixture</p>')
+        self.assertTrue(any("unapproved attribute" in error for error in self._errors()))
+
+    def test_rejects_meta_refresh_and_unapproved_interactive_elements(self) -> None:
+        self._write_html(
+            "index.html",
+            '<meta http-equiv="refresh" content="0;url=https://example.invalid">',
+        )
+        self.assertTrue(any("unapproved attribute" in error for error in self._errors()))
+
+        self._write_html("index.html", '<form action="/checkout"><button>Continue</button></form>')
+        self.assertTrue(any("unapproved element" in error for error in self._errors()))
+
+    def test_rejects_contradictory_or_duplicate_robots_metadata(self) -> None:
+        self._write_html("index.html", '<meta name="robots" content="index,follow">')
+
+        errors = self._errors()
+
+        self.assertTrue(any("robots directives" in error for error in errors))
 
     def test_rejects_html_without_non_indexing_directives(self) -> None:
-        (self.root / "404.html").write_text(
-            '<!doctype html><html><head></head><body>fixture</body></html>',
+        page = self.root / "404.html"
+        html = page.read_text(encoding="utf-8")
+        page.write_text(
+            html.replace('<meta name="robots" content="noindex,nofollow">', ""),
             encoding="utf-8",
         )
 
-        errors, _ = audit.inspect_export(self.root)
+        self.assertTrue(any("robots directives" in error for error in self._errors()))
 
-        self.assertTrue(any("noindex and nofollow" in error for error in errors))
+    def test_rejects_unapproved_css_resource_references(self) -> None:
+        self._write_text(
+            "_next/static/chunks/fixture.css",
+            '@import url("https://example.invalid/style.css");\n',
+        )
 
-    def test_rejects_unapproved_binary_output(self) -> None:
-        (self.root / "unexpected.png").write_bytes(bytes((137, 80, 78, 71)))
+        self.assertTrue(any("CSS contains an unapproved" in error for error in self._errors()))
 
-        errors, _ = audit.inspect_export(self.root)
+    def test_rejects_publication_guard_secret_patterns_without_printing_content(self) -> None:
+        synthetic_credential = "API" + "_KEY" + "=" + '"' + ("X" * 24) + '"'
+        self._write_text(
+            "_next/static/chunks/runtime-fixture.js",
+            f"const value = {synthetic_credential};\n",
+        )
 
-        self.assertTrue(any("unexpected or binary" in error for error in errors))
+        errors = self._errors()
+
+        self.assertTrue(any("credential pattern" in error for error in errors))
+        self.assertNotIn("API_KEY", " ".join(errors))
+        self.assertNotIn("X" * 24, " ".join(errors))
+
+    def test_rejects_guard_specific_credential_prefix(self) -> None:
+        synthetic_credential = "sk_" + "live_" + ("A" * 20)
+        self._write_text(
+            "_next/static/chunks/runtime-fixture.js",
+            f'const configured = "{synthetic_credential}";\n',
+        )
+
+        self.assertTrue(any("credential pattern" in error for error in self._errors()))
+
+    def test_rejects_private_data_and_local_path_markers(self) -> None:
+        synthetic_email = "fixture" + "@" + "example" + "." + "invalid"
+        self._write_text(
+            "_next/static/chunks/runtime-fixture.js",
+            f'const contact = "{synthetic_email}";\n',
+        )
+        self.assertTrue(any("private-data pattern" in error for error in self._errors()))
+
+        synthetic_cpf = "123" + "." + "456" + "." + "789" + "-" + "00"
+        self._write_text(
+            "_next/static/chunks/runtime-fixture.js",
+            f'const identifier = "{synthetic_cpf}";\n',
+        )
+        self.assertTrue(any("private-data pattern" in error for error in self._errors()))
+
+        synthetic_price = "R" + "$" + " " + "12" + "," + "00"
+        self._write_text(
+            "_next/static/chunks/runtime-fixture.js",
+            f'const amount = "{synthetic_price}";\n',
+        )
+        self.assertTrue(any("private-data pattern" in error for error in self._errors()))
+
+        synthetic_path = "D" + ":" + "\\" + "Projects" + "\\" + "fixture"
+        self._write_text(
+            "_next/static/chunks/runtime-fixture.js",
+            f'const local = "{synthetic_path}";\n',
+        )
+        self.assertTrue(any("absolute local path" in error for error in self._errors()))
+
+        windows_user_path = "C" + ":" + "\\" + "Users" + "\\" + "fixture"
+        self._write_text(
+            "_next/static/chunks/runtime-fixture.js",
+            f'const local = "{windows_user_path}";\n',
+        )
+        self.assertTrue(any("absolute local path" in error for error in self._errors()))
+
+    def test_rejects_source_map_references(self) -> None:
+        self._write_text(
+            "_next/static/chunks/runtime-fixture.js",
+            "//# sourceMappingURL=runtime-fixture.js.map\n",
+        )
+
+        self.assertTrue(any("source-map reference" in error for error in self._errors()))
 
 
 if __name__ == "__main__":
