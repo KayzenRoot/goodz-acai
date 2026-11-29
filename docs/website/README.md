@@ -25,7 +25,7 @@ Direção de produto, stack, arquitetura estática, toolchain, Cloudflare Pages,
 
 WEB-IMP-001: APPROVED, integrado e validado na PR #6; [registro de encerramento](https://github.com/KayzenRoot/goodz-acai/pull/6#issuecomment-7256327944), [Checkpoint](CHECKPOINT.md).
 
-WEB-IMP-002: auditoria técnica APPROVED e aceite explícito do proprietário para preparar fechamento. [PR #7](https://github.com/KayzenRoot/goodz-acai/pull/7) e [Checkpoint Delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-002.md). V02 efetivado somente por CI, auditoria e aceite do SHA final, squash merge e validação da main. Não autoriza WEB-IMP-003, assets, catálogo, domínio, serviços ou deploy.
+WEB-IMP-002: APPROVED, integrado e validado na PR #7; [registro de encerramento](https://github.com/KayzenRoot/goodz-acai/pull/7#issuecomment-7259951210). WEB-IMP-003: auditoria técnica APPROVED e aceite do proprietário registrado; [delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-003.md). V03 efetivado somente por CI, auditoria e aceite do SHA final, squash merge e validação da main. WEB-IMP-004 não autorizado.
 
 ## WEB-IMP-002 — toolchain fixada
 
@@ -38,7 +38,7 @@ As versões abaixo foram consultadas no registry npm e nas fontes oficiais em 29
 | next | 16.4.6 | MIT | Node maior ou igual a 20.9.0; peers React e React DOM na linha 19; export estático documentado | [registry](https://www.npmjs.com/package/next/v/16.4.6), [export estático](https://nextjs.org/docs/app/guides/static-exports) |
 | react | 19.3.1 | MIT | Satisfaz o peer do Next e o peer exato do React DOM fixado | [registry](https://www.npmjs.com/package/react/v/19.3.1) |
 | react-dom | 19.3.1 | MIT | Peer React maior ou igual a 19.3.1 e abaixo da próxima major; versão alinhada | [registry](https://www.npmjs.com/package/react-dom/v/19.3.1) |
-| zod | 4.6.7 | MIT | Valida apenas o contrato sintético de metadados deste bootstrap | [registry](https://www.npmjs.com/package/zod/v/4.6.7) |
+| zod | 4.6.7 | MIT | No bootstrap original validava metadados sintéticos; WEB-IMP-003 usa schemas estritos do domínio | [registry](https://www.npmjs.com/package/zod/v/4.6.7) |
 | tailwindcss | 4.3.5 | MIT | Mesmo patch do plugin PostCSS oficial; CSS Variables demonstradas no shell técnico | [registry](https://www.npmjs.com/package/tailwindcss/v/4.3.5), [guia Next](https://tailwindcss.com/docs/installation/framework-guides/nextjs) |
 | @tailwindcss/postcss | 4.3.5 | MIT | Plugin PostCSS da mesma versão do Tailwind CSS | [registry](https://www.npmjs.com/package/@tailwindcss/postcss/v/4.3.5) |
 | postcss | 8.5.34 | MIT | Satisfaz a dependência declarada pelo plugin Tailwind fixado | [registry](https://www.npmjs.com/package/postcss/v/8.5.34) |
@@ -86,7 +86,7 @@ O manifesto local lista caminho relativo, bytes e SHA-256 por arquivo. No CI, o 
 
 ## Governança e limites
 
-WEB-IMP-002 não implementou catálogo, regras comerciais, design final, Digital Asset Pack, serviços, backend, banco, domínio, deploy ou operação. WEB-IMP-003 autoriza somente módulos puros de catálogo, política de lançamento e canais, schemas e integração de validação ao build. A configuração real permanece `PRE_LAUNCH`, sem produtos, canais, destinos ou assets; `PUBLICATION_ALLOWLIST.json` continua com `entries: []`. As fixtures `.invalid` existem apenas em testes e não são catálogo ou homologação reais. O bootstrap técnico e o 404 HTTP permanecem. O checkpoint empresarial e o digital não são alterados por esta execução; V03 continua sujeito a auditoria independente e aceite explícito, e WEB-IMP-004 não está autorizado.
+WEB-IMP-002 não implementou catálogo, regras comerciais, design final, Digital Asset Pack, serviços, backend, banco, domínio, deploy ou operação. WEB-IMP-003 autoriza somente módulos puros de catálogo, política de lançamento e canais, schemas e integração de validação ao build. A configuração real permanece `PRE_LAUNCH`, sem produtos, canais, destinos ou assets; `PUBLICATION_ALLOWLIST.json` continua com `entries: []`. As fixtures `.invalid` existem apenas em testes e não são catálogo ou homologação reais. O bootstrap técnico e o 404 HTTP permanecem. O estágio executor preservou os checkpoints; o fechamento prepara apenas o digital, mantendo o empresarial intacto. V03 tem auditoria técnica e aceite do proprietário, condicionado à integração validada; WEB-IMP-004 não autorizado.
 
 O estado `ACTIVE` nos testes é uma simulação estrutural com evidência sintética. A consistência dos schemas, das referências ou dos hashes não autentica aprovação humana nem demonstra ownership, operação de marketplace, disponibilidade ou venda. Não existe checkout, My Way transacional, processamento de pedidos ou publicação comercial.
 
@@ -94,7 +94,7 @@ Consulte a [PR #7](https://github.com/KayzenRoot/goodz-acai/pull/7) apenas como 
 
 ## WEB-IMP-003 — catálogo, política de lançamento e canais
 
-O Work Order [WEB-IMP-003](work-orders/WEB-IMP-003.md) e as correções AUD-IMP003-01 a AUD-IMP003-06 são executados exclusivamente na [PR #8](https://github.com/KayzenRoot/goodz-acai/pull/8), mantida draft até auditoria separada. A [Correction Delta 02](https://github.com/KayzenRoot/goodz-acai/pull/8#issuecomment-7263026381) reconcilia o schema TypeScript ao manifesto canônico do Publication Guard e documenta a única exceção JSON de testes. O [Checkpoint Delta proposto](CHECKPOINT_DELTA-WEB-IMP-003.md) registra a base, o head auditado, as correções e os limites; o SHA corrigido está no Evidence Bundle da PR. O delta não promove V03 nem inicia WEB-IMP-004.
+O Work Order [WEB-IMP-003](work-orders/WEB-IMP-003.md) e as correções AUD-IMP003-01 a AUD-IMP003-06 são executados exclusivamente na [PR #8](https://github.com/KayzenRoot/goodz-acai/pull/8), retirada de draft após auditoria e aceite do proprietário. A [Correction Delta 02](https://github.com/KayzenRoot/goodz-acai/pull/8#issuecomment-7263026381) reconcilia o schema TypeScript ao manifesto canônico do Publication Guard e documenta a única exceção JSON de testes. O [Checkpoint Delta de fechamento](CHECKPOINT_DELTA-WEB-IMP-003.md) registra a base, o head auditado, as correções e os limites. O candidato estrutural não substitui aceite do SHA final nem validação pós-merge; não inicia WEB-IMP-004.
 
 `ReleaseCandidate` e `TrustedAuthorizationSnapshot` são entradas distintas. O snapshot de conteúdo compara o catálogo público completo de forma canônica e as homologações por SKU vinculam composição, alergênicos, assets e volume. O snapshot operacional exige gates versionados para identificação, conteúdo, fotos/licenças, volumes, alergênicos, condições comerciais, operação, delivery, atendimento, regularização, propriedade do canal, autorização do proprietário, aceite da release e smoke. A configuração real conserva os snapshots nulos, canais/destinos vazios e `entries: []`; não há aprovação ou operação comercial real neste Source Pack.
 
