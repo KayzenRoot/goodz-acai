@@ -21,6 +21,12 @@ Tipografia de impacto para títulos, leitura confortável para descrição; bloc
 
 Tailwind CSS + CSS Variables aprovados; tokens como fonte única. Contraste WCAG 2.2 AA por combinação/estado; evitar Lime sobre Cream para texto normal. Verificar contraste real sobre fotografia e grafismos. Sem fonte definitiva antes de licença.
 
+## WEB-IMP-004 — implementação técnica em avaliação
+
+Os valores de Berry Purple, Lime, Cream e Deep Plum ficam uma vez em `src/styles/tokens.css`; `src/app/globals.css` integra esses valores ao tema Tailwind. O shell atual usa Cream sobre Berry Purple (12,68:1), Lime sobre Berry Purple (12,47:1), Deep Plum sobre Cream (15,83:1) e Deep Plum sobre Lime (15,57:1). Lime sobre Cream (1,02:1) não é usado como texto. Os testes calculam as razões a partir dos valores lidos do arquivo de tokens; essa medição cobre as combinações institucionais atuais, não texto sobre fotografia.
+
+O navegador usa `system-ui` local enquanto licença e arquivo web da família Lato não forem confirmados. Nenhuma fotografia, marca gráfica, grafismo, ícone ou fonte do Digital Asset Pack foi copiado ou servido. O slogan canônico aparece como texto comum, sem reconstrução do logotipo. O layout implementado é uma versão textual reduzida da referência; licenças, autorização de publicação, comparação visual aprovada e aceite do proprietário permanecem pendentes. Esta execução não declara V04 concluída.
+
 ## Componentes e estados
 Header/nav, hero, section heading, category filter, product card, variante, CTA, seletor de canal, status textual, empty state, erro, aviso de lançamento, footer, skip link e 404. Especificar normal, hover, foco, ativo, disabled quando aplicável e ausência de conteúdo. Cards legíveis, imagens com dimensões reservadas e alt pertinente, ícones acompanhados de rótulo quando significado não evidente; não depender só de cor. Sem biblioteca pesada antecipada. Ver [UI/UX](UI_UX.md) para composição.
 
