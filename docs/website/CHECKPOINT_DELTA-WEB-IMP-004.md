@@ -16,15 +16,25 @@ Base autorizada: `b2212387ff50b47eaf390a18cb4fe55bbe0fddff`; árvore `c5e23b6b94
 
 ## Critérios e estados
 
-Os resultados individuais de AC01–AC07, comandos e exit codes, testes, hashes dos builds, auditoria de dependências, screenshots e CI remoto ficam no Evidence Bundle da PR draft após a validação do head final. A preparação e os resultados parciais não equivalem a auditoria independente, aceite visual ou aprovação de encerramento.
+## Evidência final observada
 
-- AC01: Context Lock, proveniência da base, baseline, ordem versionada antes do código e escopo — registrados no Evidence Bundle.
-- AC02: tokens oficiais, combinações de contraste utilizadas, fonte fallback e componentes reutilizáveis — registrados no Evidence Bundle.
-- AC03: semântica, teclado, foco, reflow, reduced motion e limites da avaliação manual — registrados no Evidence Bundle.
-- AC04: modo PRE_LAUNCH, ausência de comércio/fixtures/assets, metadados, âncoras locais e 404 HTTP — registrados no Evidence Bundle.
-- AC05: comparação por seção e viewport, omissões, licenças e aceite visual — V04 BLOCKED até os gates humanos e de publicação.
-- AC06: checks, testes positivos/negativos, export, dois manifestos, segurança, licenças, histórico e CI — registrados no Evidence Bundle; a CI existente valida Source Pack/Publication Guard, não substitui os checks locais da aplicação.
-- AC07: PR draft e delta PROPOSED aguardam CI do head final e auditoria independente. Sem merge, deploy, publicação, promoção de checkpoint ou WEB-IMP-005.
+PR draft: [#10 — WEB-IMP-004](https://github.com/KayzenRoot/goodz-acai/pull/10). A proveniência do head final, do checkout efetivo de CI, dos checks e dos manifestos está no Evidence Bundle da PR.
+
+- Context Lock: 52/52 fingerprints; Work Order íntegro e versionado antes do código.
+- Testes locais no head: 81 Python, 99 Vitest e 5 Playwright; matriz de lançamento 24/24; lint, typecheck, export, dependências, licenças e Publication Guard aprovados.
+- Builds locais Windows/Node 24.22.3/pnpm 12.23.0: A/B idênticos, manifesto SHA-256 `92fde5e439f354a0fd103acf64389bdabb6728bf5ffcdc38f32122c42fa67820`, 23 arquivos, 657.571 bytes.
+- CI remoto do head final: PASS; run, SHA efetivo de build e resultados completos estão registrados no Evidence Bundle da PR. Builds A/B idênticos dentro de cada plataforma; os hashes Windows e Ubuntu diferem, portanto não se afirma reprodutibilidade entre plataformas.
+- Capturas locais: 20 screenshots, cinco viewports, página inteira, duas seções e 404, registradas no Evidence Bundle. Imagens ficaram fora do repositório e da PR.
+
+## Critérios e estados
+
+- AC01 — PASS: Context Lock, proveniência da base, baseline de 178 testes e Work Order versionado antes do código.
+- AC02 — PASS: tokens oficiais, contrastes medidos para combinações usadas, fallback de fonte documentado e componentes reutilizáveis sem dependências novas.
+- AC03 — BLOCKED para revisão manual com leitor de tela. Playwright verificou semântica, skip link, teclado, foco, reflow nos cinco viewports e movimento reduzido.
+- AC04 — PASS: PRE_LAUNCH fail-closed, sem comércio, fixtures ou assets no export, metadados noindex/nofollow, destinos locais, HTTP 404 real e matriz 24/24.
+- AC05 — BLOCKED: comparação documentada; V04 aguarda liberação de publicação/licenças dos assets usados e aceite visual explícito do proprietário.
+- AC06 — PASS: checks locais e CI remoto verdes; dois manifestos A/B idênticos dentro de cada plataforma; auditoria de dependências/licenças, histórico e Publication Guard aprovados.
+- AC07 — PASS para encerramento do executor: PR draft #10 aberta, delta PROPOSED e nenhum merge, deploy, promoção ou WEB-IMP-005. Auditoria independente, aceite visual e revisão manual continuam pendentes.
 
 ## Bloqueios e riscos residuais
 
