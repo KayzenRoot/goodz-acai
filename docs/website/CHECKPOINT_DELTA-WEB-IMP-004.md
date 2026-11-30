@@ -22,7 +22,7 @@ PR draft: [#10 — WEB-IMP-004](https://github.com/KayzenRoot/goodz-acai/pull/10
 
 - Context Lock: 52/52 fingerprints; Work Order íntegro e versionado antes do código.
 - Testes locais no head: 81 Python, 99 Vitest e 5 Playwright; matriz de lançamento 24/24; lint, typecheck, export, dependências, licenças e Publication Guard aprovados.
-- Builds locais Windows/Node 24.22.3/pnpm 12.23.0: A/B idênticos, manifesto SHA-256 `92fde5e439f354a0fd103acf64389bdabb6728bf5ffcdc38f32122c42fa67820`, 23 arquivos, 657.571 bytes.
+- Builds locais Windows/Node 24.22.3/pnpm 12.23.0: A/B idênticos; SHA-256, contagem e bytes do manifesto vinculados ao head final estão no Evidence Bundle da PR.
 - CI remoto do head final: PASS; run, SHA efetivo de build e resultados completos estão registrados no Evidence Bundle da PR. Builds A/B idênticos dentro de cada plataforma; os hashes Windows e Ubuntu diferem, portanto não se afirma reprodutibilidade entre plataformas.
 - Capturas locais: 20 screenshots, cinco viewports, página inteira, duas seções e 404, registradas no Evidence Bundle. Imagens ficaram fora do repositório e da PR.
 
