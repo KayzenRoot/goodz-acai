@@ -30,7 +30,7 @@ export default function HomePage() {
         >
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24">
             <p className="m-0 text-sm font-bold uppercase tracking-[0.16em]">
-              {bootstrapStatus.label}
+              {bootstrapStatus.state}
             </p>
             <h2
               className="mb-4 mt-3 text-3xl font-bold tracking-tight sm:text-4xl"
