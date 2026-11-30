@@ -13,13 +13,15 @@ Tipografia de impacto para títulos, leitura confortável para descrição; bloc
 | text-strong | Deep Plum #25102E |
 | action-primary | Deep Plum sobre Lime |
 | action-secondary | Cream sobre Berry Purple |
-| focus | Contorno visível de alto contraste no contexto |
+| focus | Anel de dois tons: Deep Plum interno e Cream externo; pelo menos um mantém 3:1 contra cada superfície do shell |
 | space | 4/8/12/16/24/32/48/64 px |
 | radius | 8/16/24 px; pill para chips/ações específicas |
 | typography | Fonte do kit somente com licença web verificada; fallback system-ui |
 | motion | 120–200 ms como referência; reduzido/desabilitado conforme preferência |
 
 Tailwind CSS + CSS Variables aprovados; tokens como fonte única. Contraste WCAG 2.2 AA por combinação/estado; evitar Lime sobre Cream para texto normal. Verificar contraste real sobre fotografia e grafismos. Sem fonte definitiva antes de licença.
+
+No shell WEB-IMP-004, os links usam foco visível com anel interno Deep Plum e externo Cream. O primeiro contrasta em Lime/Cream e o segundo em Berry/Deep Plum; a combinação foi conferida em teste determinístico e nos estilos computados dos links da Home e 404. A aparência sobre fotografia/grafismos segue pendente até haver assets autorizados e revisão visual.
 
 ## WEB-IMP-004 — implementação técnica em avaliação
 

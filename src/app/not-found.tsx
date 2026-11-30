@@ -4,7 +4,7 @@ import { SiteShell } from '../components/site-shell'
 export default function NotFound() {
   return (
     <SiteShell minimalNavigation>
-      <main className="bg-berry text-cream" id="main-content">
+      <main className="bg-berry text-cream" id="main-content" tabIndex={-1}>
         <section className="mx-auto flex min-h-[30rem] max-w-7xl flex-col items-start justify-center gap-6 px-4 py-16 sm:min-h-[36rem] sm:px-6 sm:py-24">
           <p className="m-0 text-sm font-bold uppercase tracking-[0.16em] text-lime">
             GOODZ AÇAÍ

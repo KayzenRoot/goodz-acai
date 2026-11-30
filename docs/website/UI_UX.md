@@ -35,6 +35,10 @@ PRE_LAUNCH: header institucional, hero GOODZ Urban com slogan, mensagem factual 
 Faixas de referência 320–767, 768–1023 e 1024px+; reflow/zoom e tamanhos intermediários. Alvos preferencialmente 44px, foco visível, skip link, teclado, leitor de tela, reduced motion. Navegação sem hover obrigatório. CTA persistente só se necessário e sem cobrir conteúdo/foco. Evitar autoplay, carrossel automático, popup invasivo e contagem regressiva sem data comprovada. A energia Urban vem de composição e grafismos, não de interação ruidosa.
 Pendências de publicação: assets/licenças, textos, URLs, prioridade de canais, domínio e homologação. Nenhum SKU comprovadamente liberado. Não tratar protótipo como foto real.
 
+### WEB-IMP-004 — teclado e foco do shell
+
+O shell mantém o skip link como primeiro destino da ordem de tabulação. Home e 404 expõem `main` como destino de foco programático; ativar o skip link move o foco ao conteúdo e o Tab seguinte não retorna ao header. Na 404, a marca e o link “Voltar ao início” são percorridos por teclado; Enter no link retorna à Home. Cada link usa foco visível com dois tons, medido contra as superfícies adjacentes reais. E2E cobre todos os links em 320 e 1440 CSS px, além do reflow nas larguras 320, 375, 768, 1024 e 1440. O teste em 320 CSS px é uma equivalência de largura de reflow; não representa operação de zoom do navegador. Leitor de tela e zoom real permanecem pendentes de revisão manual.
+
 ## Referência visual selecionada
 A composição selecionada pelo proprietário é obrigatória para fidelidade visual: [Visual Lock](VISUAL_LOCK.md). O detalhamento visual prevalece sobre a posição relativa conceitual dos wireframes onde houver diferença, sem sobrescrever comportamento aprovado, catálogo, acessibilidade ou gates de publicação. Conflitos exigem resolução explícita; não inventar conteúdo.
 

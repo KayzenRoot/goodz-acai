@@ -4,6 +4,8 @@
   --brand-lime: #DFFF51;
   --brand-cream: #FFF1DD;
   --brand-deep-plum: #25102E;
+  --focus-ring-inner: var(--brand-deep-plum);
+  --focus-ring-outer: var(--brand-cream);
   --space-unit: 0.25rem;
   --radius-8: 0.5rem;
   --radius-16: 1rem;

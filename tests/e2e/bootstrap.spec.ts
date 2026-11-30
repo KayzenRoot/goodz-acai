@@ -12,6 +12,102 @@ type PageDiagnostics = {
   }>
 }
 
+type FocusIndicatorObservation = {
+  href: string | null
+  outlineStyle: string
+  outlineWidth: string
+  outlineColor: string
+  shadowColor: string | null
+  ownSurface: string
+  adjacentSurface: string
+  viewport: { width: number; height: number }
+  bounds: { left: number; top: number; right: number; bottom: number }
+  centerIsTarget: boolean
+}
+
+function rgbChannels(color: string): number[] {
+  const channels = color.match(/[\d.]+/g)?.slice(0, 3).map(Number)
+  if (!channels || channels.length !== 3) {
+    throw new Error(`Unexpected computed color: ${color}`)
+  }
+  return channels
+}
+
+function relativeLuminance(color: string): number {
+  const [red, green, blue] = rgbChannels(color).map((channel) => channel / 255)
+  const linear = [red, green, blue].map((channel) =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+  )
+  return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722
+}
+
+function contrastRatio(first: string, second: string): number {
+  const luminance = [relativeLuminance(first), relativeLuminance(second)].sort(
+    (a, b) => b - a,
+  )
+  return (luminance[0] + 0.05) / (luminance[1] + 0.05)
+}
+
+async function inspectFocusedLink(page: Page): Promise<FocusIndicatorObservation> {
+  return page.evaluate(() => {
+    const target = document.activeElement
+    if (!(target instanceof HTMLAnchorElement)) {
+      throw new Error('Keyboard focus did not land on a link')
+    }
+
+    const style = getComputedStyle(target)
+    const bounds = target.getBoundingClientRect()
+    const findSurface = (element: Element | null): string => {
+      for (let current = element; current; current = current.parentElement) {
+        const color = getComputedStyle(current).backgroundColor
+        if (color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent') {
+          return color
+        }
+      }
+      return getComputedStyle(document.body).backgroundColor
+    }
+    const ownSurface = findSurface(target)
+    const adjacentSurface = target.classList.contains('skip-link')
+      ? getComputedStyle(document.querySelector('.site-header')!).backgroundColor
+      : target.closest('.site-header')
+        ? getComputedStyle(target.closest('.site-header')!).backgroundColor
+        : findSurface(target.parentElement)
+    const shadowColor = style.boxShadow.match(/rgba?\([^)]*\)/)?.[0] ?? null
+    const hit = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
+
+    return {
+      href: target.getAttribute('href'),
+      outlineStyle: style.outlineStyle,
+      outlineWidth: style.outlineWidth,
+      outlineColor: style.outlineColor,
+      shadowColor,
+      ownSurface,
+      adjacentSurface,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      bounds: { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom },
+      centerIsTarget: hit === target || Boolean(hit && target.contains(hit)),
+    }
+  })
+}
+
+function expectVisibleFocus(observation: FocusIndicatorObservation): void {
+  expect(observation.outlineStyle).toBe('solid')
+  expect(observation.outlineWidth).toBe('2px')
+  expect(observation.outlineColor).toBe('rgb(255, 241, 221)')
+  expect(observation.shadowColor).toBe('rgb(37, 16, 46)')
+  const ringColors = [observation.outlineColor, observation.shadowColor!]
+  const surfaces = [observation.ownSurface, observation.adjacentSurface]
+  for (const surface of surfaces) {
+    const bestContrast = Math.max(...ringColors.map((ringColor) => contrastRatio(ringColor, surface)))
+    expect(bestContrast).toBeGreaterThanOrEqual(3)
+  }
+  expect(observation.bounds.left).toBeGreaterThanOrEqual(0)
+  expect(observation.bounds.top).toBeGreaterThanOrEqual(0)
+  expect(observation.bounds.right).toBeLessThanOrEqual(observation.viewport.width)
+  expect(observation.bounds.bottom).toBeLessThanOrEqual(observation.viewport.height)
+  expect(observation.centerIsTarget).toBe(true)
+}
+
 async function monitorPage(page: Page, baseURL: string): Promise<PageDiagnostics> {
   const origin = new URL(baseURL).origin
   const diagnostics: PageDiagnostics = {
@@ -164,7 +260,23 @@ test('skip link is first in the keyboard order and reaches the main content', as
   await expect(skipLink).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#main-content$/)
+  await expect(page.getByRole('main')).toBeFocused()
+  await page.keyboard.press('Tab')
+  expect(await page.locator('header').evaluate((header) => header.contains(document.activeElement))).toBe(false)
   expectQuiet(diagnostics)
+})
+
+test('404 skip link moves focus to main and the next Tab skips the header', async ({ page }) => {
+  const response = await page.goto('/path-that-does-not-exist')
+  expect(response?.status()).toBe(404)
+
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Pular para o conteúdo' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/#main-content$/)
+  await expect(page.getByRole('main')).toBeFocused()
+  await page.keyboard.press('Tab')
+  expect(await page.locator('header').evaluate((header) => header.contains(document.activeElement))).toBe(false)
 })
 
 test('institutional navigation works by keyboard and honors reduced motion', async ({
@@ -241,4 +353,54 @@ test('missing paths serve the exported 404 page with a real HTTP 404', async ({
   ])
   expect(diagnostics.consoleErrors).toHaveLength(1)
   expect(diagnostics.consoleErrors[0]).toContain('404')
+})
+
+test('every Home and 404 link has a visible contrasting keyboard focus at narrow and wide widths', async ({
+  page,
+  baseURL,
+}) => {
+  if (!baseURL) {
+    throw new Error('Playwright baseURL is required')
+  }
+
+  for (const path of ['/', '/path-that-does-not-exist']) {
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(path)
+      const links = page.locator('a[href]')
+      const expectedHrefs = await links.evaluateAll((elements) =>
+        elements.map((element) => element.getAttribute('href')),
+      )
+
+      for (const expectedHref of expectedHrefs) {
+        await page.keyboard.press('Tab')
+        const observation = await inspectFocusedLink(page)
+        expect(observation.href).toBe(expectedHref)
+        expectVisibleFocus(observation)
+      }
+    }
+  }
+})
+
+test('404 return-to-Home link works by keyboard after the skip link and brand link', async ({
+  page,
+  baseURL,
+}) => {
+  if (!baseURL) {
+    throw new Error('Playwright baseURL is required')
+  }
+  const response = await page.goto('/path-that-does-not-exist')
+  expect(response?.status()).toBe(404)
+
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Pular para o conteúdo' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'GOODZ AÇAÍ' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  const returnLink = page.getByRole('link', { name: 'Voltar ao início' })
+  await expect(returnLink).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  await expect(page).toHaveURL(new URL('/', baseURL).href)
+  await expect(page.getByRole('heading', { level: 1, name: /Bateu vontade\? Vai de GOODZ\./ })).toBeVisible()
 })

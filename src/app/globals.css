@@ -32,7 +32,8 @@ a {
 
 a:focus-visible {
   border-radius: var(--radius-8);
-  outline: 3px solid currentColor;
+  box-shadow: 0 0 0 2px var(--focus-ring-inner);
+  outline: 2px solid var(--focus-ring-outer);
   outline-offset: 4px;
 }
 

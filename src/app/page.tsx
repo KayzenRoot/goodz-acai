@@ -4,7 +4,7 @@ import { SiteShell } from '../components/site-shell'
 export default function HomePage() {
   return (
     <SiteShell>
-      <main id="main-content">
+      <main id="main-content" tabIndex={-1}>
         <section
           aria-labelledby="hero-title"
           className="bg-berry text-cream"

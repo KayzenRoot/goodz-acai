@@ -1,48 +1,83 @@
 # Checkpoint Delta — WEB-IMP-004 (proposto)
 
 Promotion status: PROPOSED
-Previous checkpoint SHA-256: 3bcd61d76015d7180bb558493564a61ae156f8f9bb392629376c3e9644a088f7
-Candidate checkpoint SHA-256: 3bcd61d76015d7180bb558493564a61ae156f8f9bb392629376c3e9644a088f7
-Work Order: docs/website/work-orders/WEB-IMP-004.md
+Previous checkpoint SHA-256: `3bcd61d76015d7180bb558493564a61ae156f8f9bb392629376c3e9644a088f7`
+Candidate checkpoint SHA-256: `3bcd61d76015d7180bb558493564a61ae156f8f9bb392629376c3e9644a088f7`
+Work Order: `docs/website/work-orders/WEB-IMP-004.md`
 
-Base autorizada: `b2212387ff50b47eaf390a18cb4fe55bbe0fddff`; árvore `c5e23b6b9418dd60f9eb20999933e32595d98cc9`. Branch: `work/WEB-IMP-004`. O Work Order íntegro tem 23.091 bytes e SHA-256 `645bbaddfd76676a393973ad62643bab45f8e924c67f3abbafadee7986b338a3`; foi o primeiro commit da branch. Context Lock revalidado: 52/52 fingerprints. Os bytes do checkpoint digital permanecem idênticos à base; este delta não o promove.
+Base autorizada: `b2212387ff50b47eaf390a18cb4fe55bbe0fddff`; árvore `c5e23b6b9418dd60f9eb20999933e32595d98cc9`. Branch: `work/WEB-IMP-004`. Work Order: 23.091 bytes, SHA-256 `645bbaddfd76676a393973ad62643bab45f8e924c67f3abbafadee7986b338a3`. Context Lock da base revalidado: 52/52 fingerprints, zero divergências. Os bytes do checkpoint digital permanecem iguais à base.
 
 ## Escopo técnico proposto
 
-- Definir os tokens oficiais em `src/styles/tokens.css` e integrar CSS Variables ao tema Tailwind, usando `system-ui` local enquanto licença e arquivo web da família Lato não forem confirmados.
-- Implementar header, navegação por âncoras locais, link de salto, Home PRE_LAUNCH não comercial, footer e 404 HTTP em componentes server-side reutilizáveis.
-- Atualizar o auditor do export somente para os elementos semânticos necessários e para verificar fragmentos existentes, IDs únicos e referências `aria-labelledby` existentes; manter árvore/tipos fechados, destinos estritos, varredura de conteúdo, markers e Publication Guard.
-- Documentar omissões, fallback, contraste, regressões e limites. Preservar V01–V03, `bootstrapStatus`, domínio, contratos, `PUBLICATION_ALLOWLIST.json` vazia, workflow, dependências e lockfile.
+- Manter os tokens oficiais e o fallback local `system-ui`, sem novas dependências.
+- Implementar shell institucional server-side, navegação local, skip link, Home PRE_LAUNCH, footer e 404 real.
+- Manter árvore e destinos do export fechados, scanner de conteúdo, Publication Guard, workflow, domínio e allowlist vazia.
+- Preservar o modo fail-closed, V01–V03 e o comportamento não comercial.
 
-## Critérios e estados
+## Correções AUD-IMP004-01 e AUD-IMP004-02
 
-## Evidência final observada
+- AUD-IMP004-01: substituído o contorno `currentColor` por dois anéis tokenizados: Deep Plum interno e Cream externo. Home e 404 tornam `main` foco programático; o skip link chega ao conteúdo. Cobertura determinística mede tokens e contraste; Playwright mede cores computadas, contorno, sombra, contexto adjacente, ordem de teclado e obstrução em todos os links da Home e da 404.
+- AUD-IMP004-02: esta delta removeu a duplicação do heading de critérios e acrescentou matrizes de fidelidade por seção, inventário dos slots visuais, gates de licença/validação/autorização, contraste, teclado, reflow e limitações manuais. O Evidence Bundle da PR registra cada captura com metadados e hash individual. Nenhum asset, captura ou digest privado foi adicionado ao Git.
 
-PR draft: [#10 — WEB-IMP-004](https://github.com/KayzenRoot/goodz-acai/pull/10). A proveniência do head final, do checkout efetivo de CI, dos checks e dos manifestos está no Evidence Bundle da PR.
+## Matriz visual por seção
 
-- Context Lock: 52/52 fingerprints; Work Order íntegro e versionado antes do código.
-- Testes locais no head: 81 Python, 99 Vitest e 5 Playwright; matriz de lançamento 24/24; lint, typecheck, export, dependências, licenças e Publication Guard aprovados.
-- Builds locais Windows/Node 24.22.3/pnpm 12.23.0: A/B idênticos; SHA-256, contagem e bytes do manifesto vinculados ao head final estão no Evidence Bundle da PR.
-- CI remoto do head final: PASS; run, SHA efetivo de build e resultados completos estão registrados no Evidence Bundle da PR. Builds A/B idênticos dentro de cada plataforma; os hashes Windows e Ubuntu diferem, portanto não se afirma reprodutibilidade entre plataformas.
-- Capturas locais: 20 screenshots, cinco viewports, página inteira, duas seções e 404, registradas no Evidence Bundle. Imagens ficaram fora do repositório e da PR.
+| Seção/estado da referência | Observado no shell PRE_LAUNCH | Omissão e justificativa |
+|---|---|---|
+| Cabeçalho desktop: logo, navegação, canais externos | Cabeçalho Berry com GOODZ AÇAÍ em texto e âncoras locais | Logo depende de liberação específica; canais e destinos comerciais estão fora de PRE_LAUNCH e não autorizados. |
+| Cabeçalho mobile: logo e menu hambúrguer | Marca textual e links locais quebráveis em linha; sem menu interativo | Ícone/menu não necessário ao shell atual; ausência de destinos e aprovação dos ícones. Diferença visual registrada. |
+| Hero: composição urbana, produto, grafismos e CTA | Superfície Berry, slogan canônico e nome em texto | Hero/fundo não publicados por pendência de licença, conteúdo/homologação e allowlist; sem recriar arte ou usar a referência como fundo. CTA omitido por ser não comercial. |
+| Destaques do cardápio e categorias | Seção Cream com estado PRE_LAUNCH e aviso factual | Produtos, variantes, categorias, ícones e conteúdo comercial omitidos; não há publicação de catálogo nesta ordem. |
+| Sobre GOODZ e mural | Sem seção editorial/mural | Mural é candidato; cenário e conteúdo exigem revisão, além da licença e autorização do asset. |
+| Como pedir e canais | Sem fluxo ou destino | Pedido, WhatsApp, iFood e 99Food não são habilitados neste modo nem neste Work Order. |
+| Rodapé: logo, slogan, links e redes | Texto GOODZ AÇAÍ em Deep Plum | Logo, redes, contatos e destinos omitidos por falta de liberação/autorização. |
+| Tipografia | `system-ui` local | Lato indicado no Visual Lock, mas nenhum arquivo de fonte está no pacote; sem licença/arquivo oficial verificado não é servido nem remoto. |
 
-## Critérios e estados
+## Inventário dos assets necessários à fidelidade
 
-- AC01 — PASS: Context Lock, proveniência da base, baseline de 178 testes e Work Order versionado antes do código.
-- AC02 — PASS: tokens oficiais, contrastes medidos para combinações usadas, fallback de fonte documentado e componentes reutilizáveis sem dependências novas.
-- AC03 — BLOCKED para revisão manual com leitor de tela. Playwright verificou semântica, skip link, teclado, foco, reflow nos cinco viewports e movimento reduzido.
-- AC04 — PASS: PRE_LAUNCH fail-closed, sem comércio, fixtures ou assets no export, metadados noindex/nofollow, destinos locais, HTTP 404 real e matriz 24/24.
-- AC05 — BLOCKED: comparação documentada; V04 aguarda liberação de publicação/licenças dos assets usados e aceite visual explícito do proprietário.
-- AC06 — PASS: checks locais e CI remoto verdes; dois manifestos A/B idênticos dentro de cada plataforma; auditoria de dependências/licenças, histórico e Publication Guard aprovados.
-- AC07 — PASS para encerramento do executor: PR draft #10 aberta, delta PROPOSED e nenhum merge, deploy, promoção ou WEB-IMP-005. Auditoria independente, aceite visual e revisão manual continuam pendentes.
+O pacote local e o JPEG correspondem aos bytes fixados no Work Order. CRC passou; 134/134 registros do manifesto raiz e 129/129 registros centrais foram conferidos; hashes dos itens relevantes abaixo corresponderam ao manifesto local. Os valores SHA-256 individuais dos assets são evidência privada e ficam omitidos deste delta/PR conforme a fronteira de publicação. O status documental `APPROVED VISUAL REFERENCE` não comprova licença, autorização de publicação, homologação ou entrada na allowlist.
 
-## Bloqueios e riscos residuais
+| Slot | Formato, origem e metadados confirmados | Hash e licença | Validação/autorização necessária | Adequação ao PRE_LAUNCH |
+|---|---|---|---|---|
+| VL-A02 — logo master | SVG/PNG a partir do kit oficial de identidade; PNGs mestres de 2400×1600; variações positiva/negativa, símbolo e favicon. Status `MASTER_PUBLICATION_PENDING`. | Hashes internos verificados; valores omitidos. Licença/origem de publicação pendentes. | Confirmar direito de reprodução/distribuição web e variante exata; validar dimensões, cores/transparência e segurança SVG; autorização explícita do proprietário e entrada individual em allowlist mediante ordem própria. | Marca institucional pode caber no modo após liberação; não foi usada. |
+| VL-A03 — títulos | Direção Lato Black Italic 900 e Lato Black 900. Pacote contém especificação, não fonte binária. Origem web oficial/formato ainda não determinado. | Não há hash de arquivo de fonte no pacote; licença/redistribuição pendente. | Obter arquivos oficiais e licença, registrar hashes, weights/estilo/charset, testar render e fallback nos browsers, autorizar publicação individualmente; não usar fonte remota. | Tipografia final pode ser institucional, mas está bloqueada; `system-ui` segue como fallback. |
+| VL-A04 — corpo | Direção Lato 400/700. Pacote contém especificação, não fonte binária. | Não há hash de fonte; licença/redistribuição pendente. | Mesmos gates de VL-A03, incluindo leitura, cobertura de glifos e avaliação de layout. | Sem publicação até autorização; fallback local permanece. |
+| VL-A05 — hero produto | PNG 1672×941; WebP 1440×810 e 960×540. Status `CANDIDATE_NOT_PUBLIC`; imagem é representação gerada, não foto de produto homologado. | Hashes internos verificados; valores omitidos. Não foi encontrada evidência suficiente de licença/autorização de publicação. | Validar origem e direitos, conteúdo da representação, metadados, dimensões/crop e render; aprovação do asset específico, licença, allowlist e aceite visual. Não inferir produto real/homologação. | Só após autorização e aprovação de conteúdo; não usado no shell. |
+| VL-A06 — fundo do hero | Composição urbana integrada ao hero; não é arquivo separado nem tem hash independente. A composição não deve duplicar a coroa. | Vincula-se ao hash interno do composto VL-A05; valor omitido. Licença/autorização seguem pendentes. | Validar composição, contraste, crop, redução responsiva e segurança como parte do composto; aprovação e allowlist específicas. | Nenhum fundo foi publicado; sem simulação CSS ou recriação. |
+| VL-A07 — grafismos | SVG: 7 masters `MASTER_PUBLICATION_PENDING` e 5 candidatos `CANDIDATE_NOT_PUBLIC`; dimensões não registradas no manifesto central. Origem declarada nos pacotes de grafismos. | Hashes internos verificados; valores omitidos. Licenças/autorizações individuais pendentes. | Sanitizar e revisar cada SVG (scripts/eventos, recursos externos, referências, CSS, viewBox e tamanho), origem/licença, contraste/decoratividade e autorização/allowlist por arquivo. | Elementos decorativos somente após autorização; nada foi usado. |
+| VL-A09 — mural | PNG/WebP: 1536×1024, 1200×600 e 768×384. Status `CANDIDATE_NOT_PUBLIC`; origem declarada no pacote de mural. | Hashes internos verificados; valores omitidos. Direitos e uso editorial pendentes. | Confirmar licença/origem, validar crop/tamanho/responsivo/contraste, aprovar o cenário e conteúdo sem alegações factuais, autorizar o arquivo e allowlist. | Não usado: o cenário conceitual precisa de revisão de conteúdo e não é necessário à mensagem factual do pré-lançamento. |
+| VL-A10 — ícones | 24 SVG; status `CANDIDATE_NOT_PUBLIC`; dimensões não registradas no manifesto central. Origem declarada no pacote de iconografia. | Hashes internos verificados; valores omitidos. Licença e publicação pendentes. | Sanitizar cada arquivo; validar desenho, contraste, área de toque, nomes acessíveis ou tratamento decorativo; autorizar individualmente e incluir na allowlist via ordem própria. | Ícones de catálogo/pedido/canais não são adequados ao shell não comercial; nenhum foi usado. |
 
-1. V04 depende de licença e autorização para cada asset exibido, comparação do render e aceite explícito do proprietário. O shell implementado é tipográfico e diverge substancialmente da referência, inclusive no menu móvel.
-2. Revisão manual com leitor de tela e zoom real não são substituídos por Playwright, cálculos de contraste ou testes automatizados.
-3. A extensão do auditor de export toca a fronteira de publicação. Risco reclassificado como ELEVATED; requer revisão independente reforçada. A análise permanece heurística e a allowlist continua vazia.
-4. V05–V09, hospedagem, deploy, operação, conteúdo comercial e publicação seguem fora desta execução.
+**Gate de publicação comum:** a allowlist continua vazia. Alterar allowlist, guard, formatos ou manifesto é fora desta correção; cada uso requer autorização específica e Work Order próprio. Validação de hash não substitui licença, homologação ou aprovação de conteúdo.
+
+## Matriz de teclado, foco, contraste e reflow
+
+| Verificação | Esperado | Observado após correção |
+|---|---|---|
+| Link de salto — Home e 404 | Primeiro na ordem de Tab; alvo `main` recebe foco; Tab seguinte não retorna ao header | Playwright confere foco do destino e ausência de foco no header. |
+| Links Home — Início e Pré-lançamento | Todos focáveis, foco visível e âncora única válida | Percorridos com Tab e inspecionados por CSS computado e hit-test. |
+| Links 404 — marca e Voltar ao início | Ordem de Tab coerente; retorno por Enter para `/` | Percorridos por teclado; navegação de retorno e Home conferidas. |
+| Anel em Berry | Cream externo ≥3:1 no fundo adjacente | Cream/Berry = 12,68:1; Deep Plum/Berry = 1,249:1 isoladamente (reprovado), por isso o indicador é duplo. |
+| Anel em Lime/Cream | Deep Plum interno ≥3:1 | Deep Plum/Lime = 15,57:1; Deep Plum/Cream = 15,83:1. Cream sozinho em Lime/Cream reprova. |
+| Links em 320 e 1440 CSS px | Foco dentro da viewport, link não coberto, rings computados e contraste ≥3:1 no contexto | Cada link da Home e da 404 é checado em ambas as larguras. |
+| Reflow | Sem overflow nas larguras 320/375/768/1024/1440 | Suíte E2E percorre as cinco larguras nas páginas Home e 404; relatório registra por largura. |
+| Zoom real e leitor de tela | Verificação manual em browser e leitor de tela | Não executados nesta correção; permanecem pendentes, sem PASS atribuído. 320 CSS px é apenas largura equivalente de reflow, não simulação declarada de zoom do navegador. |
+
+## Evidência final e critérios
+
+O Evidence Bundle atualizado na [PR draft #10](https://github.com/KayzenRoot/goodz-acai/pull/10) registra o head, testes e exit codes, A/B, CI remoto e 20 capturas sanitizadas. Cada captura inclui nome lógico, seção/estado, rota/status, viewport, DPR, browser, fontes, modo, commit de origem, bytes e SHA-256; os bytes permanecem fora do Git e da PR. A versão anterior do manifesto de capturas, do head 62df, não é usada como evidência do head corrigido.
+
+- AC01 — PASS mantido: base e árvore autorizadas, 52/52 fingerprints, Work Order íntegro e preflight anterior documentado.
+- AC02 — PASS após execução dos testes: tokens oficiais; anel de foco medido; fallback local; nenhuma dependência nova.
+- AC03 — PASS automatizado para semântica, foco/teclado, retorno 404 e reflow; BLOCKED para zoom real e leitor de tela manuais.
+- AC04 — PASS preservado: PRE_LAUNCH fail-closed, sem assets, fixtures, comércio ou destino externo; 404 real; matriz de lançamento 24/24.
+- AC05 — BLOCKED: diferenças visuais e omissões registradas; V04 aguarda direitos/licenças, autorização de assets específicos e aceite visual do proprietário.
+- AC06 — PASS após execução dos checks e CI do head corrigido; nenhum advisory HIGH/CRITICAL conhecido; builds A/B idênticos dentro de cada plataforma.
+- AC07 — PASS apenas para escopo do executor: mesma branch/PR draft, Checkpoint Delta PROPOSED, sem alteração de guard/allowlist, merge, deploy, promoção ou WEB-IMP-005. Reauditoria independente pendente.
+
+## Riscos e parada
+
+Riscos restantes: leitor de tela e zoom real sem validação manual; V04 bloqueado por licença/autorizações de assets e aceite do render; auditor de export permanece heurístico e exige revisão independente; `noindex` não é controle de acesso; diferenças MIT/Apache entre inventários Windows/Ubuntu por um registro permanecem para reconciliação independente. Hashes locais comprovam integridade dos bytes, não permissões.
 
 ## Rollback
 
-Não houve merge. Se ocorrer eventual squash merge autorizado após auditoria e aceite explícito, confirme o `merge_commit_sha` efetivo em `main` e abra um novo PR de revert usando esse SHA. O head da branch não substitui o SHA criado pelo squash merge. Não reescreva histórico nem use force-push.
+Não houve merge. Após eventual squash merge autorizado por auditoria e aceite, confirmar o `merge_commit_sha` efetivo em `main` e abrir um novo PR de revert contra esse SHA; o head da branch não substitui o commit de squash. Nunca reescrever histórico ou usar force-push. Parar nesta PR e aguardar reauditoria; não iniciar WEB-IMP-005.
