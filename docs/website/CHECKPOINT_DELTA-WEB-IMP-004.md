@@ -11,7 +11,7 @@ Base autorizada: `b2212387ff50b47eaf390a18cb4fe55bbe0fddff`; árvore `c5e23b6b94
 
 - Manter os tokens oficiais e o fallback local `system-ui`, sem novas dependências.
 - Implementar shell institucional server-side, navegação local, skip link, Home PRE_LAUNCH, footer e 404 real.
-- Manter árvore e destinos do export fechados, scanner de conteúdo, Publication Guard, workflow, domínio e allowlist vazia.
+- Manter árvore e destinos do export fechados, scanner de conteúdo, Publication Guard, workflow, domínio e allowlist vazia. O auditor de export só permite `tabindex="-1"` no `main#main-content`, com negativos para outros valores/alvos.
 - Preservar o modo fail-closed, V01–V03 e o comportamento não comercial.
 
 ## Correções AUD-IMP004-01 e AUD-IMP004-02

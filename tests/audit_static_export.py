@@ -170,7 +170,7 @@ ALLOWED_HTML_ATTRIBUTES = {
     "div": frozenset({"hidden", "class"}),
     "header": frozenset({"class"}),
     "nav": frozenset({"aria-label"}),
-    "main": frozenset({"class", "id"}),
+    "main": frozenset({"class", "id", "tabindex"}),
     "section": frozenset({"class", "id", "aria-labelledby"}),
     "footer": frozenset({"class"}),
     "ul": frozenset({"class"}),
@@ -304,6 +304,12 @@ class ExportHtmlAudit(HTMLParser):
         attributes = {name.lower(): value or "" for name, value in attrs}
         if any(name not in (allowed_attributes or ()) for name in names):
             self.errors.add("HTML contains an unapproved attribute")
+        if "tabindex" in attributes and not (
+            normalized_tag == "main"
+            and attributes.get("id") == "main-content"
+            and attributes["tabindex"] == "-1"
+        ):
+            self.errors.add("HTML contains an unapproved focus target")
 
         if "id" in attributes:
             element_id = attributes["id"]

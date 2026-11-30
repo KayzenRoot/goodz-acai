@@ -93,6 +93,24 @@ class StaticExportAuditTests(unittest.TestCase):
 
         self.assertEqual(self._errors(), [])
 
+    def test_allows_only_programmatic_focus_on_the_main_content_target(self) -> None:
+        self._write_html(
+            "index.html",
+            '<a href="#main-content">Skip</a><main id="main-content" tabindex="-1">Main</main>',
+        )
+        self.assertEqual(self._errors(), [])
+
+        for markup in (
+            '<main id="main-content" tabindex="0">Main</main>',
+            '<main id="other" tabindex="-1">Main</main>',
+            '<nav tabindex="-1">Navigation</nav>',
+        ):
+            with self.subTest(markup=markup):
+                self._write_html("index.html", markup)
+                self.assertTrue(
+                    any("unapproved focus target" in error for error in self._errors())
+                )
+
     def test_rejects_missing_or_ambiguous_local_navigation_targets(self) -> None:
         self._write_html("index.html", '<a href="#missing">Skip</a>')
         self.assertTrue(any("unapproved URL destination" in error for error in self._errors()))
