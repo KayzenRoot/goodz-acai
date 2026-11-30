@@ -136,7 +136,28 @@ ROUTE_LAYOUTS = (
 ROOT_DIRS = frozenset({"_next", "_not-found"})
 STATIC_DIRS = frozenset({"_next/static", "_next/static/chunks"})
 ALLOWED_HTML_TAGS = frozenset(
-    {"html", "head", "body", "meta", "link", "script", "title", "div", "main", "section", "p", "h1", "a"}
+    {
+        "html",
+        "head",
+        "body",
+        "meta",
+        "link",
+        "script",
+        "title",
+        "div",
+        "header",
+        "nav",
+        "main",
+        "section",
+        "footer",
+        "ul",
+        "li",
+        "p",
+        "h1",
+        "h2",
+        "span",
+        "a",
+    }
 )
 ALLOWED_HTML_ATTRIBUTES = {
     "html": frozenset({"lang"}),
@@ -146,17 +167,26 @@ ALLOWED_HTML_ATTRIBUTES = {
     "link": frozenset({"rel", "href", "as", "data-precedence", "fetchpriority"}),
     "script": frozenset({"async", "id", "nomodule", "src"}),
     "title": frozenset(),
-    "div": frozenset({"hidden"}),
-    "main": frozenset({"class"}),
-    "section": frozenset({"class"}),
+    "div": frozenset({"hidden", "class"}),
+    "header": frozenset({"class"}),
+    "nav": frozenset({"aria-label"}),
+    "main": frozenset({"class", "id"}),
+    "section": frozenset({"class", "id", "aria-labelledby"}),
+    "footer": frozenset({"class"}),
+    "ul": frozenset({"class"}),
+    "li": frozenset({"class"}),
     "p": frozenset({"class"}),
-    "h1": frozenset({"class"}),
+    "h1": frozenset({"class", "id"}),
+    "h2": frozenset({"class", "id"}),
+    "span": frozenset({"class"}),
     "a": frozenset({"class", "href"}),
 }
 URL_ATTRIBUTES = frozenset(
     {"href", "src", "srcset", "action", "formaction", "data", "poster", "xlink:href"}
 )
 CHUNK_URL_PREFIX = "_next/static/chunks/"
+HTML_ID = re.compile(r"\A[A-Za-z_][A-Za-z0-9_:.-]{0,127}\Z")
+HTML_FRAGMENT = re.compile(r"\A#[A-Za-z][A-Za-z0-9_-]{0,63}\Z")
 
 
 def _expected_build_id() -> str | None:
@@ -255,6 +285,9 @@ class ExportHtmlAudit(HTMLParser):
         self.has_canonical = False
         self.tags: set[str] = set()
         self.referenced_files: set[str] = set()
+        self.ids: list[str] = []
+        self.local_fragments: list[str] = []
+        self.label_references: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         normalized_tag = tag.lower()
@@ -272,6 +305,20 @@ class ExportHtmlAudit(HTMLParser):
         if any(name not in (allowed_attributes or ()) for name in names):
             self.errors.add("HTML contains an unapproved attribute")
 
+        if "id" in attributes:
+            element_id = attributes["id"]
+            if not HTML_ID.fullmatch(element_id):
+                self.errors.add("HTML contains an invalid fragment target")
+            else:
+                self.ids.append(element_id)
+
+        if "aria-labelledby" in attributes:
+            labels = attributes["aria-labelledby"].split()
+            if not labels or any(not HTML_ID.fullmatch(label) for label in labels):
+                self.errors.add("HTML contains an invalid accessible label reference")
+            else:
+                self.label_references.extend(labels)
+
         if normalized_tag == "meta" and attributes.get("name", "").lower() == "robots":
             directives = [
                 directive.strip().lower()
@@ -283,10 +330,7 @@ class ExportHtmlAudit(HTMLParser):
         if normalized_tag == "link" and "canonical" in attributes.get("rel", "").lower().split():
             self.has_canonical = True
 
-        if normalized_tag == "a" and (
-            "href" not in attributes
-            or self.page_name not in {"404.html", "_not-found.html"}
-        ):
+        if normalized_tag == "a" and "href" not in attributes:
             self.errors.add("HTML contains an unapproved destination")
         if normalized_tag == "link" and not attributes.get("href"):
             self.errors.add("HTML contains an unapproved destination")
@@ -309,9 +353,14 @@ class ExportHtmlAudit(HTMLParser):
         except ValueError:
             return False
         if parsed.scheme or parsed.netloc or parsed.query or parsed.fragment:
+            if tag == "a" and attribute == "href" and HTML_FRAGMENT.fullmatch(value):
+                self.local_fragments.append(value[1:])
+                return True
             return False
         if tag == "a" and attribute == "href":
-            return value == "/"
+            if value == "/" and self.page_name in {"404.html", "_not-found.html"}:
+                return True
+            return False
         if tag not in {"link", "script"} or attribute not in {"href", "src"}:
             return False
         if not value.startswith("/") or value.startswith("//"):
@@ -490,6 +539,12 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
             except (AssertionError, ValueError):
                 errors.append("HTML could not be parsed safely")
             errors.extend(html_audit.errors)
+            if len(html_audit.ids) != len(set(html_audit.ids)):
+                errors.append("HTML contains ambiguous duplicate fragment targets")
+            if any(target not in html_audit.ids for target in html_audit.local_fragments):
+                errors.append("HTML contains an unapproved URL destination")
+            if any(target not in html_audit.ids for target in html_audit.label_references):
+                errors.append("HTML contains an unresolved accessible label reference")
             if not {"html", "head", "body", "title"}.issubset(html_audit.tags):
                 errors.append("HTML is missing required document structure")
             referenced_chunks.update(

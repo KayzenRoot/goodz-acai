@@ -81,6 +81,38 @@ class StaticExportAuditTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(len(manifest), 16)
 
+    def test_accepts_semantic_shell_and_unique_local_navigation_targets(self) -> None:
+        self._write_html(
+            "index.html",
+            '<a href="#main-content">Skip</a>'
+            '<header><nav aria-label="Institutional navigation"><ul><li>Home</li></ul></nav></header>'
+            '<main id="main-content"><section id="launch" aria-labelledby="launch-title">'
+            '<h2 id="launch-title"><span class="accent">Launch</span></h2>'
+            '</section></main><footer></footer>',
+        )
+
+        self.assertEqual(self._errors(), [])
+
+    def test_rejects_missing_or_ambiguous_local_navigation_targets(self) -> None:
+        self._write_html("index.html", '<a href="#missing">Skip</a>')
+        self.assertTrue(any("unapproved URL destination" in error for error in self._errors()))
+
+        self._write_html(
+            "index.html",
+            '<a href="#section">Skip</a><section id="section"></section><p id="section">Duplicate</p>',
+        )
+        self.assertTrue(
+            any("ambiguous duplicate fragment targets" in error for error in self._errors())
+        )
+
+        self._write_html(
+            "index.html",
+            '<section aria-labelledby="missing-title"></section>',
+        )
+        self.assertTrue(
+            any("unresolved accessible label reference" in error for error in self._errors())
+        )
+
     def test_accepts_linux_flattened_not_found_payload(self) -> None:
         windows_payload = self.root / "_not-found" / "__next._not-found" / "__PAGE__.txt"
         content = windows_payload.read_text(encoding="utf-8")
@@ -199,7 +231,7 @@ class StaticExportAuditTests(unittest.TestCase):
     def test_rejects_homepage_cta_destination(self) -> None:
         self._write_html("index.html", '<a href="/">Order now</a>')
 
-        self.assertTrue(any("unapproved destination" in error for error in self._errors()))
+        self.assertTrue(any("unapproved URL destination" in error for error in self._errors()))
 
     def test_rejects_resource_element_with_path_type_mismatch(self) -> None:
         page = self.root / "index.html"

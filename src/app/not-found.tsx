@@ -1,25 +1,28 @@
 import Link from 'next/link'
+import { SiteShell } from '../components/site-shell'
 
 export default function NotFound() {
   return (
-    <main className="min-h-screen bg-page px-6 py-12 text-ink sm:px-10">
-      <section className="mx-auto flex min-h-[calc(100vh-6rem)] max-w-3xl flex-col justify-center gap-6 rounded-2xl border border-line bg-panel p-8 shadow-sm sm:p-12">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-muted">
-          Ambiente técnico
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          Página não encontrada
-        </h1>
-        <p className="max-w-xl text-base leading-7 text-muted">
-          O caminho solicitado não faz parte deste ambiente de desenvolvimento.
-        </p>
-        <Link
-          className="w-fit rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink underline underline-offset-4"
-          href="/"
-        >
-          Voltar ao início
-        </Link>
-      </section>
-    </main>
+    <SiteShell minimalNavigation>
+      <main className="bg-berry text-cream" id="main-content">
+        <section className="mx-auto flex min-h-[30rem] max-w-7xl flex-col items-start justify-center gap-6 px-4 py-16 sm:min-h-[36rem] sm:px-6 sm:py-24">
+          <p className="m-0 text-sm font-bold uppercase tracking-[0.16em] text-lime">
+            GOODZ AÇAÍ
+          </p>
+          <h1 className="m-0 text-4xl font-bold tracking-tight sm:text-6xl">
+            Página não encontrada
+          </h1>
+          <p className="m-0 max-w-xl text-base leading-7 text-cream sm:text-lg">
+            O caminho solicitado não faz parte deste site.
+          </p>
+          <Link
+            className="rounded-lg bg-lime px-4 py-3 font-semibold text-deep-plum underline-offset-4"
+            href="/"
+          >
+            Voltar ao início
+          </Link>
+        </section>
+      </main>
+    </SiteShell>
   )
 }

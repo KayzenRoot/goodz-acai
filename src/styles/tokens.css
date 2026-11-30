@@ -1,0 +1,19 @@
+:root {
+  color-scheme: light;
+  --brand-berry-purple: #450B65;
+  --brand-lime: #DFFF51;
+  --brand-cream: #FFF1DD;
+  --brand-deep-plum: #25102E;
+  --space-unit: 0.25rem;
+  --radius-8: 0.5rem;
+  --radius-16: 1rem;
+  --radius-24: 1.5rem;
+  --motion-duration: 160ms;
+  --font-family-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration: 0ms;
+  }
+}

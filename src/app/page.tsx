@@ -1,20 +1,49 @@
 import { bootstrapStatus } from '../content/release'
+import { SiteShell } from '../components/site-shell'
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-page px-6 py-12 text-ink sm:px-10">
-      <section className="mx-auto flex min-h-[calc(100vh-6rem)] max-w-3xl flex-col justify-center gap-6 rounded-2xl border border-line bg-panel p-8 shadow-sm sm:p-12">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-muted">
-          {bootstrapStatus.label}
-        </p>
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-          GOODZ DIGITAL
-        </h1>
-        <p className="max-w-xl text-base leading-7 text-muted">
-          Ambiente de desenvolvimento em construção. Esta página técnica não
-          contém catálogo nem representa uma operação comercial.
-        </p>
-      </section>
-    </main>
+    <SiteShell>
+      <main id="main-content">
+        <section
+          aria-labelledby="hero-title"
+          className="bg-berry text-cream"
+          id="inicio"
+        >
+          <div className="mx-auto flex min-h-[30rem] max-w-7xl flex-col justify-center gap-6 px-4 py-16 sm:min-h-[36rem] sm:px-6 sm:py-24 lg:min-h-[42rem]">
+            <p className="m-0 text-sm font-bold uppercase tracking-[0.16em] text-lime">
+              GOODZ AÇAÍ
+            </p>
+            <h1
+              className="m-0 max-w-5xl text-5xl font-black leading-[0.98] tracking-tight text-cream sm:text-7xl lg:text-8xl"
+              id="hero-title"
+            >
+              Bateu vontade?{' '}
+              <span className="text-lime">Vai de GOODZ.</span>
+            </h1>
+          </div>
+        </section>
+        <section
+          aria-labelledby="launch-title"
+          className="bg-cream text-deep-plum"
+          id="pre-lancamento"
+        >
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24">
+            <p className="m-0 text-sm font-bold uppercase tracking-[0.16em]">
+              {bootstrapStatus.label}
+            </p>
+            <h2
+              className="mb-4 mt-3 text-3xl font-bold tracking-tight sm:text-4xl"
+              id="launch-title"
+            >
+              Pré-lançamento
+            </h2>
+            <p className="m-0 max-w-2xl text-base leading-7 sm:text-lg">
+              Site em pré-lançamento. Informações comerciais ainda não estão disponíveis.
+            </p>
+          </div>
+        </section>
+      </main>
+    </SiteShell>
   )
 }

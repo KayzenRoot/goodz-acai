@@ -63,7 +63,7 @@ function expectQuiet(diagnostics: PageDiagnostics): void {
   expect(diagnostics.httpErrors).toEqual([])
 }
 
-test('home is technical, noindex, styled, and has no purchase controls', async ({
+test('home is an institutional pre-launch shell with no commercial controls', async ({
   page,
   baseURL,
 }) => {
@@ -74,30 +74,59 @@ test('home is technical, noindex, styled, and has no purchase controls', async (
   const response = await page.goto('/')
 
   expect(response?.status()).toBe(200)
-  await expect(page).toHaveTitle(/GOODZ DIGITAL/)
-  await expect(page.getByRole('heading', { level: 1, name: 'GOODZ DIGITAL' })).toBeVisible()
+  await expect(page).toHaveTitle(/GOODZ AÇAÍ/)
+  await expect(
+    page.getByRole('heading', { level: 1, name: /Bateu vontade\? Vai de GOODZ\./ }),
+  ).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Pré-lançamento' })).toBeVisible()
+  await expect(page.getByText('PRE_LAUNCH', { exact: true })).toBeVisible()
+  await expect(
+    page.getByText('Site em pré-lançamento. Informações comerciais ainda não estão disponíveis.'),
+  ).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
     'content',
     /noindex.*nofollow/,
   )
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
-  await expect(page.getByRole('link')).toHaveCount(0)
+  await expect(page.getByRole('banner')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Navegação institucional' })).toBeVisible()
+  await expect(page.getByRole('main')).toBeVisible()
+  await expect(page.getByRole('contentinfo')).toBeVisible()
   await expect(page.getByRole('button')).toHaveCount(0)
+  await expect(page.locator('form, img, picture, video, svg, iframe')).toHaveCount(0)
 
-  const mainStyles = await page.locator('main').evaluate((element) => {
-    const computed = getComputedStyle(element)
-    return {
-      background: computed.backgroundColor,
-      padding: computed.paddingInlineStart,
-    }
-  })
-  expect(mainStyles.background).not.toBe('rgba(0, 0, 0, 0)')
-  expect(Number.parseFloat(mainStyles.padding)).toBeGreaterThan(0)
+  const destinations = await page.getByRole('link').evaluateAll((links) =>
+    links.map((link) => link.getAttribute('href')),
+  )
+  expect(destinations).toEqual(['#main-content', '#inicio', '#pre-lancamento'])
+  const unresolvedAnchors = await page.locator('a[href^="#"]').evaluateAll((links) =>
+    links
+      .map((link) => link.getAttribute('href')?.slice(1))
+      .filter((target) => !target || document.querySelectorAll(`[id="${target}"]`).length !== 1),
+  )
+  expect(unresolvedAnchors).toEqual([])
+  const unresolvedLabels = await page.locator('[aria-labelledby]').evaluateAll((elements) =>
+    elements.flatMap((element) =>
+      (element.getAttribute('aria-labelledby') ?? '')
+        .split(/\s+/)
+        .filter((target) => target && document.querySelectorAll(`[id="${target}"]`).length !== 1),
+    ),
+  )
+  expect(unresolvedLabels).toEqual([])
+
+  const heroStyles = await page.locator('#inicio').evaluate((element) =>
+    getComputedStyle(element).backgroundColor,
+  )
+  const contentPadding = await page.locator('#inicio > div').evaluate((element) =>
+    getComputedStyle(element).paddingInlineStart,
+  )
+  expect(heroStyles).not.toBe('rgba(0, 0, 0, 0)')
+  expect(Number.parseFloat(contentPadding)).toBeGreaterThan(0)
   expectQuiet(diagnostics)
 })
 
-test('layout fits mobile and desktop viewports without horizontal overflow', async ({
+test('layout reflows across all five required viewports without horizontal overflow', async ({
   page,
   baseURL,
 }) => {
@@ -107,14 +136,40 @@ test('layout fits mobile and desktop viewports without horizontal overflow', asy
   const diagnostics = await monitorPage(page, baseURL)
   await page.goto('/')
 
-  for (const width of [375, 1440]) {
+  for (const width of [320, 375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     const dimensions = await page.evaluate(() => ({
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: document.documentElement.clientWidth,
     }))
     expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Navegação institucional' })).toBeVisible()
   }
+  expectQuiet(diagnostics)
+})
+
+test('navigation works by keyboard and honors reduced motion', async ({ page, baseURL }) => {
+  if (!baseURL) {
+    throw new Error('Playwright baseURL is required')
+  }
+  const diagnostics = await monitorPage(page, baseURL)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+
+  const skipLink = page.getByRole('link', { name: 'Pular para o conteúdo' })
+  await page.keyboard.press('Tab')
+  await expect(skipLink).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/#main-content$/)
+
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Início' })).toBeFocused()
+  const reducedMotion = await page.evaluate(() => ({
+    scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
+    duration: getComputedStyle(document.documentElement).getPropertyValue('--motion-duration').trim(),
+  }))
+  expect(reducedMotion).toEqual({ scrollBehavior: 'auto', duration: '0ms' })
   expectQuiet(diagnostics)
 })
 
@@ -136,6 +191,19 @@ test('missing paths serve the exported 404 page with a real HTTP 404', async ({
     'href',
     '/',
   )
+  await expect(page.getByRole('link', { name: 'GOODZ AÇAÍ' })).toHaveAttribute('href', '/')
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    'content',
+    /noindex.*nofollow/,
+  )
+  for (const width of [320, 375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const dimensions = await page.evaluate(() => ({
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: document.documentElement.clientWidth,
+    }))
+    expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth)
+  }
   expect(diagnostics.externalRequests).toEqual([])
   expect(diagnostics.failedRequests).toEqual([])
   expect(diagnostics.pageErrors).toEqual([])
