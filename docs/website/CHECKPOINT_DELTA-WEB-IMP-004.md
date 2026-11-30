@@ -18,6 +18,7 @@ Base autorizada: `b2212387ff50b47eaf390a18cb4fe55bbe0fddff`; árvore `c5e23b6b94
 
 - AUD-IMP004-01: substituído o contorno `currentColor` por dois anéis tokenizados: Deep Plum interno e Cream externo. Home e 404 tornam `main` foco programático; o skip link chega ao conteúdo. Cobertura determinística mede tokens e contraste; Playwright mede cores computadas, contorno, sombra, contexto adjacente, ordem de teclado e obstrução em todos os links da Home e da 404.
 - AUD-IMP004-02: esta delta removeu a duplicação do heading de critérios e acrescentou matrizes de fidelidade por seção, inventário dos slots visuais, gates de licença/validação/autorização, contraste, teclado, reflow e limitações manuais. O Evidence Bundle da PR registra cada captura com metadados e hash individual. Nenhum asset, captura ou digest privado foi adicionado ao Git.
+- AUD-IMP004-03: tokenizados largura (2px), offset (4px), extensão externa (6px) e folga da viewport (4px). O skip link considera safe area no topo/esquerda e sua caixa, sombra e contorno ficam inteiramente fora da viewport enquanto sem foco. E2E mede os limites externos nos cinco viewports da Home e da 404, com Tab, Enter e hit-test; validação em hardware com recortes continua pendente.
 
 ## Matriz visual por seção
 
@@ -58,7 +59,8 @@ O pacote local e o JPEG correspondem aos bytes fixados no Work Order. CRC passou
 | Links 404 — marca e Voltar ao início | Ordem de Tab coerente; retorno por Enter para `/` | Percorridos por teclado; navegação de retorno e Home conferidas. |
 | Anel em Berry | Cream externo ≥3:1 no fundo adjacente | Cream/Berry = 12,68:1; Deep Plum/Berry = 1,249:1 isoladamente (reprovado), por isso o indicador é duplo. |
 | Anel em Lime/Cream | Deep Plum interno ≥3:1 | Deep Plum/Lime = 15,57:1; Deep Plum/Cream = 15,83:1. Cream sozinho em Lime/Cream reprova. |
-| Links em 320 e 1440 CSS px | Foco dentro da viewport, link não coberto, rings computados e contraste ≥3:1 no contexto | Cada link da Home e da 404 é checado em ambas as larguras. |
+| Skip link — anel externo | Anel escondido integralmente antes do foco; `Tab` o revela e `Enter` leva ao `main`; sem clipping e com distância externa mínima de 4px | Playwright mede os limites incluindo offset+largura (6px) e hit-test em Home/404 nos cinco viewports 320/375/768/1024/1440 CSS px. |
+| Demais links em 320 e 1440 CSS px | Foco dentro da viewport, link não coberto, rings computados e contraste ≥3:1 no contexto | Cada link da Home e da 404 é checado em ambas as larguras. |
 | Reflow | Sem overflow nas larguras 320/375/768/1024/1440 | Suíte E2E percorre as cinco larguras nas páginas Home e 404; relatório registra por largura. |
 | Zoom real e leitor de tela | Verificação manual em browser e leitor de tela | Não executados nesta correção; permanecem pendentes, sem PASS atribuído. 320 CSS px é apenas largura equivalente de reflow, não simulação declarada de zoom do navegador. |
 

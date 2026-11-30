@@ -6,6 +6,10 @@
   --brand-deep-plum: #25102E;
   --focus-ring-inner: var(--brand-deep-plum);
   --focus-ring-outer: var(--brand-cream);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 4px;
+  --skip-link-edge-gap: 4px;
+  --skip-link-focus-ring-extent: calc(var(--focus-ring-offset) + var(--focus-ring-width));
   --space-unit: 0.25rem;
   --radius-8: 0.5rem;
   --radius-16: 1rem;

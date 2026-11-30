@@ -25,6 +25,18 @@ type FocusIndicatorObservation = {
   centerIsTarget: boolean
 }
 
+type SkipLinkGeometryObservation = {
+  outlineStyle: string
+  outlineWidth: number
+  outlineOffset: number
+  focusRingExtent: number
+  edgeGap: number
+  bounds: { left: number; top: number; right: number; bottom: number }
+  outerBounds: { left: number; top: number; right: number; bottom: number }
+  viewport: { width: number; height: number }
+  centerIsTarget: boolean
+}
+
 function rgbChannels(color: string): number[] {
   const channels = color.match(/[\d.]+/g)?.slice(0, 3).map(Number)
   if (!channels || channels.length !== 3) {
@@ -85,6 +97,44 @@ async function inspectFocusedLink(page: Page): Promise<FocusIndicatorObservation
       adjacentSurface,
       viewport: { width: window.innerWidth, height: window.innerHeight },
       bounds: { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom },
+      centerIsTarget: hit === target || Boolean(hit && target.contains(hit)),
+    }
+  })
+}
+
+async function inspectSkipLinkGeometry(page: Page): Promise<SkipLinkGeometryObservation> {
+  return page.locator('.skip-link').evaluate((target) => {
+    const style = getComputedStyle(target)
+    const bounds = target.getBoundingClientRect()
+    const rootStyle = getComputedStyle(document.documentElement)
+    const outlineWidth = Number.parseFloat(style.outlineWidth) || 0
+    const outlineOffset = Number.parseFloat(style.outlineOffset) || 0
+    const focusRingExtent =
+      Number.parseFloat(rootStyle.getPropertyValue('--focus-ring-offset')) +
+      Number.parseFloat(rootStyle.getPropertyValue('--focus-ring-width'))
+    const edgeGap = Number.parseFloat(rootStyle.getPropertyValue('--skip-link-edge-gap'))
+    if (!Number.isFinite(focusRingExtent) || !Number.isFinite(edgeGap)) {
+      throw new Error('Skip-link focus-ring geometry tokens are missing or invalid')
+    }
+    const shadowMetrics = style.boxShadow.match(/(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px/)
+    const shadowExtent = shadowMetrics ? Number.parseFloat(shadowMetrics[4]) : 0
+    const outerExtent = Math.max(outlineWidth + outlineOffset, shadowExtent, focusRingExtent)
+    const hit = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
+
+    return {
+      outlineStyle: style.outlineStyle,
+      outlineWidth,
+      outlineOffset,
+      focusRingExtent,
+      edgeGap,
+      bounds: { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom },
+      outerBounds: {
+        left: bounds.left - outerExtent,
+        top: bounds.top - outerExtent,
+        right: bounds.right + outerExtent,
+        bottom: bounds.bottom + outerExtent,
+      },
+      viewport: { width: window.innerWidth, height: window.innerHeight },
       centerIsTarget: hit === target || Boolean(hit && target.contains(hit)),
     }
   })
@@ -403,4 +453,42 @@ test('404 return-to-Home link works by keyboard after the skip link and brand li
 
   await expect(page).toHaveURL(new URL('/', baseURL).href)
   await expect(page.getByRole('heading', { level: 1, name: /Bateu vontade\? Vai de GOODZ\./ })).toBeVisible()
+})
+
+test('skip-link focus ring stays inside the viewport on Home and 404 at every required width', async ({
+  page,
+  baseURL,
+}) => {
+  if (!baseURL) {
+    throw new Error('Playwright baseURL is required')
+  }
+
+  for (const [path, status] of [['/', 200], ['/path-that-does-not-exist', 404]] as const) {
+    for (const width of [320, 375, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const response = await page.goto(path)
+      expect(response?.status()).toBe(status)
+
+      const skipLink = page.getByRole('link', { name: 'Pular para o conteúdo' })
+      const hidden = await inspectSkipLinkGeometry(page)
+      expect(hidden.outerBounds.bottom, `${path} ${width}px hidden focus ring`).toBeLessThanOrEqual(0)
+
+      await page.keyboard.press('Tab')
+      await expect(skipLink).toBeFocused()
+      const focused = await inspectSkipLinkGeometry(page)
+      expect(focused.outlineStyle).toBe('solid')
+      expect(focused.outlineWidth).toBe(2)
+      expect(focused.outlineOffset).toBe(4)
+      expect(focused.focusRingExtent).toBe(6)
+      expect(focused.outerBounds.left, `${path} ${width}px left focus ring`).toBeGreaterThanOrEqual(focused.edgeGap)
+      expect(focused.outerBounds.top, `${path} ${width}px top focus ring`).toBeGreaterThanOrEqual(focused.edgeGap)
+      expect(focused.outerBounds.right, `${path} ${width}px right focus ring`).toBeLessThanOrEqual(width - focused.edgeGap)
+      expect(focused.outerBounds.bottom, `${path} ${width}px bottom focus ring`).toBeLessThanOrEqual(focused.viewport.height - focused.edgeGap)
+      expect(focused.centerIsTarget).toBe(true)
+
+      await page.keyboard.press('Enter')
+      await expect(page).toHaveURL(/#main-content$/)
+      await expect(page.getByRole('main')).toBeFocused()
+    }
+  }
 })

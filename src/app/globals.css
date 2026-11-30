@@ -32,17 +32,26 @@ a {
 
 a:focus-visible {
   border-radius: var(--radius-8);
-  box-shadow: 0 0 0 2px var(--focus-ring-inner);
-  outline: 2px solid var(--focus-ring-outer);
-  outline-offset: 4px;
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-inner);
+  outline: var(--focus-ring-width) solid var(--focus-ring-outer);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .skip-link {
   position: fixed;
   z-index: 10;
-  top: var(--space-unit);
-  left: var(--space-unit);
-  transform: translateY(calc(-100% - var(--space-unit)));
+  top: calc(
+    env(safe-area-inset-top, 0px) + var(--skip-link-edge-gap) + var(--skip-link-focus-ring-extent)
+  );
+  left: calc(
+    env(safe-area-inset-left, 0px) + var(--skip-link-edge-gap) + var(--skip-link-focus-ring-extent)
+  );
+  transform: translateY(
+    calc(
+      -100% - env(safe-area-inset-top, 0px) - var(--skip-link-edge-gap) -
+        var(--skip-link-focus-ring-extent) - var(--skip-link-focus-ring-extent)
+    )
+  );
   border-radius: var(--radius-8);
   background: var(--brand-lime);
   color: var(--brand-deep-plum);

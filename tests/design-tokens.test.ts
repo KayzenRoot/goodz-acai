@@ -80,7 +80,31 @@ describe('GOODZ Urban design tokens', () => {
     expect(contrastRatio(palette['--brand-cream'], palette['--brand-cream'])).toBeLessThan(3)
 
     const globalStyles = readFileSync(new URL('../src/app/globals.css', import.meta.url), 'utf8')
-    expect(globalStyles).toMatch(/a:focus-visible\s*\{[\s\S]*?box-shadow:\s*0 0 0 2px var\(--focus-ring-inner\)/)
-    expect(globalStyles).toMatch(/a:focus-visible\s*\{[\s\S]*?outline:\s*2px solid var\(--focus-ring-outer\)/)
+    expect(globalStyles).toMatch(/a:focus-visible\s*\{[\s\S]*?box-shadow:\s*0 0 0 var\(--focus-ring-width\) var\(--focus-ring-inner\)/)
+    expect(globalStyles).toMatch(/a:focus-visible\s*\{[\s\S]*?outline:\s*var\(--focus-ring-width\) solid var\(--focus-ring-outer\)/)
+  })
+
+  it('tokenizes focus-ring geometry and the skip-link viewport gap', () => {
+    const focusGeometry = Object.fromEntries(
+      [...cssSource.matchAll(/(--(?:focus-ring-width|focus-ring-offset|skip-link-edge-gap)):\s*([\d.]+px)/g)].map(
+        (match) => [match[1], match[2]],
+      ),
+    )
+    expect(focusGeometry).toEqual({
+      '--focus-ring-width': '2px',
+      '--focus-ring-offset': '4px',
+      '--skip-link-edge-gap': '4px',
+    })
+    expect(cssSource).toContain(
+      '--skip-link-focus-ring-extent: calc(var(--focus-ring-offset) + var(--focus-ring-width))',
+    )
+
+    const globalStyles = readFileSync(new URL('../src/app/globals.css', import.meta.url), 'utf8')
+    expect(globalStyles).toMatch(/\.skip-link\s*\{[\s\S]*?env\(safe-area-inset-top, 0px\)/)
+    expect(globalStyles).toMatch(/\.skip-link\s*\{[\s\S]*?env\(safe-area-inset-left, 0px\)/)
+    expect(globalStyles).toMatch(/\.skip-link\s*\{[\s\S]*?var\(--skip-link-edge-gap\)/)
+    expect(globalStyles).toMatch(/\.skip-link\s*\{[\s\S]*?var\(--skip-link-focus-ring-extent\)[\s\S]*?var\(--skip-link-focus-ring-extent\)/)
+    expect(globalStyles).toMatch(/a:focus-visible\s*\{[\s\S]*?outline:\s*var\(--focus-ring-width\) solid var\(--focus-ring-outer\)/)
+    expect(globalStyles).toMatch(/a:focus-visible\s*\{[\s\S]*?outline-offset:\s*var\(--focus-ring-offset\)/)
   })
 })

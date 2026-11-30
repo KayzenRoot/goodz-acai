@@ -21,7 +21,7 @@ Tipografia de impacto para títulos, leitura confortável para descrição; bloc
 
 Tailwind CSS + CSS Variables aprovados; tokens como fonte única. Contraste WCAG 2.2 AA por combinação/estado; evitar Lime sobre Cream para texto normal. Verificar contraste real sobre fotografia e grafismos. Sem fonte definitiva antes de licença.
 
-No shell WEB-IMP-004, os links usam foco visível com anel interno Deep Plum e externo Cream. O primeiro contrasta em Lime/Cream e o segundo em Berry/Deep Plum; a combinação foi conferida em teste determinístico e nos estilos computados dos links da Home e 404. A aparência sobre fotografia/grafismos segue pendente até haver assets autorizados e revisão visual.
+No shell WEB-IMP-004, os links usam foco visível com anel interno Deep Plum e externo Cream. A largura do anel é 2px e seu offset é 4px; por isso a borda externa ocupa 6px além da caixa do link. O skip link mantém uma folga externa tokenizada de 4px, descontando safe area nas bordas superior e esquerda, e fica inteiramente fora da viewport enquanto não recebe foco. Playwright confere a geometria externa, foco por teclado e hit-test na Home e na 404, nas larguras 320/375/768/1024/1440 CSS px. A medição foi executada em Chromium desktop; safe area física e dispositivos com recorte ainda não foram inspecionados em hardware. A aparência sobre fotografia/grafismos segue pendente até haver assets autorizados e revisão visual.
 
 ## WEB-IMP-004 — implementação técnica em avaliação
 
