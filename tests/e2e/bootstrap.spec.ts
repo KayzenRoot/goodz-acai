@@ -149,12 +149,14 @@ test('layout reflows across all five required viewports without horizontal overf
   expectQuiet(diagnostics)
 })
 
-test('navigation works by keyboard and honors reduced motion', async ({ page, baseURL }) => {
+test('skip link is first in the keyboard order and reaches the main content', async ({
+  page,
+  baseURL,
+}) => {
   if (!baseURL) {
     throw new Error('Playwright baseURL is required')
   }
   const diagnostics = await monitorPage(page, baseURL)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
 
   const skipLink = page.getByRole('link', { name: 'Pular para o conteúdo' })
@@ -162,14 +164,31 @@ test('navigation works by keyboard and honors reduced motion', async ({ page, ba
   await expect(skipLink).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#main-content$/)
+  expectQuiet(diagnostics)
+})
+
+test('institutional navigation works by keyboard and honors reduced motion', async ({
+  page,
+  baseURL,
+}) => {
+  if (!baseURL) {
+    throw new Error('Playwright baseURL is required')
+  }
+  const diagnostics = await monitorPage(page, baseURL)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
 
   await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Pular para o conteúdo' })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Início' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/#inicio$/)
   const reducedMotion = await page.evaluate(() => ({
     scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
     duration: getComputedStyle(document.documentElement).getPropertyValue('--motion-duration').trim(),
   }))
-  expect(reducedMotion).toEqual({ scrollBehavior: 'auto', duration: '0ms' })
+  expect(reducedMotion).toEqual({ scrollBehavior: 'auto', duration: '0s' })
   expectQuiet(diagnostics)
 })
 
@@ -192,10 +211,16 @@ test('missing paths serve the exported 404 page with a real HTTP 404', async ({
     '/',
   )
   await expect(page.getByRole('link', { name: 'GOODZ AÇAÍ' })).toHaveAttribute('href', '/')
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-    'content',
-    /noindex.*nofollow/,
+  const robotsDirectives = await page.locator('meta[name="robots"]').evaluateAll((metas) =>
+    metas.flatMap((meta) =>
+      (meta.getAttribute('content') ?? '')
+        .split(',')
+        .map((directive) => directive.trim()),
+    ),
   )
+  expect(robotsDirectives).toContain('noindex')
+  expect(robotsDirectives).toContain('nofollow')
+  expect(robotsDirectives.every((directive) => ['noindex', 'nofollow'].includes(directive))).toBe(true)
   for (const width of [320, 375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     const dimensions = await page.evaluate(() => ({
