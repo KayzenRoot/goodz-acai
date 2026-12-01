@@ -164,6 +164,7 @@ class ProcessResult:
     child_pid: int | None
     namespace_evidence: dict[str, tuple[str, str]] | None = None
     process_limits: dict[str, tuple[str, str]] | None = None
+    open_fds: tuple[tuple[int, str], ...] | None = None
 
 
 def _safe_text(value: object) -> str:
@@ -553,6 +554,8 @@ def seccomp_instructions() -> list[tuple[int, int, int, int]]:
         (0x15, 1, 0, AUDIT_ARCH_X86_64),  # BPF_JMP | BPF_JEQ | BPF_K
         (0x06, 0, 0, SECCOMP_RET_KILL_PROCESS),  # BPF_RET | BPF_K
         (0x20, 0, 0, 0),  # seccomp_data.nr
+        (0x45, 0, 1, 0x40000000),  # BPF_JSET: x32 ABI numbers are never accepted
+        (0x06, 0, 0, SECCOMP_RET_KILL_PROCESS),
     ]
     for syscall_number in sorted(DENIED_SYSCALLS):
         instructions.append((0x15, 0, 1, syscall_number))
@@ -613,53 +616,59 @@ helper_root = Path(sys.argv[1])
 output_path = Path(sys.argv[2])
 sys.path.insert(0, str(helper_root))
 
-from fontTools.fontBuilder import FontBuilder
-from fontTools.pens.ttGlyphPen import TTGlyphPen
+try:
+    from fontTools.fontBuilder import FontBuilder
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
 
-glyph_order = [".notdef", "space", "A"]
-builder = FontBuilder(unitsPerEm=1000, isTTF=True)
-builder.setupGlyphOrder(glyph_order)
-builder.setupCharacterMap({32: "space", 65: "A"})
+    glyph_order = [".notdef", "space", "A"]
+    builder = FontBuilder(unitsPerEm=1000, isTTF=True)
+    builder.setupGlyphOrder(glyph_order)
+    builder.setupCharacterMap({32: "space", 65: "A"})
 
-glyphs = {}
-for name in glyph_order:
-    pen = TTGlyphPen(None)
-    if name == "A":
-        pen.moveTo((60, 0))
-        pen.lineTo((300, 700))
-        pen.lineTo((540, 0))
-        pen.closePath()
-    glyphs[name] = pen.glyph()
+    glyphs = {}
+    for name in glyph_order:
+        pen = TTGlyphPen(None)
+        if name == "A":
+            pen.moveTo((60, 0))
+            pen.lineTo((300, 700))
+            pen.lineTo((540, 0))
+            pen.closePath()
+        glyphs[name] = pen.glyph()
 
-builder.setupGlyf(glyphs)
-builder.setupHorizontalMetrics({name: (600, 0) for name in glyph_order})
-builder.setupHorizontalHeader(ascent=800, descent=-200)
-builder.setupNameTable(
-    {
-        "familyName": "Synthetic CI Fixture",
-        "styleName": "Regular",
-        "uniqueFontIdentifier": "GOODZ-C1-CI-001-SYNTHETIC-1",
-        "fullName": "Synthetic CI Fixture Regular",
-        "psName": "Synthetic-CI-Fixture-Regular",
-        "version": "Version 1.000",
-    }
-)
-builder.setupOS2(
-    sTypoAscender=800,
-    sTypoDescender=-200,
-    usWinAscent=800,
-    usWinDescent=200,
-    sxHeight=500,
-    sCapHeight=700,
-)
-builder.setupPost()
-builder.setupMaxp()
-font = builder.font
-font["head"].created = 2082844800
-font["head"].modified = 2082844800
-font["head"].fontRevision = 1.0
-font.flavor = "woff2"
-font.save(output_path)
+    builder.setupGlyf(glyphs)
+    builder.setupHorizontalMetrics({name: (600, 0) for name in glyph_order})
+    builder.setupHorizontalHeader(ascent=800, descent=-200)
+    builder.setupNameTable(
+        {
+            "familyName": "Synthetic CI Fixture",
+            "styleName": "Regular",
+            "uniqueFontIdentifier": "GOODZ-C1-CI-001-SYNTHETIC-1",
+            "fullName": "Synthetic CI Fixture Regular",
+            "psName": "Synthetic-CI-Fixture-Regular",
+            "version": "Version 1.000",
+        }
+    )
+    builder.setupOS2(
+        sTypoAscender=800,
+        sTypoDescender=-200,
+        usWinAscent=800,
+        usWinDescent=200,
+        sxHeight=500,
+        sCapHeight=700,
+    )
+    builder.setupPost()
+    builder.setupMaxp()
+    font = builder.font
+    font["head"].created = 2082844800
+    font["head"].modified = 2082844800
+    font["head"].fontRevision = 1.0
+    font.flavor = "woff2"
+    font.save(output_path)
+    sys.stdout.buffer.write(output_path.read_bytes())
+    sys.stdout.buffer.flush()
+except Exception as error:
+    sys.stderr.write("synthetic_generator_failed " + type(error).__name__ + "\n")
+    raise SystemExit(2)
 """
 
 
@@ -931,8 +940,36 @@ def _read_bwrap_child_pid(status_file, process: subprocess.Popen, timeout: float
     raise BlockedError("bubblewrap_did_not_start_isolated_child")
 
 
+def _open_fd_inventory(pid: int) -> tuple[tuple[int, str], ...]:
+    """Read a stable, bounded inventory of descriptors held by the blocked sandbox child."""
+    directory = Path(f"/proc/{pid}/fd")
+    previous: tuple[tuple[int, str], ...] | None = None
+    for _ in range(5):
+        current = []
+        try:
+            paths = list(directory.iterdir())
+            if any(not path.name.isdecimal() for path in paths):
+                raise BlockedError("sandbox_fd_inventory_invalid_entry")
+            paths.sort(key=lambda item: int(item.name))
+            if len(paths) > 32:
+                raise BlockedError("sandbox_fd_inventory_exceeds_rlimit")
+            for path in paths:
+                current.append((int(path.name), os.readlink(path)))
+        except FileNotFoundError:
+            time.sleep(0.01)
+            continue
+        except OSError:
+            raise BlockedError("sandbox_fd_inventory_unavailable") from None
+        inventory = tuple(current)
+        if inventory == previous:
+            return inventory
+        previous = inventory
+        time.sleep(0.01)
+    raise BlockedError("sandbox_fd_inventory_unstable")
+
+
 def _namespace_ids(pid: int) -> dict[str, str]:
-    names = ("user", "pid", "net", "ipc", "uts")
+    names = ("user", "pid", "net", "ipc", "uts", "mnt")
     result = {}
     try:
         for name in names:
@@ -946,20 +983,22 @@ def _verify_namespace_separation(pid: int) -> dict[str, tuple[str, str]]:
     parent = _namespace_ids("self")
     child = _namespace_ids(pid)
     differences = {}
-    for name in ("user", "pid", "net", "ipc", "uts"):
+    for name in ("user", "pid", "net", "ipc", "uts", "mnt"):
         if child[name] == parent[name]:
             raise BlockedError("sandbox_namespace_not_separated_" + name)
         differences[name] = (parent[name], child[name])
     return differences
 
 
-def _parse_proc_limits(pid: int) -> dict[str, tuple[str, str]]:
+def _parse_proc_limits(
+    pid: int, *, cpu_soft_seconds: int = CPU_LIMIT_SECONDS, cpu_hard_seconds: int = CPU_LIMIT_SECONDS
+) -> dict[str, tuple[str, str]]:
     try:
         lines = Path(f"/proc/{pid}/limits").read_text(encoding="ascii").splitlines()
     except OSError:
         raise BlockedError("sandbox_resource_limits_not_observable") from None
     expected = {
-        "Max cpu time": (str(CPU_LIMIT_SECONDS), "seconds"),
+        "Max cpu time": (str(cpu_soft_seconds), "seconds"),
         "Max file size": (str(MAX_OTS_OUTPUT_BYTES), "bytes"),
         "Max open files": ("32", "files"),
         "Max address space": (str(MEMORY_LIMIT_BYTES), "bytes"),
@@ -970,7 +1009,12 @@ def _parse_proc_limits(pid: int) -> dict[str, tuple[str, str]]:
         if match is None:
             raise BlockedError("sandbox_resource_limit_missing_" + label.lower().replace(" ", "_"))
         fields = match.split()
-        if len(fields) < 5 or fields[-1] != units or fields[-3:-1] != [limit, limit]:
+        expected_limits = (
+            [str(cpu_soft_seconds), str(cpu_hard_seconds)]
+            if label == "Max cpu time"
+            else [limit, limit]
+        )
+        if len(fields) < 5 or fields[-1] != units or fields[-3:-1] != expected_limits:
             raise BlockedError("sandbox_resource_limit_wrong_" + label.lower().replace(" ", "_"))
         observed[label] = (fields[-3], fields[-2])
     return observed
@@ -985,11 +1029,12 @@ def _sandbox_base_command(
     mounts: list[tuple[Path, str]],
     library_dirs: list[str],
     cpu_seconds: int,
+    cpu_hard_seconds: int,
 ) -> list[str]:
     command = [
         prlimit,
         f"--as={MEMORY_LIMIT_BYTES}",
-        f"--cpu={cpu_seconds}:{cpu_seconds}",
+        f"--cpu={cpu_seconds}:{cpu_hard_seconds}",
         f"--fsize={MAX_OTS_OUTPUT_BYTES}",
         "--nofile=32",
         "--core=0",
@@ -1062,11 +1107,16 @@ def run_sandboxed(
     command: list[str],
     timeout_seconds: float = WALL_LIMIT_SECONDS,
     cpu_seconds: int = CPU_LIMIT_SECONDS,
+    cpu_hard_seconds: int | None = None,
     stdout_limit: int = MAX_OTS_OUTPUT_BYTES,
     stderr_limit: int = MAX_STDERR_BYTES,
     barrier: bool = False,
     input_data: bytes = b"",
 ) -> ProcessResult:
+    if cpu_hard_seconds is None:
+        cpu_hard_seconds = cpu_seconds
+    if not 1 <= cpu_seconds <= cpu_hard_seconds <= CPU_LIMIT_SECONDS:
+        raise BlockedError("sandbox_cpu_limit_configuration_invalid")
     with tempfile.TemporaryFile(dir=temp_root) as seccomp_file, tempfile.TemporaryFile(
         dir=temp_root
     ) as status_file:
@@ -1085,11 +1135,13 @@ def run_sandboxed(
             mounts=mounts,
             library_dirs=library_dirs,
             cpu_seconds=cpu_seconds,
+            cpu_hard_seconds=cpu_hard_seconds,
         )
         bwrap_command.extend(["--", *command])
         start = time.monotonic()
         namespace_evidence = None
         process_limits = None
+        open_fds = None
         try:
             process = subprocess.Popen(
                 bwrap_command,
@@ -1106,7 +1158,12 @@ def run_sandboxed(
             child_pid = _read_bwrap_child_pid(status_file, process, min(3.0, timeout_seconds))
             if barrier:
                 namespace_evidence = _verify_namespace_separation(child_pid)
-                process_limits = _parse_proc_limits(child_pid)
+                process_limits = _parse_proc_limits(
+                    child_pid,
+                    cpu_soft_seconds=cpu_seconds,
+                    cpu_hard_seconds=cpu_hard_seconds,
+                )
+                open_fds = _open_fd_inventory(child_pid)
                 if process.stdin is None:
                     raise BlockedError("sandbox_barrier_pipe_missing")
                 process.stdin.write(b"GO\n")
@@ -1126,6 +1183,7 @@ def run_sandboxed(
                     result,
                     namespace_evidence=namespace_evidence,
                     process_limits=process_limits,
+                    open_fds=open_fds,
                 )
         except Exception as error:
             _kill_process_group(process)
@@ -1295,70 +1353,161 @@ def inspect_sfnt(data: bytes) -> tuple[int, int]:
     return table_count, glyph_count
 
 
-def _generator_environment() -> dict[str, str]:
-    python_libdir = sysconfig.get_config_var("LIBDIR")
-    if not isinstance(python_libdir, str) or not python_libdir:
-        raise BlockedError("python_runtime_library_dir_unavailable")
-    python_libdir_path = Path(python_libdir).resolve(strict=True)
-    if not python_libdir_path.is_dir():
-        raise BlockedError("python_runtime_library_dir_unavailable")
-    return {
-        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-        "LD_LIBRARY_PATH": str(python_libdir_path),
-        "PYTHONDONTWRITEBYTECODE": "1",
-        "PYTHONNOUSERSITE": "1",
-    }
-
-
-def _generator_command(helper_root: Path, output_path: Path) -> list[str]:
+def _generator_command(python_path: Path) -> list[str]:
     return [
-        sys.executable,
+        str(python_path),
         "-I",
+        "-S",
+        "-B",
         "-c",
         GENERATOR_SOURCE,
-        str(helper_root),
-        str(output_path),
+        "/helpers",
+        "/scratch/synthetic.woff2",
     ]
 
 
-def build_synthetic_woff2(helper_roots: list[Path], output_path: Path) -> tuple[int, str]:
+def build_synthetic_woff2(
+    helper_roots: list[Path],
+    output_path: Path,
+    *,
+    readelf: str,
+    bwrap: str,
+    prlimit: str,
+    temp_root: Path,
+    forbidden_roots: list[Path],
+) -> tuple[int, str]:
     if resource is None or sys.platform != "linux":
-        raise BlockedError("bounded_linux_generator_unavailable")
-    environment = _generator_environment()
+        raise BlockedError("isolated_linux_generator_unavailable")
     helper_root = Path(os.path.commonpath([str(root) for root in helper_roots]))
+    helper_root = helper_root.resolve(strict=True)
+    python_path = Path(sys.executable).resolve(strict=True)
+    stdlib = Path(sysconfig.get_path("stdlib")).resolve(strict=True)
+    platstdlib = Path(sysconfig.get_path("platstdlib")).resolve(strict=True)
+    if (
+        not helper_root.is_dir()
+        or not python_path.is_file()
+        or not stdlib.is_dir()
+        or not platstdlib.is_dir()
+    ):
+        raise BlockedError("isolated_generator_runtime_unavailable")
+    resolved_temp_root = temp_root.resolve(strict=True)
+    resolved_output = output_path.resolve(strict=False)
     try:
-        result = run_bounded_host(
-            _generator_command(helper_root, output_path),
+        helper_root.relative_to(resolved_temp_root)
+        resolved_output.relative_to(resolved_temp_root)
+    except ValueError:
+        raise BlockedError("isolated_generator_temp_path_escape") from None
+    brotli_extensions = sorted(helper_root.rglob("_brotli*.so"))
+    if len(brotli_extensions) != 1:
+        raise BlockedError("isolated_generator_brotli_extension_unavailable")
+    extension = brotli_extensions[0].resolve(strict=True)
+    try:
+        extension_relative = extension.relative_to(helper_root).as_posix()
+    except ValueError:
+        raise BlockedError("isolated_generator_extension_outside_helpers") from None
+    extension_target = "/helpers/" + extension_relative
+    dynamic_module_dir = platstdlib / "lib-dynload"
+    native_modules = []
+    for module_name in ("_struct", "_hashlib"):
+        candidates = sorted(dynamic_module_dir.glob(module_name + "*.so"))
+        if len(candidates) != 1:
+            raise BlockedError("isolated_generator_python_module_unavailable_" + module_name)
+        native_modules.append(candidates[0].resolve(strict=True))
+    dynamic_binaries = [(path, str(path)) for path in native_modules]
+    runtime_files, library_dirs, runtime_hashes = runtime_mounts(
+        readelf,
+        [
+            (python_path, str(python_path)),
+            (extension, extension_target),
+            *dynamic_binaries,
+        ],
+    )
+    mounts_by_target = {
+        target: source
+        for source, target in runtime_files
+        if target != extension_target
+        and not any(
+            Path(target) == root or root in Path(target).parents
+            for root in {stdlib, platstdlib}
+        )
+    }
+    mounts_by_target[str(stdlib)] = stdlib
+    mounts_by_target[str(platstdlib)] = platstdlib
+    mounts_by_target["/helpers"] = helper_root
+    generator_mounts = [
+        (source, target) for target, source in sorted(mounts_by_target.items())
+    ]
+    resolved_forbidden = [root.resolve(strict=True) for root in forbidden_roots]
+    if len(generator_mounts) > 64:
+        raise BlockedError("isolated_generator_mount_inventory_exceeded")
+    if any(
+        target == "/"
+        or target == "/proc"
+        or target == "/dev"
+        or target == "/scratch"
+        or target.startswith(("/home/", "/root/", "/workspace/", "/run/secrets/"))
+        for _, target in generator_mounts
+    ):
+        raise BlockedError("isolated_generator_mount_policy_violation")
+    for source, target in generator_mounts:
+        resolved_source = source.resolve(strict=True)
+        if target == "/helpers":
+            if resolved_source != helper_root:
+                raise BlockedError("isolated_generator_helper_mount_mismatch")
+            continue
+        if any(
+            resolved_source == forbidden or forbidden in resolved_source.parents
+            for forbidden in resolved_forbidden
+        ):
+            raise BlockedError("isolated_generator_host_path_mount_rejected")
+    try:
+        result = run_sandboxed(
+            bwrap=bwrap,
+            prlimit=prlimit,
+            temp_root=temp_root,
+            mounts=generator_mounts,
+            library_dirs=library_dirs,
+            command=_generator_command(python_path),
             timeout_seconds=WALL_LIMIT_SECONDS,
-            output_limit=MAX_HOST_OUTPUT,
-            env=environment,
-            install_limits=True,
+            stdout_limit=MAX_WOFF2_BYTES,
+            stderr_limit=MAX_STDERR_BYTES,
+            barrier=True,
         )
     except PreflightError:
         raise
     if (
         result.returncode != 0
+        or result.child_exit_code != 0
         or result.timed_out
         or result.output_limit_hit
         or result.stderr_limit_hit
-        or not output_path.is_file()
+        or not 48 <= len(result.stdout) <= MAX_WOFF2_BYTES
+        or result.open_fds is None
+        or [fd for fd, _ in result.open_fds] != [0, 1, 2]
+        or result.process_limits is None
+        or result.process_limits.get("Max cpu time") != (str(CPU_LIMIT_SECONDS), str(CPU_LIMIT_SECONDS))
+        or result.namespace_evidence is None
+        or set(result.namespace_evidence) != {"user", "pid", "net", "ipc", "uts", "mnt"}
+        or not _wait_child_gone(result.child_pid)
     ):
         emit(
-            "synthetic_fixture_generator_failure",
+            "synthetic_fixture_generator_isolation_failure",
             return_code=result.returncode,
             child_exit_code=result.child_exit_code,
             timed_out=result.timed_out,
             output_limit_hit=result.output_limit_hit,
             stderr_limit_hit=result.stderr_limit_hit,
+            stdout_bytes=len(result.stdout),
             stderr_bytes=len(result.stderr),
             diagnostic=_safe_diagnostic(result.stderr.decode("utf-8", errors="replace")),
+            mounts_count=len(generator_mounts),
+            runtime_libraries=len(runtime_hashes),
+            child_reaped=_wait_child_gone(result.child_pid),
         )
-        raise PreflightError("synthetic_woff2_generation_failed")
-    size = output_path.stat().st_size
-    if size < 48 or size > MAX_WOFF2_BYTES:
-        raise PreflightError("synthetic_woff2_size_out_of_bounds")
+        raise BlockedError("synthetic_woff2_isolated_generation_failed")
+    output_path.write_bytes(result.stdout)
+    size = len(result.stdout)
     digest = sha256_file(output_path)
-    output_path.chmod(0o666)
     emit(
         "synthetic_fixture_generated",
         format="WOFF2",
@@ -1367,6 +1516,11 @@ def build_synthetic_woff2(helper_roots: list[Path], output_path: Path) -> tuple[
         tables_expected=3,
         glyphs_expected=3,
         source="generated_by_pinned_fontTools_and_Brotli",
+        filesystem="minimal_tmpfs_root_only_runtime_read_only_and_scratch",
+        network="unshared_and_seccomp_denied",
+        credentials_and_checkout="not_mounted_and_environment_cleared",
+        runtime_library_count=len(runtime_hashes),
+        child_reaped=True,
     )
     return size, digest
 
@@ -1494,10 +1648,27 @@ if printf x >> /input/font.woff2 2>/dev/null; then exit 79; fi
 if printf x > /probe/write-test 2>/dev/null; then exit 84; fi
 printf x > /scratch/sentinel || exit 80
 [[ "$(< /scratch/sentinel)" == "x" ]] || exit 81
+# RLIMIT_NOFILE is independently read back as 32, so scan every possible
+# non-standard descriptor without opening /proc/self/fd for a directory glob.
+for (( fd = 3; fd < 32; fd++ )); do
+  if [[ -L "/proc/self/fd/$fd" ]]; then
+    printf 'PROBE_FD_OPEN fd=%s\n' "$fd"
+    exit 82
+  fi
+done
+# Record glob candidates and check whether each symlink is still live when
+# consumed; do not treat a stale directory entry as an open file descriptor.
 for fd_path in /proc/self/fd/*; do
   case "$fd_path" in
     /proc/self/fd/0|/proc/self/fd/1|/proc/self/fd/2) ;;
-    *) exit 82 ;;
+    *)
+      fd_number="${fd_path##*/}"
+      if [[ -L "$fd_path" ]]; then
+        printf 'PROBE_FD_GLOB_OPEN fd=%s\n' "$fd_number"
+        exit 82
+      fi
+      printf 'PROBE_FD_GLOB_STALE fd=%s\n' "$fd_number"
+      ;;
   esac
 done
 index=0
@@ -1516,17 +1687,174 @@ echo SANDBOX_PROBE_OK
 """
 
 
-def _validate_probe_output(result: ProcessResult) -> None:
-    expected = b"SANDBOX_PROBE_OK"
+FD_NEGATIVE_SCRIPT = r"""
+read -r gate || exit 70
+[[ "$gate" == "GO" ]] || exit 71
+exec 3</dev/null || exit 88
+for (( fd = 3; fd < 32; fd++ )); do
+  if [[ -L "/proc/self/fd/$fd" ]]; then
+    printf 'FD_NEGATIVE_DETECTED fd=%s target_open=yes\n' "$fd"
+    exit 82
+  fi
+done
+exit 86
+"""
+
+
+LEGACY_FD_GLOB_SCRIPT = r"""
+read -r gate || exit 70
+[[ "$gate" == "GO" ]] || exit 71
+for fd_path in /proc/self/fd/*; do
+  case "$fd_path" in
+    /proc/self/fd/0|/proc/self/fd/1|/proc/self/fd/2) ;;
+    *)
+      fd_number="${fd_path##*/}"
+      if [[ -L "$fd_path" ]]; then
+        target_open=yes
+      else
+        target_open=no
+      fi
+      printf 'LEGACY_FD_GLOB_CANDIDATE fd=%s target_open=%s\n' "$fd_number" "$target_open"
+      exit 82
+      ;;
+  esac
+done
+echo LEGACY_FD_GLOB_CLEAR
+"""
+
+
+PROBE_EXIT_REASONS = {
+    70: "probe_barrier_input_missing",
+    71: "probe_barrier_value_invalid",
+    72: "sandbox_uid_mismatch",
+    73: "sandbox_capabilities_present",
+    74: "sandbox_no_new_privs_or_seccomp_missing",
+    75: "credential_environment_present",
+    76: "checkout_or_home_accessible",
+    77: "host_directory_present",
+    78: "input_not_read_only",
+    79: "input_write_succeeded",
+    80: "scratch_not_writable",
+    81: "scratch_readback_failed",
+    82: "unexpected_open_file_descriptor",
+    83: "scratch_limit_not_enforced",
+    84: "probe_mount_write_succeeded",
+}
+
+
+def _validate_legacy_fd_glob_reproduction(result: ProcessResult) -> str:
+    child_gone = _wait_child_gone(result.child_pid)
+    inherited_fds = [fd for fd, _ in result.open_fds] if result.open_fds is not None else None
+    candidate_match = re.fullmatch(
+        rb"LEGACY_FD_GLOB_CANDIDATE fd=([0-9]+) target_open=(yes|no)\n",
+        result.stdout,
+    )
     if (
         result.returncode != 0
-        or result.child_exit_code != 0
         or result.timed_out
         or result.output_limit_hit
         or result.stderr_limit_hit
-        or expected not in result.stdout
-        or not _wait_child_gone(result.child_pid)
+        or result.open_fds is None
+        or inherited_fds != [0, 1, 2]
+        or result.process_limits is None
+        or result.namespace_evidence is None
+        or set(result.namespace_evidence) != {"user", "pid", "net", "ipc", "uts", "mnt"}
+        or not child_gone
     ):
+        raise BlockedError("legacy_fd_glob_diagnostic_isolation_failed")
+    if result.child_exit_code == 0 and result.stdout == b"LEGACY_FD_GLOB_CLEAR\n":
+        conclusion = "no_nonstandard_procfs_glob_candidate_observed"
+        candidate_fd = None
+        candidate_state = None
+    elif result.child_exit_code == 82 and candidate_match is not None:
+        candidate_fd = int(candidate_match.group(1))
+        candidate_state = candidate_match.group(2).decode("ascii")
+        if candidate_fd in inherited_fds:
+            raise BlockedError("legacy_fd_glob_candidate_was_inherited")
+        conclusion = "legacy_predicate_rejects_shell_created_glob_candidate"
+    else:
+        raise BlockedError("legacy_fd_glob_diagnostic_result_unexpected")
+    emit(
+        "legacy_fd_glob_reproduction",
+        pre_go_open_fds=inherited_fds,
+        child_exit_code=result.child_exit_code,
+        candidate_fd=candidate_fd,
+        candidate_target_open=candidate_state,
+        child_reaped=child_gone,
+        conclusion=conclusion,
+        old_predicate="every_nonstandard_procfs_glob_path_is_treated_as_inherited_fd",
+    )
+    return conclusion
+
+
+def _validate_probe_output(result: ProcessResult) -> None:
+    expected = b"SANDBOX_PROBE_OK"
+    child_gone = _wait_child_gone(result.child_pid)
+    fd_numbers = [fd for fd, _ in result.open_fds] if result.open_fds is not None else None
+    fd_targets = (
+        [{"fd": fd, "target": _safe_diagnostic(target)} for fd, target in result.open_fds]
+        if result.open_fds is not None
+        else None
+    )
+    if result.timed_out:
+        failure_reason = "probe_timeout"
+    elif result.output_limit_hit:
+        failure_reason = "probe_stdout_limit_exceeded"
+    elif result.stderr_limit_hit:
+        failure_reason = "probe_stderr_limit_exceeded"
+    elif result.child_exit_code is None:
+        failure_reason = "probe_child_exit_status_unavailable"
+    elif result.child_exit_code != 0:
+        failure_reason = PROBE_EXIT_REASONS.get(
+            result.child_exit_code, "probe_child_exit_unmapped"
+        )
+    elif result.returncode != 0:
+        failure_reason = "bubblewrap_runner_exit_nonzero"
+    elif expected not in result.stdout:
+        failure_reason = "probe_success_marker_missing"
+    elif fd_numbers != [0, 1, 2]:
+        failure_reason = "sandbox_open_fd_inventory_not_standard_only"
+    elif not child_gone:
+        failure_reason = "sandbox_child_not_reaped"
+    else:
+        failure_reason = None
+    if failure_reason is not None:
+        stdout_text = result.stdout.decode("ascii", errors="replace")[:MAX_HOST_OUTPUT]
+        stale_fd_candidates = [
+            int(fd)
+            for fd in re.findall(r"(?m)^PROBE_FD_GLOB_STALE fd=(\d+)$", stdout_text)
+        ]
+        emit(
+            "isolation_probe_diagnostic",
+            expected={
+                "runner_exit_code": 0,
+                "child_exit_code": 0,
+                "timed_out": False,
+                "output_limit_hit": False,
+                "stderr_limit_hit": False,
+                "success_marker": True,
+                "open_fds": [0, 1, 2],
+                "child_reaped": True,
+            },
+            observed={
+                "failure_reason": failure_reason,
+                "runner_exit_code": result.returncode,
+                "child_exit_code": result.child_exit_code,
+                "child_exit_reason": PROBE_EXIT_REASONS.get(result.child_exit_code),
+                "timed_out": result.timed_out,
+                "output_limit_hit": result.output_limit_hit,
+                "stderr_limit_hit": result.stderr_limit_hit,
+                "success_marker": expected in result.stdout,
+                "stdout_bytes": len(result.stdout),
+                "stderr_bytes": len(result.stderr),
+                "stale_fd_candidates": stale_fd_candidates,
+                "open_fds": fd_targets,
+                "child_reaped": child_gone,
+                "stderr": _safe_diagnostic(
+                    result.stderr.decode("utf-8", errors="replace")[:1_000]
+                ),
+            },
+        )
         raise BlockedError("runner_isolation_probe_failed")
 
 
@@ -1640,6 +1968,38 @@ def _run_limit_tests(
             stdout=_safe_text(result.stdout.decode("ascii", errors="replace")),
         )
 
+    unexpected_fd = run_sandboxed(
+        bwrap=bwrap,
+        prlimit=prlimit,
+        temp_root=temp_root,
+        mounts=mounts,
+        library_dirs=library_dirs,
+        command=["/bin/bash", "--noprofile", "--norc", "-c", FD_NEGATIVE_SCRIPT],
+        barrier=True,
+    )
+    if (
+        unexpected_fd.child_exit_code != 82
+        or unexpected_fd.stdout != b"FD_NEGATIVE_DETECTED fd=3 target_open=yes\n"
+        or unexpected_fd.timed_out
+        or unexpected_fd.output_limit_hit
+        or unexpected_fd.stderr_limit_hit
+        or unexpected_fd.open_fds is None
+        or [fd for fd, _ in unexpected_fd.open_fds] != [0, 1, 2]
+        or not _wait_child_gone(unexpected_fd.child_pid)
+    ):
+        raise BlockedError("sandbox_open_fd_negative_control_failed")
+    emit(
+        "sandbox_open_fd_negative_control",
+        expected="reject_synthetic_open_fd_3",
+        observed="rejected",
+        child_exit_code=unexpected_fd.child_exit_code,
+        child_fd_inventory_before_go=[
+            {"fd": fd, "target": _safe_diagnostic(target)}
+            for fd, target in unexpected_fd.open_fds
+        ],
+        child_reaped=True,
+    )
+
     output = run("output", stdout_limit=MAX_OTS_OUTPUT_BYTES, timeout_seconds=4.0)
     if not output.output_limit_hit or output.timed_out or not _wait_child_gone(output.child_pid):
         raise BlockedError("sandbox_stdout_limit_or_cleanup_failed")
@@ -1675,20 +2035,41 @@ def _run_limit_tests(
         raise PreflightError("missing_executable_case_failed")
     emit("sandbox_missing_executable", expected_exit=127, observed_exit=missing.child_exit_code, accepted_output=False)
 
-    cpu = run("cpu", cpu_seconds=1, timeout_seconds=4.0)
+    cpu = run_sandboxed(
+        bwrap=bwrap,
+        prlimit=prlimit,
+        temp_root=temp_root,
+        mounts=mounts,
+        library_dirs=library_dirs,
+        command=[
+            "/bin/bash",
+            "--noprofile",
+            "--norc",
+            "-c",
+            'read -r gate || exit 70; [[ "$gate" == "GO" ]] || exit 71; exec /probe/limit-probe cpu',
+        ],
+        cpu_seconds=1,
+        cpu_hard_seconds=2,
+        timeout_seconds=4.0,
+        barrier=True,
+    )
     if (
         cpu.timed_out
         or cpu.child_exit_code != 152
         or cpu.elapsed_seconds < 0.5
         or cpu.elapsed_seconds > 3.5
+        or cpu.process_limits is None
+        or cpu.process_limits.get("Max cpu time") != ("1", "2")
         or not _wait_child_gone(cpu.child_pid)
     ):
         raise BlockedError("sandbox_cpu_limit_or_cleanup_failed")
     emit(
         "sandbox_cpu_limit",
-        expected_seconds=1,
+        expected_soft_seconds=1,
+        expected_hard_seconds=2,
         observed_elapsed_seconds=round(cpu.elapsed_seconds, 2),
         observed_child_exit=cpu.child_exit_code,
+        observed_soft_hard=cpu.process_limits["Max cpu time"],
         result="SIGXCPU",
     )
 
@@ -1850,9 +2231,25 @@ def _run() -> int:
         )
         helper_root = _extract_wheel_runtime([fonttools_root, brotli_root], temp_root)
         fixture_path = temp_root / "synthetic-positive.woff2"
-        first_fixture = build_synthetic_woff2([helper_root], fixture_path)
+        first_fixture = build_synthetic_woff2(
+            [helper_root],
+            fixture_path,
+            readelf=readelf,
+            bwrap=bwrap,
+            prlimit=prlimit,
+            temp_root=temp_root,
+            forbidden_roots=[checkout, home],
+        )
         second_fixture_path = temp_root / "synthetic-positive-repeat.woff2"
-        second_fixture = build_synthetic_woff2([helper_root], second_fixture_path)
+        second_fixture = build_synthetic_woff2(
+            [helper_root],
+            second_fixture_path,
+            readelf=readelf,
+            bwrap=bwrap,
+            prlimit=prlimit,
+            temp_root=temp_root,
+            forbidden_roots=[checkout, home],
+        )
         if fixture_path.read_bytes() != second_fixture_path.read_bytes():
             raise PreflightError("synthetic_woff2_generation_not_reproducible")
         emit(
@@ -1905,10 +2302,45 @@ def _run() -> int:
             barrier=True,
         )
         _validate_probe_output(probe)
+        CURRENT_STAGE = "legacy_fd_glob_failure_reproduction"
+        legacy_fd_result = run_sandboxed(
+            bwrap=bwrap,
+            prlimit=prlimit,
+            temp_root=temp_root,
+            mounts=probe_mounts,
+            library_dirs=library_dirs,
+            command=[
+                "/bin/bash",
+                "--noprofile",
+                "--norc",
+                "-c",
+                LEGACY_FD_GLOB_SCRIPT,
+            ],
+            barrier=True,
+            stdout_limit=1_024,
+            stderr_limit=1_024,
+        )
+        _validate_legacy_fd_glob_reproduction(legacy_fd_result)
         if probe.namespace_evidence is None or probe.process_limits is None:
             raise BlockedError("sandbox_isolation_evidence_not_preserved")
         child_namespace_ids = probe.namespace_evidence
         limits = probe.process_limits
+        observed_open_fds = [
+            {"fd": fd, "target": _safe_diagnostic(target)}
+            for fd, target in (probe.open_fds or ())
+        ]
+        probe_stdout = probe.stdout.decode("ascii", errors="replace")[:MAX_HOST_OUTPUT]
+        stale_fd_candidates = [
+            int(fd)
+            for fd in re.findall(r"(?m)^PROBE_FD_GLOB_STALE fd=(\d+)$", probe_stdout)
+        ]
+        emit(
+            "isolation_probe_fd_evidence",
+            expected_open_fds=[0, 1, 2],
+            observed_open_fds=observed_open_fds,
+            stale_procfs_glob_candidates=stale_fd_candidates,
+            candidate_open_state="symlink_absent_when_consumed",
+        )
         emit(
             "isolation_verified",
             namespaces={key: {"runner": values[0], "sandbox": values[1]} for key, values in child_namespace_ids.items()},
@@ -1924,7 +2356,7 @@ def _run() -> int:
             input="read_only_mount_write_attempt_denied",
             root="read_only_minimal_tmpfs",
             writable_paths=["/scratch"],
-            inherited_fds="stdin_stdout_stderr_only",
+            inherited_fds=observed_open_fds,
             scratch_bytes=MAX_SCRATCH_BYTES,
             descendant_syscalls="clone_fork_vfork_clone3_denied",
             cleanup="sandbox_child_reaped",

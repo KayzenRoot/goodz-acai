@@ -284,6 +284,43 @@ class OtsPreflightUnitTests(unittest.TestCase):
         self.assertIn(57, denied_numbers)
         self.assertIn(42, denied_numbers)
 
+    def test_seccomp_kills_wrong_architecture_and_x32_abi(self):
+        program = harness.seccomp_instructions()
+
+        def evaluate(architecture, syscall_number):
+            accumulator = 0
+            index = 0
+            while index < len(program):
+                code, jump_true, jump_false, value = program[index]
+                if code == 0x20:  # BPF_LD | BPF_W | BPF_ABS
+                    accumulator = architecture if value == 4 else syscall_number
+                elif code == 0x15:  # BPF_JMP | BPF_JEQ | BPF_K
+                    index += 1 + (jump_true if accumulator == value else jump_false)
+                    continue
+                elif code == 0x45:  # BPF_JMP | BPF_JSET | BPF_K
+                    index += 1 + (jump_true if accumulator & value else jump_false)
+                    continue
+                elif code == 0x06:  # BPF_RET | BPF_K
+                    return value
+                else:
+                    self.fail(f"unexpected_seccomp_instruction_{code:#x}")
+                index += 1
+            self.fail("seccomp_program_fell_through")
+
+        self.assertEqual(
+            evaluate(harness.AUDIT_ARCH_X86_64, 0x40000000 | 42),
+            harness.SECCOMP_RET_KILL_PROCESS,
+        )
+        self.assertEqual(
+            evaluate(0xC00000B7, 42), harness.SECCOMP_RET_KILL_PROCESS
+        )
+        self.assertEqual(
+            evaluate(harness.AUDIT_ARCH_X86_64, 42), harness.EPERM_ACTION
+        )
+        self.assertEqual(
+            evaluate(harness.AUDIT_ARCH_X86_64, 0), harness.SECCOMP_RET_ALLOW
+        )
+
     def test_integrity_negatives_prove_executor_is_never_called(self):
         with patch.object(harness, "emit"):
             harness._self_test_integrity_gates(self.root)
@@ -308,24 +345,191 @@ class OtsPreflightUnitTests(unittest.TestCase):
             ("134217728", "134217728"),
         )
 
-    def test_generator_runtime_environment_is_minimal_and_resolves_python_library(self):
-        python_library = self.root / "python-lib"
-        python_library.mkdir()
-        with patch.object(harness.sysconfig, "get_config_var", return_value=str(python_library)):
-            environment = harness._generator_environment()
-        self.assertEqual(
-            set(environment),
-            {"PATH", "LD_LIBRARY_PATH", "PYTHONDONTWRITEBYTECODE", "PYTHONNOUSERSITE"},
-        )
-        self.assertEqual(environment["LD_LIBRARY_PATH"], str(python_library.resolve()))
+    def test_generator_command_uses_isolated_paths_and_no_host_outputs(self):
+        python_path = self.root / "python"
+        command = harness._generator_command(python_path)
+        self.assertEqual(command[:5], [str(python_path), "-I", "-S", "-B", "-c"])
+        self.assertEqual(command[5], harness.GENERATOR_SOURCE)
+        self.assertEqual(command[6:], ["/helpers", "/scratch/synthetic.woff2"])
+        self.assertNotIn(str(self.root), " ".join(command[1:]))
 
-    def test_generator_command_uses_inline_synthetic_code(self):
+    def test_generator_is_run_in_minimal_sandbox_and_writes_bounded_output(self):
         helper_root = self.root / "helpers"
+        helper_root.mkdir()
+        extension = helper_root / "Brotli" / "_brotli.abi3.so"
+        extension.parent.mkdir()
+        extension.write_bytes(b"synthetic extension")
+        python_path = self.root / "python"
+        python_path.write_bytes(b"synthetic python")
+        stdlib = self.root / "stdlib"
+        stdlib.mkdir()
+        dynamic_module_dir = stdlib / "lib-dynload"
+        dynamic_module_dir.mkdir()
+        native_modules = []
+        for module_name in ("_struct", "_hashlib"):
+            native_module = dynamic_module_dir / (module_name + ".so")
+            native_module.write_bytes(b"synthetic native module")
+            native_modules.append(native_module)
         output_path = self.root / "fixture.woff2"
-        command = harness._generator_command(helper_root, output_path)
-        self.assertEqual(command[:3], [harness.sys.executable, "-I", "-c"])
-        self.assertEqual(command[3], harness.GENERATOR_SOURCE)
-        self.assertEqual(command[4:], [str(helper_root), str(output_path)])
+        fixture = b"wOF2" + b"x" * 60
+        runtime = self.root / "libc.so"
+        runtime.write_bytes(b"synthetic runtime")
+        result = harness.ProcessResult(
+            returncode=0,
+            child_exit_code=0,
+            stdout=fixture,
+            stderr=b"",
+            timed_out=False,
+            output_limit_hit=False,
+            stderr_limit_hit=False,
+            elapsed_seconds=0.2,
+            child_pid=1234,
+            namespace_evidence={name: ("host", "sandbox") for name in ("user", "pid", "net", "ipc", "uts", "mnt")},
+            process_limits={"Max cpu time": ("5", "5")},
+            open_fds=((0, "pipe:[10]"), (1, "pipe:[11]"), (2, "pipe:[12]")),
+        )
+        runtime_mounts = (
+            [
+                (python_path, str(python_path)),
+                (extension, "/helpers/Brotli/_brotli.abi3.so"),
+                *((path, str(path)) for path in native_modules),
+                (runtime, "/lib/x86_64-linux-gnu/libc.so"),
+            ],
+            ["/helpers/Brotli", "/lib/x86_64-linux-gnu"],
+            [("libc.so", "a" * 64)],
+        )
+        with patch.object(harness, "resource", object()), patch.object(
+            harness.sys, "platform", "linux"
+        ), patch.object(
+            harness.sys, "executable", str(python_path)
+        ), patch.object(
+            harness.sysconfig, "get_path", return_value=str(stdlib)
+        ), patch.object(
+            harness, "runtime_mounts", return_value=runtime_mounts
+        ) as runtime_mounts_mock, patch.object(
+            harness, "run_sandboxed", return_value=result
+        ) as run_sandboxed, patch.object(harness, "_wait_child_gone", return_value=True), patch.object(
+            harness, "emit"
+        ):
+            size, digest = harness.build_synthetic_woff2(
+                [helper_root],
+                output_path,
+                readelf="readelf",
+                bwrap="bwrap",
+                prlimit="prlimit",
+                temp_root=self.root,
+                forbidden_roots=[],
+            )
+        self.assertEqual(output_path.read_bytes(), fixture)
+        self.assertEqual(size, len(fixture))
+        self.assertEqual(digest, hashlib.sha256(fixture).hexdigest())
+        kwargs = run_sandboxed.call_args.kwargs
+        self.assertTrue(kwargs["barrier"])
+        self.assertEqual(kwargs["stdout_limit"], harness.MAX_WOFF2_BYTES)
+        observed_runtime_binaries = {
+            str(item[0]) for item in runtime_mounts_mock.call_args.args[1]
+        }
+        self.assertTrue({str(path.resolve()) for path in native_modules}.issubset(observed_runtime_binaries))
+        targets = {target for _, target in kwargs["mounts"]}
+        self.assertIn("/helpers", targets)
+        self.assertIn(str(stdlib.resolve()), targets)
+        self.assertNotIn(str(self.root), " ".join(kwargs["command"][1:]))
+        self.assertNotIn("/home", targets)
+        self.assertNotIn("/workspace", targets)
+        self.assertNotIn("/run/secrets", targets)
+
+    def test_generator_fails_closed_when_sandbox_evidence_is_incomplete(self):
+        helper_root = self.root / "helpers"
+        helper_root.mkdir()
+        extension = helper_root / "_brotli.abi3.so"
+        extension.write_bytes(b"synthetic extension")
+        python_path = self.root / "python"
+        python_path.write_bytes(b"synthetic python")
+        stdlib = self.root / "stdlib"
+        stdlib.mkdir()
+        dynamic_module_dir = stdlib / "lib-dynload"
+        dynamic_module_dir.mkdir()
+        for module_name in ("_struct", "_hashlib"):
+            (dynamic_module_dir / (module_name + ".so")).write_bytes(b"synthetic native module")
+        output_path = self.root / "fixture.woff2"
+        result = harness.ProcessResult(
+            returncode=0,
+            child_exit_code=0,
+            stdout=b"wOF2" + b"x" * 60,
+            stderr=b"",
+            timed_out=False,
+            output_limit_hit=False,
+            stderr_limit_hit=False,
+            elapsed_seconds=0.2,
+            child_pid=1234,
+            namespace_evidence={"user": ("host", "sandbox")},
+            process_limits={"Max cpu time": ("5", "5")},
+            open_fds=((0, "pipe:[10]"), (1, "pipe:[11]"), (2, "pipe:[12]")),
+        )
+        with patch.object(harness, "resource", object()), patch.object(
+            harness.sys, "platform", "linux"
+        ), patch.object(
+            harness.sys, "executable", str(python_path)
+        ), patch.object(
+            harness.sysconfig, "get_path", return_value=str(stdlib)
+        ), patch.object(
+            harness,
+            "runtime_mounts",
+            return_value=([(python_path, str(python_path)), (extension, "/helpers/_brotli.abi3.so")], [], []),
+        ), patch.object(harness, "run_sandboxed", return_value=result), patch.object(
+            harness, "_wait_child_gone", return_value=True
+        ), patch.object(harness, "emit"):
+            with self.assertRaises(harness.BlockedError):
+                harness.build_synthetic_woff2(
+                    [helper_root],
+                    output_path,
+                    readelf="readelf",
+                    bwrap="bwrap",
+                    prlimit="prlimit",
+                    temp_root=self.root,
+                    forbidden_roots=[],
+                )
+        self.assertFalse(output_path.exists())
+
+    def test_generator_rejects_runtime_mount_from_checkout_or_home(self):
+        helper_root = self.root / "helpers"
+        helper_root.mkdir()
+        extension = helper_root / "_brotli.abi3.so"
+        extension.write_bytes(b"synthetic extension")
+        python_path = self.root / "python"
+        python_path.write_bytes(b"synthetic python")
+        stdlib = self.root / "stdlib"
+        stdlib.mkdir()
+        dynamic_module_dir = stdlib / "lib-dynload"
+        dynamic_module_dir.mkdir()
+        for module_name in ("_struct", "_hashlib"):
+            (dynamic_module_dir / (module_name + ".so")).write_bytes(b"synthetic native module")
+        output_path = self.root / "fixture.woff2"
+        with patch.object(harness, "resource", object()), patch.object(
+            harness.sys, "platform", "linux"
+        ), patch.object(
+            harness.sys, "executable", str(python_path)
+        ), patch.object(
+            harness.sysconfig, "get_path", return_value=str(stdlib)
+        ), patch.object(
+            harness,
+            "runtime_mounts",
+            return_value=([(python_path, str(python_path)), (extension, "/helpers/_brotli.abi3.so")], [], []),
+        ), patch.object(harness, "run_sandboxed") as run_sandboxed:
+            with self.assertRaisesRegex(
+                harness.BlockedError, "isolated_generator_host_path_mount_rejected"
+            ):
+                harness.build_synthetic_woff2(
+                    [helper_root],
+                    output_path,
+                    readelf="readelf",
+                    bwrap="bwrap",
+                    prlimit="prlimit",
+                    temp_root=self.root,
+                    forbidden_roots=[python_path],
+                )
+        run_sandboxed.assert_not_called()
+        self.assertFalse(output_path.exists())
 
     def test_diagnostics_redact_host_filesystem_paths_and_urls(self):
         diagnostic = harness._safe_diagnostic(
@@ -335,6 +539,161 @@ class OtsPreflightUnitTests(unittest.TestCase):
         self.assertNotIn("https://example.test", diagnostic)
         self.assertIn("<HOST_PATH>", diagnostic)
         self.assertIn("<URL>", diagnostic)
+
+
+class IsolationProbeDiagnosticTests(unittest.TestCase):
+    def _result(self, **overrides):
+        values = {
+            "returncode": 0,
+            "child_exit_code": 0,
+            "stdout": b"SANDBOX_PROBE_OK\n",
+            "stderr": b"",
+            "timed_out": False,
+            "output_limit_hit": False,
+            "stderr_limit_hit": False,
+            "elapsed_seconds": 0.1,
+            "child_pid": 1234,
+            "open_fds": (
+                (0, "pipe:[10]"),
+                (1, "pipe:[11]"),
+                (2, "pipe:[12]"),
+            ),
+        }
+        values.update(overrides)
+        return harness.ProcessResult(**values)
+
+    def _assert_blocked_with_reason(self, result, reason, *, child_gone=True):
+        with patch.object(harness, "_wait_child_gone", return_value=child_gone), patch.object(
+            harness, "emit"
+        ) as emitted:
+            with self.assertRaises(harness.BlockedError) as raised:
+                harness._validate_probe_output(result)
+        self.assertEqual(str(raised.exception), "runner_isolation_probe_failed")
+        call = next(
+            item
+            for item in emitted.call_args_list
+            if item.args and item.args[0] == "isolation_probe_diagnostic"
+        )
+        self.assertEqual(call.kwargs["observed"]["failure_reason"], reason)
+        return call.kwargs["observed"]
+
+    def test_probe_exit_code_map_covers_all_script_codes(self):
+        self.assertEqual(set(harness.PROBE_EXIT_REASONS), set(range(70, 85)))
+        self.assertEqual(
+            harness.PROBE_EXIT_REASONS[82], "unexpected_open_file_descriptor"
+        )
+
+    def test_fd_failure_emits_expected_and_observed_status_with_redaction(self):
+        result = self._result(
+            child_exit_code=82,
+            stdout=b"PROBE_FD_OPEN fd=3\n",
+            stderr=b"probe failed /home/runner/work/private/file " + b"token" + b"=" + b"not-for-logs",
+            open_fds=(
+                (0, "pipe:[10]"),
+                (1, "pipe:[11]"),
+                (2, "pipe:[12]"),
+                (3, "/home/runner/work/private/file"),
+            ),
+        )
+        observed = self._assert_blocked_with_reason(
+            result, "unexpected_open_file_descriptor"
+        )
+        self.assertEqual(observed["child_exit_reason"], "unexpected_open_file_descriptor")
+        self.assertEqual([item["fd"] for item in observed["open_fds"]], [0, 1, 2, 3])
+        self.assertIn("<HOST_PATH>", observed["open_fds"][3]["target"])
+        self.assertNotIn("/home/runner", observed["stderr"])
+        self.assertNotIn("not-for-logs", observed["stderr"])
+
+    def test_probe_timeout_limits_marker_fd_inventory_and_cleanup_fail_closed(self):
+        cases = (
+            ({"timed_out": True}, "probe_timeout", True),
+            ({"output_limit_hit": True}, "probe_stdout_limit_exceeded", True),
+            ({"stderr_limit_hit": True}, "probe_stderr_limit_exceeded", True),
+            ({"stdout": b""}, "probe_success_marker_missing", True),
+            (
+                {"open_fds": ((0, "pipe:[10]"), (1, "pipe:[11]"), (2, "pipe:[12]"), (3, "/dev/null"))},
+                "sandbox_open_fd_inventory_not_standard_only",
+                True,
+            ),
+            ({}, "sandbox_child_not_reaped", False),
+            ({"returncode": 1}, "bubblewrap_runner_exit_nonzero", True),
+            ({"child_exit_code": None}, "probe_child_exit_status_unavailable", True),
+        )
+        for overrides, reason, child_gone in cases:
+            with self.subTest(reason=reason):
+                self._assert_blocked_with_reason(
+                    self._result(**overrides), reason, child_gone=child_gone
+                )
+
+    def test_stale_glob_candidate_does_not_hide_or_fail_standard_fd_inventory(self):
+        result = self._result(
+            stdout=b"PROBE_FD_GLOB_STALE fd=3\nSANDBOX_PROBE_OK\n"
+        )
+        with patch.object(harness, "_wait_child_gone", return_value=True):
+            harness._validate_probe_output(result)
+
+    def test_fd_negative_control_opens_and_detects_a_real_descriptor(self):
+        self.assertIn("exec 3</dev/null", harness.FD_NEGATIVE_SCRIPT)
+        self.assertIn('[[ -L "/proc/self/fd/$fd" ]]', harness.FD_NEGATIVE_SCRIPT)
+        self.assertIn("FD_NEGATIVE_DETECTED fd=%s target_open=yes", harness.FD_NEGATIVE_SCRIPT)
+
+    def test_legacy_fd_glob_failure_is_attributed_only_to_a_new_candidate(self):
+        result = self._result(
+            child_exit_code=82,
+            stdout=b"LEGACY_FD_GLOB_CANDIDATE fd=3 target_open=no\n",
+            namespace_evidence={
+                name: ("host", "sandbox") for name in ("user", "pid", "net", "ipc", "uts", "mnt")
+            },
+            process_limits={"Max cpu time": ("5", "5")},
+        )
+        with patch.object(harness, "_wait_child_gone", return_value=True), patch.object(
+            harness, "emit"
+        ) as emitted:
+            conclusion = harness._validate_legacy_fd_glob_reproduction(result)
+        self.assertEqual(
+            conclusion, "legacy_predicate_rejects_shell_created_glob_candidate"
+        )
+        event = emitted.call_args.kwargs
+        self.assertEqual(event["pre_go_open_fds"], [0, 1, 2])
+        self.assertEqual(event["candidate_fd"], 3)
+        self.assertEqual(event["candidate_target_open"], "no")
+
+    def test_legacy_fd_glob_reproduction_rejects_inherited_descriptor(self):
+        result = self._result(
+            child_exit_code=82,
+            stdout=b"LEGACY_FD_GLOB_CANDIDATE fd=3 target_open=yes\n",
+            open_fds=(
+                (0, "pipe:[10]"),
+                (1, "pipe:[11]"),
+                (2, "pipe:[12]"),
+                (3, "/dev/null"),
+            ),
+            namespace_evidence={
+                name: ("host", "sandbox") for name in ("user", "pid", "net", "ipc", "uts", "mnt")
+            },
+            process_limits={"Max cpu time": ("5", "5")},
+        )
+        with patch.object(harness, "_wait_child_gone", return_value=True):
+            with self.assertRaisesRegex(
+                harness.BlockedError, "legacy_fd_glob_diagnostic_isolation_failed"
+            ):
+                harness._validate_legacy_fd_glob_reproduction(result)
+
+    def test_mount_namespace_is_part_of_mandatory_separation_evidence(self):
+        names = ("user", "pid", "net", "ipc", "uts", "mnt")
+        runner = {name: f"{name}:[1]" for name in names}
+        child = {name: f"{name}:[2]" for name in names}
+        with patch.object(harness, "_namespace_ids", side_effect=(runner, child)):
+            evidence = harness._verify_namespace_separation(1234)
+        self.assertEqual(set(evidence), set(names))
+        child_with_shared_mount = dict(child, mnt=runner["mnt"])
+        with patch.object(
+            harness, "_namespace_ids", side_effect=(runner, child_with_shared_mount)
+        ):
+            with self.assertRaisesRegex(
+                harness.BlockedError, "sandbox_namespace_not_separated_mnt"
+            ):
+                harness._verify_namespace_separation(1234)
 
 
 if __name__ == "__main__":
