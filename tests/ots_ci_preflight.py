@@ -2050,8 +2050,15 @@ def _run_ots_case(
 def _validate_missing_executable_result(result: ProcessResult) -> None:
     child_gone = _wait_child_gone(result.child_pid)
     failure_reasons = []
-    if result.child_exit_code != 127:
-        failure_reasons.append("missing_executable_child_exit_mismatch")
+    expected_diagnostic = (
+        b"execvp " in result.stderr and b"No such file or directory" in result.stderr
+    )
+    if result.returncode != 1:
+        failure_reasons.append("missing_executable_wrapper_exit_mismatch")
+    if result.child_exit_code is not None:
+        failure_reasons.append("missing_executable_unexpected_child_status")
+    if not expected_diagnostic:
+        failure_reasons.append("missing_executable_diagnostic_mismatch")
     if result.stdout:
         failure_reasons.append("missing_executable_stdout_not_empty")
     if result.timed_out:
@@ -2066,7 +2073,9 @@ def _validate_missing_executable_result(result: ProcessResult) -> None:
         emit(
             "sandbox_missing_executable_diagnostic",
             expected={
-                "child_exit_code": 127,
+                "wrapper_exit_code": 1,
+                "child_exit_code": None,
+                "execvp_not_found_diagnostic": True,
                 "stdout_bytes": 0,
                 "timed_out": False,
                 "output_limit_hit": False,
@@ -2090,9 +2099,10 @@ def _validate_missing_executable_result(result: ProcessResult) -> None:
         raise PreflightError("missing_executable_case_failed")
     emit(
         "sandbox_missing_executable",
-        expected_exit=127,
-        observed_exit=result.child_exit_code,
-        wrapper_exit_code=result.returncode,
+        expected_wrapper_exit=1,
+        observed_wrapper_exit=result.returncode,
+        child_exit_code=result.child_exit_code,
+        execvp_not_found_diagnostic=expected_diagnostic,
         accepted_output=False,
         diagnostic=_safe_diagnostic(result.stderr.decode("utf-8", errors="replace")),
     )

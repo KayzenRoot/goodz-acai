@@ -745,10 +745,10 @@ class IsolationProbeDiagnosticTests(unittest.TestCase):
 
     def test_missing_executable_result_requires_not_found_and_cleanup(self):
         result = self._result(
-            returncode=127,
-            child_exit_code=127,
+            returncode=1,
+            child_exit_code=None,
             stdout=b"",
-            stderr=b"exec failed: /ots/missing-ots-sanitize: not found\n",
+            stderr=b"bwrap: execvp /ots/missing-ots-sanitize: No such file or directory\n",
         )
         with patch.object(harness, "_wait_child_gone", return_value=True), patch.object(
             harness, "emit"
@@ -756,13 +756,16 @@ class IsolationProbeDiagnosticTests(unittest.TestCase):
             harness._validate_missing_executable_result(result)
         event = emitted.call_args
         self.assertEqual(event.args[0], "sandbox_missing_executable")
-        self.assertEqual(event.kwargs["observed_exit"], 127)
-        self.assertEqual(event.kwargs["wrapper_exit_code"], 127)
+        self.assertEqual(event.kwargs["observed_wrapper_exit"], 1)
+        self.assertIsNone(event.kwargs["child_exit_code"])
+        self.assertTrue(event.kwargs["execvp_not_found_diagnostic"])
         self.assertNotIn("/ots/", event.kwargs["diagnostic"])
 
     def test_missing_executable_failures_emit_bounded_reasons_and_block(self):
         cases = (
-            ({"child_exit_code": 126}, "missing_executable_child_exit_mismatch", True),
+            ({"returncode": 2}, "missing_executable_wrapper_exit_mismatch", True),
+            ({"child_exit_code": 127}, "missing_executable_unexpected_child_status", True),
+            ({"stderr": b"unexpected"}, "missing_executable_diagnostic_mismatch", True),
             ({"stdout": b"unexpected"}, "missing_executable_stdout_not_empty", True),
             ({"timed_out": True}, "missing_executable_timed_out", True),
             ({"output_limit_hit": True}, "missing_executable_stdout_limit_exceeded", True),
@@ -770,7 +773,12 @@ class IsolationProbeDiagnosticTests(unittest.TestCase):
             ({}, "missing_executable_child_not_reaped", False),
         )
         for overrides, reason, child_gone in cases:
-            values = {"returncode": 127, "child_exit_code": 127, "stdout": b""}
+            values = {
+                "returncode": 1,
+                "child_exit_code": None,
+                "stdout": b"",
+                "stderr": b"bwrap: execvp /ots/missing-ots-sanitize: No such file or directory\n",
+            }
             values.update(overrides)
             result = self._result(**values)
             with self.subTest(reason=reason), patch.object(
