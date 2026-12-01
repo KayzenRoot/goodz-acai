@@ -80,6 +80,7 @@ MAX_HOST_OUTPUT = 8_192
 MEMORY_LIMIT_BYTES = 128 * 1024 * 1024
 CPU_LIMIT_SECONDS = 5
 SIGXCPU_EXIT_CODE = 128 + 24  # Linux x86_64 signal number for SIGXCPU.
+SIGKILL_EXIT_CODE = 128 + 9  # Linux x86_64 signal number for the CPU hard limit.
 WALL_LIMIT_SECONDS = 8.0
 
 REDIRECT_HOSTS = {
@@ -2111,10 +2112,16 @@ def _validate_missing_executable_result(result: ProcessResult) -> None:
 
 def _validate_cpu_limit_result(result: ProcessResult) -> None:
     child_gone = _wait_child_gone(result.child_pid)
-    expected_child_exit = SIGXCPU_EXIT_CODE
+    signal_names = {
+        SIGXCPU_EXIT_CODE: "SIGXCPU_SOFT_LIMIT",
+        SIGKILL_EXIT_CODE: "SIGKILL_HARD_LIMIT",
+    }
+    observed_signal = signal_names.get(result.child_exit_code)
     failure_reasons = []
-    if result.child_exit_code != expected_child_exit:
+    if observed_signal is None:
         failure_reasons.append("cpu_limit_child_exit_mismatch")
+    if result.child_exit_code == SIGKILL_EXIT_CODE and result.elapsed_seconds < 1.5:
+        failure_reasons.append("cpu_limit_hard_kill_before_hard_limit")
     if result.timed_out:
         failure_reasons.append("cpu_limit_wall_timeout")
     if result.output_limit_hit:
@@ -2123,6 +2130,10 @@ def _validate_cpu_limit_result(result: ProcessResult) -> None:
         failure_reasons.append("cpu_limit_stderr_limit_exceeded")
     if not 0.5 <= result.elapsed_seconds <= 3.5:
         failure_reasons.append("cpu_limit_elapsed_out_of_bounds")
+    if result.stdout:
+        failure_reasons.append("cpu_limit_unexpected_stdout")
+    if result.stderr:
+        failure_reasons.append("cpu_limit_unexpected_stderr")
     expected_limits = ("1", "2")
     if result.process_limits is None:
         failure_reasons.append("cpu_limit_process_limits_unavailable")
@@ -2144,11 +2155,17 @@ def _validate_cpu_limit_result(result: ProcessResult) -> None:
         "child_reaped": child_gone,
     }
     expected = {
-        "child_exit_code": expected_child_exit,
+        "child_exit_codes": {
+            str(SIGXCPU_EXIT_CODE): "SIGXCPU_SOFT_LIMIT",
+            str(SIGKILL_EXIT_CODE): "SIGKILL_HARD_LIMIT",
+        },
         "timed_out": False,
         "output_limit_hit": False,
         "stderr_limit_hit": False,
         "elapsed_seconds_between": [0.5, 3.5],
+        "hard_kill_elapsed_seconds_at_least": 1.5,
+        "stdout_bytes": 0,
+        "stderr_bytes": 0,
         "process_limits": {"Max cpu time": expected_limits},
         "child_reaped": True,
     }
@@ -2161,8 +2178,9 @@ def _validate_cpu_limit_result(result: ProcessResult) -> None:
         expected_hard_seconds=2,
         observed_elapsed_seconds=round(result.elapsed_seconds, 2),
         observed_child_exit=result.child_exit_code,
+        observed_signal=observed_signal,
         observed_soft_hard=expected_limits,
-        result="SIGXCPU",
+        result="cpu_limit_signal_enforced",
         child_reaped=child_gone,
     )
 

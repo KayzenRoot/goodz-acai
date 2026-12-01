@@ -928,14 +928,35 @@ class CpuLimitDiagnosticTests(unittest.TestCase):
         event = emitted.call_args
         self.assertEqual(event.args[0], "sandbox_cpu_limit")
         self.assertEqual(event.kwargs["observed_child_exit"], harness.SIGXCPU_EXIT_CODE)
+        self.assertEqual(event.kwargs["observed_signal"], "SIGXCPU_SOFT_LIMIT")
         self.assertTrue(event.kwargs["child_reaped"])
+
+    def test_cpu_limit_hard_sigkill_at_configured_limit_is_verified(self):
+        result = self._result(
+            child_exit_code=harness.SIGKILL_EXIT_CODE,
+            elapsed_seconds=2.026,
+        )
+        with patch.object(harness, "_wait_child_gone", return_value=True), patch.object(
+            harness, "emit"
+        ) as emitted:
+            harness._validate_cpu_limit_result(result)
+        event = emitted.call_args
+        self.assertEqual(event.args[0], "sandbox_cpu_limit")
+        self.assertEqual(event.kwargs["observed_signal"], "SIGKILL_HARD_LIMIT")
 
     def test_cpu_limit_negative_observations_fail_closed_with_bounded_reasons(self):
         cases = (
             ({"child_exit_code": 0}, "cpu_limit_child_exit_mismatch", True),
+            (
+                {"child_exit_code": harness.SIGKILL_EXIT_CODE, "elapsed_seconds": 0.2},
+                "cpu_limit_hard_kill_before_hard_limit",
+                True,
+            ),
             ({"timed_out": True}, "cpu_limit_wall_timeout", True),
             ({"output_limit_hit": True}, "cpu_limit_stdout_limit_exceeded", True),
             ({"stderr_limit_hit": True}, "cpu_limit_stderr_limit_exceeded", True),
+            ({"stdout": b"unexpected"}, "cpu_limit_unexpected_stdout", True),
+            ({"stderr": b"unexpected"}, "cpu_limit_unexpected_stderr", True),
             ({"elapsed_seconds": 0.1}, "cpu_limit_elapsed_out_of_bounds", True),
             ({"elapsed_seconds": 4.0}, "cpu_limit_elapsed_out_of_bounds", True),
             ({"process_limits": None}, "cpu_limit_process_limits_unavailable", True),
