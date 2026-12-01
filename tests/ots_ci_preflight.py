@@ -17,6 +17,7 @@ import stat
 import struct
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import time
 import urllib.error
@@ -172,6 +173,12 @@ def _safe_text(value: object) -> str:
     text = re.sub(r"(?i)[A-Z]:\\Users\\[^\\\s]+(?:\\[^\s:]*)*", "<HOST_PATH>", text)
     text = re.sub(r"/(?:home|runner)/[^\s:]+", "<HOST_PATH>", text)
     text = "".join(char if char in "\t\n\r" or ord(char) >= 32 else "?" for char in text)
+    return text[:2_000]
+
+
+def _safe_diagnostic(value: object) -> str:
+    text = _safe_text(value)
+    text = re.sub(r"(?<![A-Za-z0-9_])/(?:[^\s:/]+/)*[^\s:/]+", "<HOST_PATH>", text)
     return text[:2_000]
 
 
@@ -1288,16 +1295,27 @@ def inspect_sfnt(data: bytes) -> tuple[int, int]:
     return table_count, glyph_count
 
 
+def _generator_environment() -> dict[str, str]:
+    python_libdir = sysconfig.get_config_var("LIBDIR")
+    if not isinstance(python_libdir, str) or not python_libdir:
+        raise BlockedError("python_runtime_library_dir_unavailable")
+    python_libdir_path = Path(python_libdir).resolve(strict=True)
+    if not python_libdir_path.is_dir():
+        raise BlockedError("python_runtime_library_dir_unavailable")
+    return {
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "LD_LIBRARY_PATH": str(python_libdir_path),
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONNOUSERSITE": "1",
+    }
+
+
 def build_synthetic_woff2(helper_roots: list[Path], output_path: Path) -> tuple[int, str]:
     if resource is None or sys.platform != "linux":
         raise BlockedError("bounded_linux_generator_unavailable")
     script_path = output_path.parent / "generate_synthetic_fixture.py"
     script_path.write_text(GENERATOR_SOURCE, encoding="utf-8", newline="\n")
-    environment = {
-        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-        "PYTHONDONTWRITEBYTECODE": "1",
-        "PYTHONNOUSERSITE": "1",
-    }
+    environment = _generator_environment()
     helper_root = Path(os.path.commonpath([str(root) for root in helper_roots]))
     try:
         result = run_bounded_host(
@@ -1316,6 +1334,16 @@ def build_synthetic_woff2(helper_roots: list[Path], output_path: Path) -> tuple[
         or result.stderr_limit_hit
         or not output_path.is_file()
     ):
+        emit(
+            "synthetic_fixture_generator_failure",
+            return_code=result.returncode,
+            child_exit_code=result.child_exit_code,
+            timed_out=result.timed_out,
+            output_limit_hit=result.output_limit_hit,
+            stderr_limit_hit=result.stderr_limit_hit,
+            stderr_bytes=len(result.stderr),
+            diagnostic=_safe_diagnostic(result.stderr.decode("utf-8", errors="replace")),
+        )
         raise PreflightError("synthetic_woff2_generation_failed")
     size = output_path.stat().st_size
     if size < 48 or size > MAX_WOFF2_BYTES:

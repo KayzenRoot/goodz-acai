@@ -308,6 +308,26 @@ class OtsPreflightUnitTests(unittest.TestCase):
             ("134217728", "134217728"),
         )
 
+    def test_generator_runtime_environment_is_minimal_and_resolves_python_library(self):
+        python_library = self.root / "python-lib"
+        python_library.mkdir()
+        with patch.object(harness.sysconfig, "get_config_var", return_value=str(python_library)):
+            environment = harness._generator_environment()
+        self.assertEqual(
+            set(environment),
+            {"PATH", "LD_LIBRARY_PATH", "PYTHONDONTWRITEBYTECODE", "PYTHONNOUSERSITE"},
+        )
+        self.assertEqual(environment["LD_LIBRARY_PATH"], str(python_library.resolve()))
+
+    def test_diagnostics_redact_host_filesystem_paths_and_urls(self):
+        diagnostic = harness._safe_diagnostic(
+            "load failed /opt/hostedtoolcache/python/lib https://example.test/file"
+        )
+        self.assertNotIn("/opt/hostedtoolcache", diagnostic)
+        self.assertNotIn("https://example.test", diagnostic)
+        self.assertIn("<HOST_PATH>", diagnostic)
+        self.assertIn("<URL>", diagnostic)
+
 
 if __name__ == "__main__":
     unittest.main()
