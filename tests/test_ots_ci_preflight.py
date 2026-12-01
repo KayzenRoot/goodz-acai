@@ -319,6 +319,14 @@ class OtsPreflightUnitTests(unittest.TestCase):
         )
         self.assertEqual(environment["LD_LIBRARY_PATH"], str(python_library.resolve()))
 
+    def test_generator_command_uses_inline_synthetic_code(self):
+        helper_root = self.root / "helpers"
+        output_path = self.root / "fixture.woff2"
+        command = harness._generator_command(helper_root, output_path)
+        self.assertEqual(command[:3], [harness.sys.executable, "-I", "-c"])
+        self.assertEqual(command[3], harness.GENERATOR_SOURCE)
+        self.assertEqual(command[4:], [str(helper_root), str(output_path)])
+
     def test_diagnostics_redact_host_filesystem_paths_and_urls(self):
         diagnostic = harness._safe_diagnostic(
             "load failed /opt/hostedtoolcache/python/lib https://example.test/file"

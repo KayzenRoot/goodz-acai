@@ -1310,16 +1310,25 @@ def _generator_environment() -> dict[str, str]:
     }
 
 
+def _generator_command(helper_root: Path, output_path: Path) -> list[str]:
+    return [
+        sys.executable,
+        "-I",
+        "-c",
+        GENERATOR_SOURCE,
+        str(helper_root),
+        str(output_path),
+    ]
+
+
 def build_synthetic_woff2(helper_roots: list[Path], output_path: Path) -> tuple[int, str]:
     if resource is None or sys.platform != "linux":
         raise BlockedError("bounded_linux_generator_unavailable")
-    script_path = output_path.parent / "generate_synthetic_fixture.py"
-    script_path.write_text(GENERATOR_SOURCE, encoding="utf-8", newline="\n")
     environment = _generator_environment()
     helper_root = Path(os.path.commonpath([str(root) for root in helper_roots]))
     try:
         result = run_bounded_host(
-            [sys.executable, "-I", str(script_path), str(helper_root), str(output_path)],
+            _generator_command(helper_root, output_path),
             timeout_seconds=WALL_LIMIT_SECONDS,
             output_limit=MAX_HOST_OUTPUT,
             env=environment,
