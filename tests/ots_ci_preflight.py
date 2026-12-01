@@ -1706,7 +1706,7 @@ def fixture_negatives(valid: bytes) -> dict[str, bytes]:
     bad_magic = bytearray(valid)
     bad_magic[0:4] = b"BAD!"
     bad_structure = bytearray(valid)
-    struct.pack_into(">H", bad_structure, 14, 1)  # WOFF2 reserved field must be zero.
+    struct.pack_into(">H", bad_structure, 12, 0xFFFF)  # Impossible table directory for this bounded fixture.
     return {
         "bad_magic": bytes(bad_magic),
         "truncated": valid[:-1],

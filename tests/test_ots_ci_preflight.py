@@ -222,13 +222,15 @@ class OtsPreflightUnitTests(unittest.TestCase):
             harness.validate_wheel(path, path.stat().st_size, "0" * 64, "fontTools")
 
     def test_synthetic_negative_fixtures_are_specific(self):
-        valid = b"wOF2" + b"\x00" * 60
+        valid_header = bytearray(b"wOF2" + b"\x00" * 60)
+        struct.pack_into(">H", valid_header, 12, 1)
+        valid = bytes(valid_header)
         negatives = harness.fixture_negatives(valid)
         self.assertEqual(set(negatives), {"bad_magic", "truncated", "trailing_byte", "invalid_structure"})
         self.assertNotEqual(negatives["bad_magic"][:4], b"wOF2")
         self.assertEqual(len(negatives["truncated"]), len(valid) - 1)
         self.assertEqual(len(negatives["trailing_byte"]), len(valid) + 1)
-        self.assertEqual(negatives["invalid_structure"][14:16], b"\x00\x01")
+        self.assertEqual(negatives["invalid_structure"][12:14], b"\xff\xff")
 
     def test_fixture_negative_generator_rejects_invalid_base(self):
         with self.assertRaises(harness.IntegrityError):
