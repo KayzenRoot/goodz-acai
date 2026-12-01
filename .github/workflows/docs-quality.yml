@@ -161,3 +161,10 @@ jobs:
 
       - name: Reinstall and compare a second clean static build
         run: SOURCE_COMMIT="$(git rev-parse HEAD)" python tests/rebuild_compare.py --first-manifest "$RUNNER_TEMP/goodz-export-build-a.txt" --second-manifest "$RUNNER_TEMP/goodz-export-build-b.txt"
+
+      - name: C1-CI-001 isolated OTS preflight (PR #10 only)
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'pull_request_review') && github.event.pull_request.number == 10 }}
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python tests/ots_ci_preflight.py

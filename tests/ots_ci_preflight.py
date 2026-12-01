@@ -1,0 +1,1974 @@
+#!/usr/bin/env python3
+"""Isolated, synthetic-only OTS 9.3.0 runner for WEB-IMP-004/C1-CI-001."""
+
+from __future__ import annotations
+
+import ctypes
+import errno
+import hashlib
+import json
+import os
+import platform
+import re
+import selectors
+import shutil
+import signal
+import stat
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+from dataclasses import dataclass, replace
+from pathlib import Path, PurePosixPath
+from typing import Callable
+
+try:
+    import resource
+except ImportError:  # pragma: no cover - the CI target is Linux
+    resource = None
+
+
+OTS_URL = (
+    "https://github.com/khaledhosny/ots/releases/download/v9.3.0/"
+    "ots-9.3.0-Linux.zip"
+)
+OTS_ARCHIVE_BYTES = 3_803_247
+OTS_ARCHIVE_SHA256 = "1caab4037806688203efd124b97443694794ca69a3dddd9a42b4833a4f8c4967"
+OTS_BINARY_BYTES = 973_272
+OTS_BINARY_SHA256 = "cab3c8d1b83a1745cb38672a899474411e4aaa98bad6f4ac6066a20a42622457"
+OTS_IDEMPOTENT_BYTES = 2_025_944
+OTS_IDEMPOTENT_SHA256 = "ae1e5c891ad3d344a3541db84a7eb673b141c7e827dedc538d0486ca49a06094"
+
+FONTTOOLS_URL = (
+    "https://files.pythonhosted.org/packages/c7/93/"
+    "0dd45cd283c32dea1545151d8c3637b4b8c53cdb3a625aeb2885b184d74d/"
+    "fonttools-4.60.1-py3-none-any.whl"
+)
+FONTTOOLS_BYTES = 1_143_175
+FONTTOOLS_SHA256 = "906306ac7afe2156fcf0042173d6ebbb05416af70f6b370967b47f8f00103bbb"
+BROTLI_URL = (
+    "https://files.pythonhosted.org/packages/ab/fb/"
+    "0517cea182219d6768113a38167ef6d4eb157a033178cc938033a552ed6d/"
+    "Brotli-1.1.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+)
+BROTLI_BYTES = 2_919_252
+BROTLI_SHA256 = "d0c5516f0aed654134a2fc936325cc2e642f8a0e096d075209672eb321cff408"
+
+ARCHIVE_MEMBERS = {
+    "ots-9.3.0-Linux/": (0, "directory"),
+    "ots-9.3.0-Linux/ots-side-by-side": (2_025_944, "file"),
+    "ots-9.3.0-Linux/ots-sanitize": (OTS_BINARY_BYTES, "file"),
+    "ots-9.3.0-Linux/ots-idempotent": (OTS_IDEMPOTENT_BYTES, "file"),
+    "ots-9.3.0-Linux/ots-perf": (965_080, "file"),
+    "ots-9.3.0-Linux/ots-validator-checker": (2_025_944, "file"),
+}
+
+MAX_WOFF2_BYTES = 57_344
+MAX_SFNT_BYTES = 188_416
+MAX_OTS_OUTPUT_BYTES = 192_512
+MAX_TABLES = 20
+MAX_GLYPHS = 520
+MAX_SCRATCH_BYTES = 1_048_576
+MAX_STDERR_BYTES = 16_384
+MAX_HOST_OUTPUT = 8_192
+MEMORY_LIMIT_BYTES = 128 * 1024 * 1024
+CPU_LIMIT_SECONDS = 5
+WALL_LIMIT_SECONDS = 8.0
+
+REDIRECT_HOSTS = {
+    "github.com",
+    "release-assets.githubusercontent.com",
+    "objects.githubusercontent.com",
+    "files.pythonhosted.org",
+}
+
+# x86_64 Linux syscall numbers. A runner on any other architecture is rejected.
+DENIED_SYSCALLS = frozenset(
+    {
+        16,  # ioctl: no inherited terminal or device-control escape
+        41,  # socket
+        42,  # connect
+        43,  # accept
+        44,  # sendto
+        45,  # recvfrom
+        46,  # sendmsg
+        47,  # recvmsg
+        48,  # shutdown
+        49,  # bind
+        50,  # listen
+        51,  # getsockname
+        52,  # getpeername
+        53,  # socketpair
+        54,  # setsockopt
+        55,  # getsockopt
+        56,  # clone
+        57,  # fork
+        58,  # vfork
+        101,  # ptrace
+        155,  # pivot_root
+        157,  # prctl
+        165,  # mount
+        166,  # umount2
+        248,  # add_key
+        249,  # request_key
+        250,  # keyctl
+        272,  # unshare
+        288,  # accept4
+        298,  # perf_event_open
+        299,  # recvmmsg
+        307,  # sendmmsg
+        308,  # setns
+        317,  # seccomp
+        321,  # bpf
+        323,  # userfaultfd
+        425,  # io_uring_setup
+        435,  # clone3
+    }
+)
+
+AUDIT_ARCH_X86_64 = 0xC000003E
+SECCOMP_RET_KILL_PROCESS = 0x80000000
+SECCOMP_RET_ERRNO = 0x00050000
+SECCOMP_RET_ALLOW = 0x7FFF0000
+EPERM_ACTION = SECCOMP_RET_ERRNO | errno.EPERM
+
+
+class PreflightError(RuntimeError):
+    """A required integrity or behavioral assertion failed."""
+
+
+class BlockedError(RuntimeError):
+    """The runner cannot provide a required isolation primitive."""
+
+
+class IntegrityError(PreflightError):
+    """An artifact did not pass a pre-execution integrity gate."""
+
+
+@dataclass(frozen=True)
+class ProcessResult:
+    returncode: int | None
+    child_exit_code: int | None
+    stdout: bytes
+    stderr: bytes
+    timed_out: bool
+    output_limit_hit: bool
+    stderr_limit_hit: bool
+    elapsed_seconds: float
+    child_pid: int | None
+    namespace_evidence: dict[str, tuple[str, str]] | None = None
+    process_limits: dict[str, tuple[str, str]] | None = None
+
+
+def _safe_text(value: object) -> str:
+    text = str(value)
+    text = re.sub(r"https?://[^\s]+", "<URL>", text)
+    text = re.sub(r"(?i)(token|secret|password|authorization)=([^&\s]+)", r"\1=<REDACTED>", text)
+    text = re.sub(r"(?i)[A-Z]:\\Users\\[^\\\s]+(?:\\[^\s:]*)*", "<HOST_PATH>", text)
+    text = re.sub(r"/(?:home|runner)/[^\s:]+", "<HOST_PATH>", text)
+    text = "".join(char if char in "\t\n\r" or ord(char) >= 32 else "?" for char in text)
+    return text[:2_000]
+
+
+def _safe_value(value: object) -> object:
+    if isinstance(value, dict):
+        return {str(key): _safe_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_safe_value(item) for item in value]
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    return _safe_text(value)
+
+
+def emit(event: str, **fields: object) -> None:
+    payload = {"event": event, **{key: _safe_value(value) for key, value in fields.items()}}
+    print("C1_CI_001 " + json.dumps(payload, ensure_ascii=True, sort_keys=True), flush=True)
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_artifact(path: Path, expected_size: int, expected_sha256: str) -> tuple[int, str]:
+    size = path.stat().st_size
+    digest = sha256_file(path)
+    if size != expected_size or digest != expected_sha256:
+        raise IntegrityError("artifact_size_or_sha256_mismatch")
+    return size, digest
+
+
+def execute_only_after_verification(
+    path: Path,
+    expected_size: int,
+    expected_sha256: str,
+    executor: Callable[[Path], object],
+) -> object:
+    verify_artifact(path, expected_size, expected_sha256)
+    return executor(path)
+
+
+class HTTPSOnlyRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, file_pointer, code, message, headers, new_url):
+        parsed = urllib.parse.urlsplit(new_url)
+        host = (parsed.hostname or "").lower()
+        if parsed.scheme != "https" or host not in REDIRECT_HOSTS or parsed.username or parsed.password:
+            raise IntegrityError("redirect_scheme_or_host_rejected")
+        return super().redirect_request(request, file_pointer, code, message, headers, new_url)
+
+
+def download_fixed(
+    url: str,
+    destination: Path,
+    expected_size: int,
+    expected_sha256: str,
+    allowed_hosts: set[str],
+    label: str,
+) -> tuple[int, str]:
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https" or (parsed.hostname or "").lower() not in allowed_hosts:
+        raise IntegrityError("pinned_url_scheme_or_host_rejected")
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "goodz-web-imp-004-c1-ci-001/1"},
+        method="GET",
+    )
+    opener = urllib.request.build_opener(HTTPSOnlyRedirect())
+    total = 0
+    try:
+        with opener.open(request, timeout=20) as response:
+            final_url = urllib.parse.urlsplit(response.geturl())
+            if (
+                final_url.scheme != "https"
+                or (final_url.hostname or "").lower() not in allowed_hosts
+                or final_url.username
+                or final_url.password
+            ):
+                raise IntegrityError("final_download_host_rejected")
+            declared = response.headers.get("Content-Length")
+            if declared is not None and declared.isdigit() and int(declared) > expected_size:
+                raise IntegrityError("download_declared_size_exceeded")
+            with destination.open("xb") as output:
+                while True:
+                    chunk = response.read(64 * 1024)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > expected_size:
+                        raise IntegrityError("download_size_limit_exceeded")
+                    output.write(chunk)
+    except IntegrityError:
+        raise
+    except (OSError, urllib.error.URLError, TimeoutError):
+        raise PreflightError("pinned_download_failed") from None
+    if total != expected_size:
+        raise IntegrityError("download_size_mismatch")
+    result = verify_artifact(destination, expected_size, expected_sha256)
+    emit(
+        "download_verified",
+        artifact=label,
+        bytes=result[0],
+        sha256=result[1],
+        final_host=(final_url.hostname or "").lower(),
+        redirects_require_https=True,
+    )
+    return result
+
+
+def _zip_name_is_safe(name: str) -> bool:
+    if not name or "\\" in name or "\x00" in name or name.startswith("/"):
+        return False
+    raw_name = name[:-1] if name.endswith("/") else name
+    parts = raw_name.split("/")
+    if any(part in {"", ".", ".."} for part in parts):
+        return False
+    if parts and re.match(r"^[A-Za-z]:", parts[0]):
+        return False
+    return True
+
+
+def validate_zip_layout(
+    archive_path: Path,
+    expected_members: dict[str, tuple[int, str]],
+    *,
+    maximum_uncompressed_bytes: int,
+    maximum_members: int = 128,
+) -> dict[str, zipfile.ZipInfo]:
+    try:
+        archive = zipfile.ZipFile(archive_path, "r")
+    except (OSError, zipfile.BadZipFile):
+        raise IntegrityError("archive_container_invalid") from None
+    with archive:
+        infos = archive.infolist()
+        if not infos or len(infos) > maximum_members:
+            raise IntegrityError("archive_member_count_rejected")
+        names: set[str] = set()
+        normalized_names: set[str] = set()
+        total = 0
+        found: dict[str, zipfile.ZipInfo] = {}
+        for info in infos:
+            if not _zip_name_is_safe(info.filename) or info.filename in names:
+                raise IntegrityError("archive_path_or_duplicate_rejected")
+            names.add(info.filename)
+            normalized = info.filename.rstrip("/").casefold()
+            if normalized in normalized_names:
+                raise IntegrityError("archive_path_collision_rejected")
+            normalized_names.add(normalized)
+            expected = expected_members.get(info.filename)
+            if expected is None:
+                raise IntegrityError("archive_unexpected_member")
+            expected_size, expected_kind = expected
+            is_dir = info.is_dir()
+            mode = (info.external_attr >> 16) & 0xFFFF
+            file_type = stat.S_IFMT(mode)
+            kind = "directory" if is_dir else "file"
+            if (
+                kind != expected_kind
+                or info.file_size != expected_size
+                or (file_type not in {0, stat.S_IFDIR} if is_dir else file_type not in {0, stat.S_IFREG})
+                or info.flag_bits & 0x1
+            ):
+                raise IntegrityError("archive_member_type_or_size_rejected")
+            total += info.file_size
+            if total > maximum_uncompressed_bytes:
+                raise IntegrityError("archive_expansion_limit_exceeded")
+            found[info.filename] = info
+        if names != set(expected_members):
+            raise IntegrityError("archive_member_set_incomplete")
+        # Decompress and CRC-check only after the digest, exact names and sizes pass.
+        try:
+            for info in infos:
+                with archive.open(info, "r") as source:
+                    consumed = 0
+                    while True:
+                        chunk = source.read(64 * 1024)
+                        if not chunk:
+                            break
+                        consumed += len(chunk)
+                        if consumed > info.file_size:
+                            raise IntegrityError("archive_member_expansion_mismatch")
+                    if consumed != info.file_size:
+                        raise IntegrityError("archive_member_crc_or_size_invalid")
+        except (zipfile.BadZipFile, RuntimeError, OSError):
+            raise IntegrityError("archive_member_crc_or_size_invalid") from None
+        return found
+
+
+def extract_verified_member(
+    archive_path: Path,
+    info: zipfile.ZipInfo,
+    destination: Path,
+    expected_size: int,
+    expected_sha256: str,
+) -> tuple[int, str]:
+    digest = hashlib.sha256()
+    size = 0
+    try:
+        with zipfile.ZipFile(archive_path, "r") as archive:
+            with archive.open(info, "r") as source, destination.open("xb") as output:
+                while True:
+                    chunk = source.read(64 * 1024)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > expected_size:
+                        raise IntegrityError("executable_expansion_limit_exceeded")
+                    digest.update(chunk)
+                    output.write(chunk)
+    except IntegrityError:
+        destination.unlink(missing_ok=True)
+        raise
+    except (OSError, zipfile.BadZipFile, RuntimeError):
+        destination.unlink(missing_ok=True)
+        raise IntegrityError("executable_extraction_failed") from None
+    result = (size, digest.hexdigest())
+    if result != (expected_size, expected_sha256):
+        destination.unlink(missing_ok=True)
+        raise IntegrityError("executable_size_or_sha256_mismatch")
+    destination.chmod(0o555)
+    return result
+
+
+def validate_elf_x86_64(path: Path) -> tuple[str, str | None]:
+    data = path.read_bytes()
+    if (
+        len(data) < 64
+        or data[:4] != b"\x7fELF"
+        or data[4] != 2
+        or data[5] != 1
+        or struct.unpack_from("<H", data, 18)[0] != 62
+    ):
+        raise IntegrityError("ots_elf_architecture_rejected")
+    if b"9.3.0" not in data:
+        raise IntegrityError("ots_version_marker_missing")
+    phoff = struct.unpack_from("<Q", data, 32)[0]
+    phentsize = struct.unpack_from("<H", data, 54)[0]
+    phnum = struct.unpack_from("<H", data, 56)[0]
+    if phentsize < 56 or phnum > 128 or phoff + phentsize * phnum > len(data):
+        raise IntegrityError("ots_elf_program_headers_invalid")
+    interpreter = None
+    for index in range(phnum):
+        entry = data[phoff + index * phentsize : phoff + (index + 1) * phentsize]
+        p_type, _, p_offset, _, _, p_filesz, _, _ = struct.unpack_from("<IIQQQQQQ", entry)
+        if p_type == 3:
+            if p_filesz < 2 or p_filesz > 512 or p_offset + p_filesz > len(data):
+                raise IntegrityError("ots_elf_interpreter_invalid")
+            raw = data[p_offset : p_offset + p_filesz].split(b"\0", 1)[0]
+            try:
+                interpreter = raw.decode("ascii")
+            except UnicodeDecodeError:
+                raise IntegrityError("ots_elf_interpreter_invalid") from None
+            if not interpreter.startswith("/"):
+                raise IntegrityError("ots_elf_interpreter_invalid")
+            break
+    return "x86_64", interpreter
+
+
+def validate_wheel(path: Path, expected_size: int, expected_sha256: str, distribution: str) -> Path:
+    verify_artifact(path, expected_size, expected_sha256)
+    root = path.parent / (distribution.lower() + "-extracted")
+    root.mkdir(mode=0o700)
+    metadata_text = None
+    license_texts: list[str] = []
+    try:
+        with zipfile.ZipFile(path, "r") as archive:
+            infos = archive.infolist()
+            if not infos or len(infos) > 2_000:
+                raise IntegrityError("wheel_member_count_rejected")
+            seen: set[str] = set()
+            normalized_names: set[str] = set()
+            total = 0
+            for info in infos:
+                if not _zip_name_is_safe(info.filename) or info.filename in seen:
+                    raise IntegrityError("wheel_path_or_duplicate_rejected")
+                seen.add(info.filename)
+                normalized = info.filename.rstrip("/").casefold()
+                if normalized in normalized_names:
+                    raise IntegrityError("wheel_path_collision_rejected")
+                normalized_names.add(normalized)
+                mode = (info.external_attr >> 16) & 0xFFFF
+                file_type = stat.S_IFMT(mode)
+                if info.is_dir():
+                    if file_type not in {0, stat.S_IFDIR}:
+                        raise IntegrityError("wheel_directory_type_rejected")
+                elif file_type not in {0, stat.S_IFREG}:
+                    raise IntegrityError("wheel_special_file_rejected")
+                total += info.file_size
+                if info.file_size > 10 * 1024 * 1024 or total > 30 * 1024 * 1024:
+                    raise IntegrityError("wheel_expansion_limit_exceeded")
+            for info in infos:
+                target = root.joinpath(*PurePosixPath(info.filename).parts)
+                if info.is_dir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                content = bytearray()
+                with archive.open(info, "r") as source, target.open("xb") as output:
+                    while True:
+                        chunk = source.read(64 * 1024)
+                        if not chunk:
+                            break
+                        content.extend(chunk)
+                        output.write(chunk)
+                if len(content) != info.file_size:
+                    raise IntegrityError("wheel_member_size_mismatch")
+                if info.filename.endswith(".dist-info/METADATA"):
+                    metadata_text = bytes(content).decode("utf-8", errors="strict")
+                if PurePosixPath(info.filename).name.upper() in {
+                    "LICENSE",
+                    "LICENSE.TXT",
+                    "COPYING",
+                    "COPYING.TXT",
+                }:
+                    license_texts.append(bytes(content).decode("utf-8", errors="replace"))
+    except IntegrityError:
+        shutil.rmtree(root, ignore_errors=True)
+        raise
+    except (OSError, UnicodeError, zipfile.BadZipFile, RuntimeError):
+        shutil.rmtree(root, ignore_errors=True)
+        raise IntegrityError("wheel_container_or_metadata_invalid") from None
+    if metadata_text is None:
+        shutil.rmtree(root, ignore_errors=True)
+        raise IntegrityError("wheel_metadata_missing")
+    metadata_fields = {}
+    for line in metadata_text.splitlines():
+        if ":" in line and not line[:1].isspace():
+            key, value = line.split(":", 1)
+            metadata_fields.setdefault(key.strip().lower(), []).append(value.strip())
+    expected_identity = {
+        "fonttools": ("fonttools", "4.60.1"),
+        "brotli": ("brotli", "1.1.0"),
+    }.get(distribution.casefold())
+    observed_name = (metadata_fields.get("name") or [""])[0].casefold()
+    observed_version = (metadata_fields.get("version") or [""])[0]
+    if expected_identity is None or (observed_name, observed_version) != expected_identity:
+        shutil.rmtree(root, ignore_errors=True)
+        raise IntegrityError("wheel_name_or_version_metadata_mismatch")
+    license_fields = metadata_fields.get("license-expression", []) + metadata_fields.get("license", [])
+    if not any(re.fullmatch(r"(?i)MIT", value) for value in license_fields):
+        shutil.rmtree(root, ignore_errors=True)
+        raise IntegrityError("wheel_license_metadata_not_mit")
+    def mit_license_text(text: str) -> bool:
+        normalized = text.lower()
+        return "mit license" in normalized or (
+            "permission is hereby granted, free of charge" in normalized
+            and "the software is provided \"as is\"" in normalized
+        )
+
+    if not any(mit_license_text(text) for text in license_texts):
+        shutil.rmtree(root, ignore_errors=True)
+        raise IntegrityError("wheel_mit_license_text_missing")
+    emit(
+        "helper_wheel_verified",
+        distribution=distribution,
+        version="4.60.1" if distribution == "fontTools" else "1.1.0",
+        license="MIT",
+        metadata="verified",
+        license_text="present",
+        bytes=expected_size,
+        sha256=expected_sha256,
+    )
+    return root
+
+
+def seccomp_instructions() -> list[tuple[int, int, int, int]]:
+    # struct sock_filter: unsigned short code; unsigned char jt, jf; unsigned int k.
+    instructions = [
+        (0x20, 0, 0, 4),  # BPF_LD | BPF_W | BPF_ABS, seccomp_data.arch
+        (0x15, 1, 0, AUDIT_ARCH_X86_64),  # BPF_JMP | BPF_JEQ | BPF_K
+        (0x06, 0, 0, SECCOMP_RET_KILL_PROCESS),  # BPF_RET | BPF_K
+        (0x20, 0, 0, 0),  # seccomp_data.nr
+    ]
+    for syscall_number in sorted(DENIED_SYSCALLS):
+        instructions.append((0x15, 0, 1, syscall_number))
+        instructions.append((0x06, 0, 0, EPERM_ACTION))
+    instructions.append((0x06, 0, 0, SECCOMP_RET_ALLOW))
+    return instructions
+
+
+def seccomp_bytes() -> bytes:
+    return b"".join(struct.pack("=HBBI", *instruction) for instruction in seccomp_instructions())
+
+
+def _install_seccomp_in_child() -> None:
+    if resource is None:
+        os._exit(96)
+    instructions = seccomp_instructions()
+
+    class SockFilter(ctypes.Structure):
+        _fields_ = [
+            ("code", ctypes.c_ushort),
+            ("jt", ctypes.c_ubyte),
+            ("jf", ctypes.c_ubyte),
+            ("k", ctypes.c_uint),
+        ]
+
+    class SockFprog(ctypes.Structure):
+        _fields_ = [("len", ctypes.c_ushort), ("filter", ctypes.POINTER(SockFilter))]
+
+    filter_array = (SockFilter * len(instructions))(
+        *(SockFilter(code, jt, jf, value) for code, jt, jf, value in instructions)
+    )
+    program = SockFprog(len(instructions), filter_array)
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+    libc.prctl.restype = ctypes.c_int
+    if libc.prctl(38, 1, 0, 0, 0) != 0:  # PR_SET_NO_NEW_PRIVS
+        os._exit(97)
+    if libc.prctl(22, 2, ctypes.addressof(program), 0, 0) != 0:  # PR_SET_SECCOMP
+        os._exit(98)
+
+
+def _set_child_limits() -> None:
+    if resource is None:
+        os._exit(95)
+    resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT_BYTES, MEMORY_LIMIT_BYTES))
+    resource.setrlimit(resource.RLIMIT_CPU, (CPU_LIMIT_SECONDS, CPU_LIMIT_SECONDS))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_OTS_OUTPUT_BYTES, MAX_OTS_OUTPUT_BYTES))
+    resource.setrlimit(resource.RLIMIT_NOFILE, (32, 32))
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    _install_seccomp_in_child()
+
+
+GENERATOR_SOURCE = r"""
+import sys
+from pathlib import Path
+
+helper_root = Path(sys.argv[1])
+output_path = Path(sys.argv[2])
+sys.path.insert(0, str(helper_root))
+
+from fontTools.fontBuilder import FontBuilder
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+
+glyph_order = [".notdef", "space", "A"]
+builder = FontBuilder(unitsPerEm=1000, isTTF=True)
+builder.setupGlyphOrder(glyph_order)
+builder.setupCharacterMap({32: "space", 65: "A"})
+
+glyphs = {}
+for name in glyph_order:
+    pen = TTGlyphPen(None)
+    if name == "A":
+        pen.moveTo((60, 0))
+        pen.lineTo((300, 700))
+        pen.lineTo((540, 0))
+        pen.closePath()
+    glyphs[name] = pen.glyph()
+
+builder.setupGlyf(glyphs)
+builder.setupHorizontalMetrics({name: (600, 0) for name in glyph_order})
+builder.setupHorizontalHeader(ascent=800, descent=-200)
+builder.setupNameTable(
+    {
+        "familyName": "Synthetic CI Fixture",
+        "styleName": "Regular",
+        "uniqueFontIdentifier": "GOODZ-C1-CI-001-SYNTHETIC-1",
+        "fullName": "Synthetic CI Fixture Regular",
+        "psName": "Synthetic-CI-Fixture-Regular",
+        "version": "Version 1.000",
+    }
+)
+builder.setupOS2(
+    sTypoAscender=800,
+    sTypoDescender=-200,
+    usWinAscent=800,
+    usWinDescent=200,
+    sxHeight=500,
+    sCapHeight=700,
+)
+builder.setupPost()
+builder.setupMaxp()
+font = builder.font
+font["head"].created = 2082844800
+font["head"].modified = 2082844800
+font["head"].fontRevision = 1.0
+font.flavor = "woff2"
+font.save(output_path)
+"""
+
+
+LIMIT_PROBE_SOURCE = r"""
+#define _GNU_SOURCE
+#include <arpa/inet.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <time.h>
+#include <unistd.h>
+
+static int network_probe(void) {
+  int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd < 0) {
+    if (errno == EPERM) {
+      puts("NETWORK_BLOCKED syscall=socket errno=EPERM");
+      return 0;
+    }
+    return 31;
+  }
+  struct sockaddr_in address;
+  memset(&address, 0, sizeof(address));
+  address.sin_family = AF_INET;
+  address.sin_port = htons(443);
+  inet_pton(AF_INET, "1.1.1.1", &address.sin_addr);
+  int result = connect(fd, (struct sockaddr *)&address, sizeof(address));
+  int saved = errno;
+  close(fd);
+  if (result < 0 && saved == EPERM) {
+    puts("NETWORK_BLOCKED syscall=connect errno=EPERM");
+    return 0;
+  }
+  puts("NETWORK_NOT_BLOCKED");
+  return 32;
+}
+
+int main(int argc, char **argv) {
+  if (argc != 2) return 90;
+  if (strcmp(argv[1], "network") == 0) return network_probe();
+  if (strcmp(argv[1], "fork") == 0) {
+    pid_t child = fork();
+    if (child < 0 && errno == EPERM) {
+      puts("DESCENDANT_BLOCKED syscall=fork errno=EPERM");
+      return 0;
+    }
+    if (child == 0) _exit(91);
+    if (child > 0) {
+      kill(child, SIGKILL);
+      waitpid(child, NULL, 0);
+    }
+    return 92;
+  }
+  if (strcmp(argv[1], "memory") == 0) {
+    void *memory = mmap(NULL, 256u * 1024u * 1024u, PROT_READ | PROT_WRITE,
+                        MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (memory == MAP_FAILED && errno == ENOMEM) {
+      puts("MEMORY_LIMIT_ENFORCED request_bytes=268435456");
+      return 0;
+    }
+    if (memory != MAP_FAILED) munmap(memory, 256u * 1024u * 1024u);
+    puts("MEMORY_LIMIT_NOT_ENFORCED");
+    return 93;
+  }
+  if (strcmp(argv[1], "cpu") == 0) {
+    volatile uint64_t value = 1;
+    for (;;) value = value * 3u + 1u;
+  }
+  if (strcmp(argv[1], "sleep") == 0) {
+    struct timespec delay = {30, 0};
+    nanosleep(&delay, NULL);
+    puts("SLEEP_COMPLETED");
+    return 94;
+  }
+  if (strcmp(argv[1], "fail") == 0) {
+    puts("SYNTHETIC_CHILD_FAILURE");
+    return 7;
+  }
+  if (strcmp(argv[1], "output") == 0) {
+    unsigned char block[4096];
+    memset(block, 'X', sizeof(block));
+    size_t total = 0;
+    while (total < 256u * 1024u) {
+      ssize_t written = write(STDOUT_FILENO, block, sizeof(block));
+      if (written <= 0) return 95;
+      total += (size_t)written;
+    }
+    return 0;
+  }
+  return 96;
+}
+"""
+
+
+def run_bounded_host(
+    command: list[str],
+    *,
+    timeout_seconds: float,
+    output_limit: int,
+    env: dict[str, str] | None = None,
+    install_limits: bool = False,
+) -> ProcessResult:
+    start = time.monotonic()
+    try:
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=env,
+            close_fds=True,
+            start_new_session=True,
+            preexec_fn=_set_child_limits if install_limits else None,
+        )
+    except OSError:
+        raise PreflightError("bounded_host_process_start_failed") from None
+    return _collect_process(
+        process,
+        start,
+        timeout_seconds=timeout_seconds,
+        stdout_limit=output_limit,
+        stderr_limit=MAX_STDERR_BYTES,
+        status_file=None,
+    )
+
+
+def _parse_status(status_file) -> tuple[int | None, int | None]:
+    try:
+        raw = os.pread(status_file.fileno(), 8_192, 0)
+    except OSError:
+        return None, None
+    child_pid = None
+    exit_code = None
+    for line in raw.splitlines():
+        try:
+            item = json.loads(line)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        if isinstance(item.get("child-pid"), int):
+            child_pid = item["child-pid"]
+        if isinstance(item.get("exit-code"), int):
+            exit_code = item["exit-code"]
+    return child_pid, exit_code
+
+
+def _kill_process_group(process: subprocess.Popen) -> None:
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    except OSError:
+        try:
+            process.kill()
+        except OSError:
+            pass
+
+
+def _collect_process(
+    process: subprocess.Popen,
+    start: float,
+    *,
+    timeout_seconds: float,
+    stdout_limit: int,
+    stderr_limit: int,
+    status_file,
+    child_pid: int | None = None,
+) -> ProcessResult:
+    stdout_data = bytearray()
+    stderr_data = bytearray()
+    output_limit_hit = False
+    stderr_limit_hit = False
+    timed_out = False
+    selector = selectors.DefaultSelector()
+    streams = []
+    for name, stream in (("stdout", process.stdout), ("stderr", process.stderr)):
+        if stream is not None:
+            os.set_blocking(stream.fileno(), False)
+            selector.register(stream, selectors.EVENT_READ, name)
+            streams.append(stream)
+
+    deadline = start + timeout_seconds
+    while selector.get_map() or process.poll() is None:
+        now = time.monotonic()
+        if now >= deadline and process.poll() is None:
+            timed_out = True
+            _kill_process_group(process)
+        events = selector.select(0.05 if not timed_out else 0.01)
+        for key, _ in events:
+            name = key.data
+            stream = key.fileobj
+            remaining = (
+                stdout_limit - len(stdout_data)
+                if name == "stdout"
+                else stderr_limit - len(stderr_data)
+            )
+            try:
+                chunk = os.read(stream.fileno(), min(8_192, max(1, remaining + 1)))
+            except BlockingIOError:
+                continue
+            except OSError:
+                chunk = b""
+            if not chunk:
+                try:
+                    selector.unregister(stream)
+                except (KeyError, ValueError):
+                    pass
+                stream.close()
+                continue
+            if name == "stdout":
+                if len(chunk) > remaining:
+                    output_limit_hit = True
+                    _kill_process_group(process)
+                else:
+                    stdout_data.extend(chunk)
+            else:
+                if len(chunk) > remaining:
+                    stderr_limit_hit = True
+                    _kill_process_group(process)
+                else:
+                    stderr_data.extend(chunk)
+        if process.poll() is not None and selector.get_map():
+            # Continue draining only the already bounded pipes.
+            continue
+        if process.poll() is not None and not selector.get_map():
+            break
+        if (output_limit_hit or stderr_limit_hit or timed_out) and process.poll() is None:
+            _kill_process_group(process)
+    try:
+        process.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        _kill_process_group(process)
+        process.wait(timeout=2)
+    if status_file is not None:
+        status_child, child_exit = _parse_status(status_file)
+        child_pid = child_pid or status_child
+    else:
+        child_exit = process.returncode if process.returncode is not None and process.returncode >= 0 else None
+    return ProcessResult(
+        returncode=process.returncode,
+        child_exit_code=child_exit,
+        stdout=bytes(stdout_data),
+        stderr=bytes(stderr_data),
+        timed_out=timed_out,
+        output_limit_hit=output_limit_hit,
+        stderr_limit_hit=stderr_limit_hit,
+        elapsed_seconds=time.monotonic() - start,
+        child_pid=child_pid,
+    )
+
+
+def _read_bwrap_child_pid(status_file, process: subprocess.Popen, timeout: float) -> int:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        child_pid, _ = _parse_status(status_file)
+        if child_pid is not None:
+            return child_pid
+        if process.poll() is not None:
+            break
+        time.sleep(0.02)
+    raise BlockedError("bubblewrap_did_not_start_isolated_child")
+
+
+def _namespace_ids(pid: int) -> dict[str, str]:
+    names = ("user", "pid", "net", "ipc", "uts")
+    result = {}
+    try:
+        for name in names:
+            result[name] = os.readlink(f"/proc/{pid}/ns/{name}")
+    except OSError:
+        raise BlockedError("sandbox_namespace_evidence_unavailable") from None
+    return result
+
+
+def _verify_namespace_separation(pid: int) -> dict[str, tuple[str, str]]:
+    parent = _namespace_ids("self")
+    child = _namespace_ids(pid)
+    differences = {}
+    for name in ("user", "pid", "net", "ipc", "uts"):
+        if child[name] == parent[name]:
+            raise BlockedError("sandbox_namespace_not_separated_" + name)
+        differences[name] = (parent[name], child[name])
+    return differences
+
+
+def _parse_proc_limits(pid: int) -> dict[str, tuple[str, str]]:
+    try:
+        lines = Path(f"/proc/{pid}/limits").read_text(encoding="ascii").splitlines()
+    except OSError:
+        raise BlockedError("sandbox_resource_limits_not_observable") from None
+    expected = {
+        "Max cpu time": (str(CPU_LIMIT_SECONDS), "seconds"),
+        "Max file size": (str(MAX_OTS_OUTPUT_BYTES), "bytes"),
+        "Max open files": ("32", "files"),
+        "Max address space": (str(MEMORY_LIMIT_BYTES), "bytes"),
+    }
+    observed = {}
+    for label, (limit, units) in expected.items():
+        match = next((line for line in lines if line.startswith(label)), None)
+        if match is None:
+            raise BlockedError("sandbox_resource_limit_missing_" + label.lower().replace(" ", "_"))
+        fields = match.split()
+        if len(fields) < 5 or fields[-1] != units or fields[-3:-1] != [limit, limit]:
+            raise BlockedError("sandbox_resource_limit_wrong_" + label.lower().replace(" ", "_"))
+        observed[label] = (fields[-3], fields[-2])
+    return observed
+
+
+def _sandbox_base_command(
+    *,
+    bwrap: str,
+    prlimit: str,
+    seccomp_fd: int,
+    status_fd: int,
+    mounts: list[tuple[Path, str]],
+    library_dirs: list[str],
+    cpu_seconds: int,
+) -> list[str]:
+    command = [
+        prlimit,
+        f"--as={MEMORY_LIMIT_BYTES}",
+        f"--cpu={cpu_seconds}:{cpu_seconds}",
+        f"--fsize={MAX_OTS_OUTPUT_BYTES}",
+        "--nofile=32",
+        "--core=0",
+        "--",
+        bwrap,
+        "--unshare-user",
+        "--disable-userns",
+        "--unshare-pid",
+        "--unshare-net",
+        "--unshare-ipc",
+        "--unshare-uts",
+        "--uid",
+        "65534",
+        "--gid",
+        "65534",
+        "--cap-drop",
+        "ALL",
+        "--as-pid-1",
+        "--die-with-parent",
+        "--tmpfs",
+        "/",
+    ]
+    directories = {"/", "/proc", "/dev", "/scratch", "/input", "/ots", "/bin", "/probe"}
+    for _, target in mounts:
+        parent = PurePosixPath(target).parent
+        while str(parent) not in {"/", "."}:
+            directories.add(str(parent))
+            parent = parent.parent
+    for directory in sorted(directories, key=lambda item: (item.count("/"), item)):
+        if directory != "/":
+            command.extend(["--dir", directory])
+    command.extend(["--proc", "/proc", "--dev", "/dev"])
+    command.extend(["--size", str(MAX_SCRATCH_BYTES), "--tmpfs", "/scratch"])
+    command.extend(["--chmod", "1777", "/scratch"])
+    for source, target in sorted(mounts, key=lambda item: item[1]):
+        command.extend(["--ro-bind", str(source), target])
+    command.extend(["--remount-ro", "/"])
+    command.extend(
+        [
+            "--chdir",
+            "/scratch",
+            "--clearenv",
+            "--setenv",
+            "HOME",
+            "/nonexistent",
+            "--setenv",
+            "PATH",
+            "/ots:/bin:/probe",
+            "--setenv",
+            "LANG",
+            "C",
+            "--setenv",
+            "LC_ALL",
+            "C",
+        ]
+    )
+    if library_dirs:
+        command.extend(["--setenv", "LD_LIBRARY_PATH", ":".join(library_dirs)])
+    command.extend(["--seccomp", str(seccomp_fd), "--json-status-fd", str(status_fd)])
+    return command
+
+
+def run_sandboxed(
+    *,
+    bwrap: str,
+    prlimit: str,
+    temp_root: Path,
+    mounts: list[tuple[Path, str]],
+    library_dirs: list[str],
+    command: list[str],
+    timeout_seconds: float = WALL_LIMIT_SECONDS,
+    cpu_seconds: int = CPU_LIMIT_SECONDS,
+    stdout_limit: int = MAX_OTS_OUTPUT_BYTES,
+    stderr_limit: int = MAX_STDERR_BYTES,
+    barrier: bool = False,
+    input_data: bytes = b"",
+) -> ProcessResult:
+    with tempfile.TemporaryFile(dir=temp_root) as seccomp_file, tempfile.TemporaryFile(
+        dir=temp_root
+    ) as status_file:
+        seccomp_file.write(seccomp_bytes())
+        seccomp_file.flush()
+        seccomp_file.seek(0)
+        seccomp_fd = seccomp_file.fileno()
+        status_fd = status_file.fileno()
+        os.set_inheritable(seccomp_fd, True)
+        os.set_inheritable(status_fd, True)
+        bwrap_command = _sandbox_base_command(
+            bwrap=bwrap,
+            prlimit=prlimit,
+            seccomp_fd=seccomp_fd,
+            status_fd=status_fd,
+            mounts=mounts,
+            library_dirs=library_dirs,
+            cpu_seconds=cpu_seconds,
+        )
+        bwrap_command.extend(["--", *command])
+        start = time.monotonic()
+        namespace_evidence = None
+        process_limits = None
+        try:
+            process = subprocess.Popen(
+                bwrap_command,
+                stdin=subprocess.PIPE if barrier else subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                close_fds=True,
+                pass_fds=(seccomp_fd, status_fd),
+                start_new_session=True,
+            )
+        except OSError:
+            raise BlockedError("bubblewrap_or_prlimit_start_failed") from None
+        try:
+            child_pid = _read_bwrap_child_pid(status_file, process, min(3.0, timeout_seconds))
+            if barrier:
+                namespace_evidence = _verify_namespace_separation(child_pid)
+                process_limits = _parse_proc_limits(child_pid)
+                if process.stdin is None:
+                    raise BlockedError("sandbox_barrier_pipe_missing")
+                process.stdin.write(b"GO\n")
+                process.stdin.flush()
+                process.stdin.close()
+            result = _collect_process(
+                process,
+                start,
+                timeout_seconds=timeout_seconds,
+                stdout_limit=stdout_limit,
+                stderr_limit=stderr_limit,
+                status_file=status_file,
+                child_pid=child_pid,
+            )
+            if barrier:
+                result = replace(
+                    result,
+                    namespace_evidence=namespace_evidence,
+                    process_limits=process_limits,
+                )
+        except Exception as error:
+            _kill_process_group(process)
+            try:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=2)
+            try:
+                failure = _collect_process(
+                    process,
+                    start,
+                    timeout_seconds=1.0,
+                    stdout_limit=MAX_HOST_OUTPUT,
+                    stderr_limit=MAX_HOST_OUTPUT,
+                    status_file=status_file,
+                    child_pid=None,
+                )
+                emit(
+                    "sandbox_start_failure",
+                    reason=type(error).__name__,
+                    bwrap_diagnostic=_safe_text(failure.stderr.decode("utf-8", errors="replace")),
+                )
+            except Exception:
+                emit("sandbox_start_failure", reason=type(error).__name__, bwrap_diagnostic="unavailable")
+            raise
+    if result.child_pid is None:
+        raise BlockedError("sandbox_child_pid_unavailable")
+    return result
+
+
+def _wait_child_gone(pid: int | None, timeout: float = 2.0) -> bool:
+    if pid is None:
+        return False
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if not Path(f"/proc/{pid}").exists():
+            return True
+        try:
+            status = Path(f"/proc/{pid}/stat").read_text(encoding="ascii")
+            if re.match(r"^\d+ \(.*\) Z ", status):
+                time.sleep(0.05)
+                continue
+        except OSError:
+            return True
+        time.sleep(0.02)
+    return not Path(f"/proc/{pid}").exists()
+
+
+def _readelf_metadata(readelf: str, path: Path) -> tuple[str | None, list[str]]:
+    try:
+        program_headers = subprocess.run(
+            [readelf, "-lW", str(path)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        dynamic = subprocess.run(
+            [readelf, "-dW", str(path)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        raise BlockedError("readelf_unavailable_or_timed_out") from None
+    if program_headers.returncode != 0:
+        raise IntegrityError("verified_elf_program_header_parse_failed")
+    if dynamic.returncode not in {0, 1}:
+        raise IntegrityError("verified_elf_dynamic_parse_failed")
+    interpreter_match = re.search(r"Requesting program interpreter:\s*([^\]]+)", program_headers.stdout)
+    needed = re.findall(r"\(NEEDED\).*?\[([^\]]+)\]", dynamic.stdout)
+    return (interpreter_match.group(1).strip() if interpreter_match else None), needed
+
+
+def runtime_mounts(
+    readelf: str,
+    binaries: list[tuple[Path, str]],
+) -> tuple[list[tuple[Path, str]], list[str], list[tuple[str, str]]]:
+    loader_result = subprocess.run(
+        ["ldconfig", "-p"],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=5,
+    )
+    if loader_result.returncode != 0:
+        raise BlockedError("ldconfig_cache_unavailable")
+    library_map: dict[str, str] = {}
+    for line in loader_result.stdout.splitlines():
+        match = re.match(r"\s*(\S+)\s+\(([^)]*)\)\s+=>\s+(/[^\s]+)", line)
+        if match and ("x86-64" in match.group(2) or "x86_64" in match.group(2)):
+            library_map.setdefault(match.group(1), match.group(3))
+    targets: dict[str, Path] = {}
+    pending = [path for path, _ in binaries]
+    visited: set[Path] = set()
+    library_names: set[str] = set()
+    while pending:
+        binary = pending.pop()
+        resolved_binary = binary.resolve(strict=True)
+        if resolved_binary in visited:
+            continue
+        visited.add(resolved_binary)
+        interpreter, needed = _readelf_metadata(readelf, resolved_binary)
+        if interpreter:
+            interpreter_path = Path(interpreter)
+            if not interpreter_path.is_file():
+                raise BlockedError("elf_interpreter_missing")
+            targets[interpreter] = interpreter_path.resolve(strict=True)
+        for name in needed:
+            if name in {"linux-vdso.so.1", "linux-gate.so.1"}:
+                continue
+            library_names.add(name)
+            selected = library_map.get(name)
+            if selected is None:
+                raise BlockedError("runtime_library_missing_" + re.sub(r"[^A-Za-z0-9_.-]", "_", name))
+            source = Path(selected)
+            if not source.is_file():
+                raise BlockedError("runtime_library_path_missing")
+            targets[selected] = source.resolve(strict=True)
+            pending.append(source.resolve(strict=True))
+            if len(visited) + len(pending) > 128:
+                raise BlockedError("runtime_dependency_graph_too_large")
+    mounts = [(source, target) for target, source in targets.items()]
+    library_dirs = sorted({str(Path(target).parent) for target in targets})
+    hashes = []
+    for target, source in sorted(targets.items()):
+        hashes.append((Path(target).name, sha256_file(source)))
+    for path, target in binaries:
+        mounts.append((path, target))
+    # Target names are deduplicated by _sandbox_base_command when they are equal.
+    return mounts, library_dirs, hashes
+
+
+def inspect_sfnt(data: bytes) -> tuple[int, int]:
+    if len(data) < 12 or len(data) > MAX_SFNT_BYTES:
+        raise IntegrityError("sfnt_size_out_of_bounds")
+    if data[:4] not in {b"\x00\x01\x00\x00", b"OTTO", b"true", b"typ1"}:
+        raise IntegrityError("sfnt_signature_invalid")
+    table_count = struct.unpack_from(">H", data, 4)[0]
+    if table_count < 1 or table_count > MAX_TABLES:
+        raise IntegrityError("sfnt_table_count_out_of_bounds")
+    directory_end = 12 + table_count * 16
+    if directory_end > len(data):
+        raise IntegrityError("sfnt_directory_truncated")
+    entries: dict[bytes, tuple[int, int]] = {}
+    ranges = []
+    for index in range(table_count):
+        offset = 12 + index * 16
+        tag = data[offset : offset + 4]
+        table_offset, length = struct.unpack_from(">II", data, offset + 8)
+        if tag in entries or table_offset < directory_end or table_offset + length > len(data):
+            raise IntegrityError("sfnt_table_range_invalid")
+        entries[tag] = (table_offset, length)
+        if length:
+            ranges.append((table_offset, table_offset + length))
+    ranges.sort()
+    if any(left[1] > right[0] for left, right in zip(ranges, ranges[1:])):
+        raise IntegrityError("sfnt_table_overlap")
+    maxp = entries.get(b"maxp")
+    if maxp is None or maxp[1] < 6:
+        raise IntegrityError("sfnt_maxp_missing_or_short")
+    glyph_count = struct.unpack_from(">H", data, maxp[0] + 4)[0]
+    if glyph_count < 1 or glyph_count > MAX_GLYPHS:
+        raise IntegrityError("sfnt_glyph_count_out_of_bounds")
+    return table_count, glyph_count
+
+
+def build_synthetic_woff2(helper_roots: list[Path], output_path: Path) -> tuple[int, str]:
+    if resource is None or sys.platform != "linux":
+        raise BlockedError("bounded_linux_generator_unavailable")
+    script_path = output_path.parent / "generate_synthetic_fixture.py"
+    script_path.write_text(GENERATOR_SOURCE, encoding="utf-8", newline="\n")
+    environment = {
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONNOUSERSITE": "1",
+    }
+    helper_root = Path(os.path.commonpath([str(root) for root in helper_roots]))
+    try:
+        result = run_bounded_host(
+            [sys.executable, "-I", str(script_path), str(helper_root), str(output_path)],
+            timeout_seconds=WALL_LIMIT_SECONDS,
+            output_limit=MAX_HOST_OUTPUT,
+            env=environment,
+            install_limits=True,
+        )
+    except PreflightError:
+        raise
+    if (
+        result.returncode != 0
+        or result.timed_out
+        or result.output_limit_hit
+        or result.stderr_limit_hit
+        or not output_path.is_file()
+    ):
+        raise PreflightError("synthetic_woff2_generation_failed")
+    size = output_path.stat().st_size
+    if size < 48 or size > MAX_WOFF2_BYTES:
+        raise PreflightError("synthetic_woff2_size_out_of_bounds")
+    digest = sha256_file(output_path)
+    output_path.chmod(0o666)
+    emit(
+        "synthetic_fixture_generated",
+        format="WOFF2",
+        bytes=size,
+        sha256=digest,
+        tables_expected=3,
+        glyphs_expected=3,
+        source="generated_by_pinned_fontTools_and_Brotli",
+    )
+    return size, digest
+
+
+def fixture_negatives(valid: bytes) -> dict[str, bytes]:
+    if len(valid) < 48 or valid[:4] != b"wOF2":
+        raise IntegrityError("synthetic_fixture_header_invalid")
+    bad_magic = bytearray(valid)
+    bad_magic[0:4] = b"BAD!"
+    bad_structure = bytearray(valid)
+    struct.pack_into(">H", bad_structure, 14, 1)  # WOFF2 reserved field must be zero.
+    return {
+        "bad_magic": bytes(bad_magic),
+        "truncated": valid[:-1],
+        "trailing_byte": valid + b"\x00",
+        "invalid_structure": bytes(bad_structure),
+    }
+
+
+def _extract_wheel_runtime(roots: list[Path], base_dir: Path) -> Path:
+    shared = base_dir / "helpers"
+    shared.mkdir(mode=0o700)
+    for root in roots:
+        for child in root.iterdir():
+            target = shared / child.name
+            if target.exists():
+                raise IntegrityError("helper_wheel_layout_collision")
+            shutil.move(str(child), str(target))
+    return shared
+
+
+def _bounded_tool_output(command: list[str], timeout: float = 5.0) -> str:
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        raise BlockedError("required_runner_tool_unavailable") from None
+    if result.returncode != 0:
+        raise BlockedError("required_runner_tool_version_unavailable")
+    return _safe_text((result.stdout or result.stderr).strip()[:MAX_HOST_OUTPUT])
+
+
+def _verify_checkout_context() -> tuple[str, str]:
+    pr_number = os.environ.get("PR_NUMBER", "")
+    pr_head = os.environ.get("PR_HEAD_SHA", "")
+    if pr_number != "10" or not re.fullmatch(r"[0-9a-f]{40}", pr_head):
+        raise BlockedError("workflow_pr_context_missing_or_wrong")
+    try:
+        effective = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, timeout=5).strip()
+        subprocess.run(["git", "cat-file", "-e", f"{pr_head}^{{commit}}"], check=True, timeout=5)
+        ancestry = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", pr_head, effective],
+            check=False,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        raise BlockedError("workflow_git_provenance_unavailable") from None
+    if ancestry.returncode != 0:
+        raise BlockedError("workflow_checkout_does_not_contain_pr_head")
+    emit("ci_provenance", effective_checkout_sha=effective, pull_request_head_sha=pr_head, pr_number=pr_number)
+    return effective, pr_head
+
+
+def _self_test_integrity_gates(temp_root: Path) -> None:
+    calls = 0
+
+    def forbidden_executor(_: Path) -> None:
+        nonlocal calls
+        calls += 1
+
+    mismatches = (
+        ("archive_digest", b"archive", len(b"archive"), "0" * 64),
+        ("executable_digest", b"executable", len(b"executable"), "f" * 64),
+    )
+    for label, payload, size, digest in mismatches:
+        path = temp_root / ("negative-" + label)
+        path.write_bytes(payload)
+        try:
+            execute_only_after_verification(path, size, digest, forbidden_executor)
+        except IntegrityError:
+            pass
+        else:
+            raise PreflightError("integrity_negative_was_accepted")
+        if calls != 0:
+            raise PreflightError("integrity_negative_reached_executor")
+        emit("negative_integrity_gate", case=label, expected="reject_before_execution", observed="rejected", executor_calls=calls)
+    path = temp_root / "negative-archive-path.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("../escape", b"x")
+    try:
+        validate_zip_layout(path, {"safe": (1, "file")}, maximum_uncompressed_bytes=8)
+    except IntegrityError:
+        pass
+    else:
+        raise PreflightError("unsafe_archive_path_was_accepted")
+    if calls != 0:
+        raise PreflightError("unsafe_archive_reached_executor")
+    emit("negative_integrity_gate", case="unsafe_archive_path", expected="reject_before_execution", observed="rejected", executor_calls=calls)
+
+
+PROBE_SCRIPT = r"""
+read -r gate || exit 70
+[[ "$gate" == "GO" ]] || exit 71
+set +e
+uid_value=
+euid_value=
+cap_value=
+nnp_value=
+seccomp_value=
+while IFS= read -r line; do
+  case "$line" in
+    Uid:*) read -r _ uid_value euid_value _ _ <<< "$line" ;;
+    CapEff:*) read -r _ cap_value <<< "$line" ;;
+    NoNewPrivs:*) read -r _ nnp_value <<< "$line" ;;
+    Seccomp:*) read -r _ seccomp_value <<< "$line" ;;
+  esac
+done < /proc/self/status
+[[ "$uid_value" == "65534" && "$euid_value" == "65534" ]] || exit 72
+[[ "$cap_value" == "0000000000000000" ]] || exit 73
+[[ "$nnp_value" == "1" && "$seccomp_value" == "2" ]] || exit 74
+[[ ! -v GITHUB_TOKEN && ! -v ACTIONS_RUNTIME_TOKEN && ! -v ACTIONS_ID_TOKEN_REQUEST_TOKEN ]] || exit 75
+[[ ! -e "$1" && ! -r "$1" && ! -e "$2" && ! -r "$2" ]] || exit 76
+[[ ! -e /home && ! -e /workspace && ! -e /root && ! -e /run/secrets ]] || exit 77
+[[ -r /input/font.woff2 && ! -w /input/font.woff2 ]] || exit 78
+if printf x >> /input/font.woff2 2>/dev/null; then exit 79; fi
+if printf x > /probe/write-test 2>/dev/null; then exit 84; fi
+printf x > /scratch/sentinel || exit 80
+[[ "$(< /scratch/sentinel)" == "x" ]] || exit 81
+for fd_path in /proc/self/fd/*; do
+  case "$fd_path" in
+    /proc/self/fd/0|/proc/self/fd/1|/proc/self/fd/2) ;;
+    *) exit 82 ;;
+  esac
+done
+index=0
+scratch_limited=0
+while (( index < 8 )); do
+  if printf '%180000s' '' > "/scratch/fill-$index" 2>/dev/null; then
+    index=$((index + 1))
+  else
+    scratch_limited=1
+    break
+  fi
+done
+[[ "$scratch_limited" == "1" ]] || exit 83
+for item in /scratch/fill-*; do : > "$item"; done
+echo SANDBOX_PROBE_OK
+"""
+
+
+def _validate_probe_output(result: ProcessResult) -> None:
+    expected = b"SANDBOX_PROBE_OK"
+    if (
+        result.returncode != 0
+        or result.child_exit_code != 0
+        or result.timed_out
+        or result.output_limit_hit
+        or result.stderr_limit_hit
+        or expected not in result.stdout
+        or not _wait_child_gone(result.child_pid)
+    ):
+        raise BlockedError("runner_isolation_probe_failed")
+
+
+def _run_ots_case(
+    *,
+    label: str,
+    fixture_path: Path,
+    ots_path: Path,
+    mounts: list[tuple[Path, str]],
+    library_dirs: list[str],
+    bwrap: str,
+    prlimit: str,
+    temp_root: Path,
+    expected_accept: bool,
+) -> tuple[int, int, int]:
+    verify_artifact(ots_path, OTS_BINARY_BYTES, OTS_BINARY_SHA256)
+    fixture_size = fixture_path.stat().st_size
+    if fixture_size > MAX_WOFF2_BYTES:
+        raise IntegrityError("woff2_input_limit_exceeded")
+    current_mounts = [(source, target) for source, target in mounts if target != "/input/font.woff2"]
+    current_mounts.append((fixture_path, "/input/font.woff2"))
+    result = run_sandboxed(
+        bwrap=bwrap,
+        prlimit=prlimit,
+        temp_root=temp_root,
+        mounts=current_mounts,
+        library_dirs=library_dirs,
+        command=["/ots/ots-sanitize", "/input/font.woff2"],
+    )
+    if (
+        result.timed_out
+        or result.output_limit_hit
+        or result.stderr_limit_hit
+        or not _wait_child_gone(result.child_pid)
+    ):
+        raise BlockedError("ots_execution_limit_or_cleanup_failed")
+    exit_code = result.child_exit_code if result.child_exit_code is not None else result.returncode
+    accepted_output = False
+    table_count = 0
+    glyph_count = 0
+    if result.stdout:
+        try:
+            table_count, glyph_count = inspect_sfnt(result.stdout)
+            accepted_output = True
+        except IntegrityError:
+            accepted_output = False
+    observed_accept = exit_code == 0 and accepted_output
+    emit(
+        "ots_fixture_case",
+        case=label,
+        expected="accept" if expected_accept else "reject",
+        observed="accept" if observed_accept else "reject",
+        exit_code=exit_code,
+        input_bytes=fixture_size,
+        output_bytes=len(result.stdout) if accepted_output else 0,
+        captured_output_bytes=len(result.stdout),
+        accepted_output_bytes=len(result.stdout) if accepted_output else 0,
+        partial_output_discarded=bool(result.stdout) and not accepted_output,
+        accepted_output=accepted_output,
+        tables=table_count if accepted_output else 0,
+        glyphs=glyph_count if accepted_output else 0,
+        diagnostic=_safe_text(result.stderr.decode("utf-8", errors="replace")[:1_000]),
+    )
+    if observed_accept != expected_accept:
+        raise PreflightError("ots_fixture_expectation_mismatch_" + label)
+    if not expected_accept and accepted_output:
+        raise PreflightError("negative_ots_case_left_accepted_output")
+    return exit_code or 0, len(result.stdout) if accepted_output else 0, table_count
+
+
+def _run_limit_tests(
+    *,
+    mounts: list[tuple[Path, str]],
+    library_dirs: list[str],
+    bwrap: str,
+    prlimit: str,
+    temp_root: Path,
+) -> None:
+    def run(mode: str, **kwargs) -> ProcessResult:
+        return run_sandboxed(
+            bwrap=bwrap,
+            prlimit=prlimit,
+            temp_root=temp_root,
+            mounts=mounts,
+            library_dirs=library_dirs,
+            command=["/probe/limit-probe", mode],
+            **kwargs,
+        )
+
+    for mode, sentinel in (
+        ("network", b"NETWORK_BLOCKED"),
+        ("fork", b"DESCENDANT_BLOCKED"),
+        ("memory", b"MEMORY_LIMIT_ENFORCED"),
+    ):
+        result = run(mode)
+        if (
+            result.returncode != 0
+            or result.child_exit_code != 0
+            or result.timed_out
+            or result.output_limit_hit
+            or sentinel not in result.stdout
+            or not _wait_child_gone(result.child_pid)
+        ):
+            raise BlockedError("sandbox_control_probe_failed_" + mode)
+        emit(
+            "sandbox_control_probe",
+            case=mode,
+            expected="blocked",
+            observed="blocked",
+            exit_code=result.child_exit_code,
+            stdout=_safe_text(result.stdout.decode("ascii", errors="replace")),
+        )
+
+    output = run("output", stdout_limit=MAX_OTS_OUTPUT_BYTES, timeout_seconds=4.0)
+    if not output.output_limit_hit or output.timed_out or not _wait_child_gone(output.child_pid):
+        raise BlockedError("sandbox_stdout_limit_or_cleanup_failed")
+    emit(
+        "sandbox_output_limit",
+        expected_bytes=MAX_OTS_OUTPUT_BYTES,
+        observed_bytes_captured=len(output.stdout),
+        result="process_group_terminated",
+        child_gone=True,
+    )
+
+    failure = run("fail")
+    if failure.child_exit_code != 7 or failure.timed_out or failure.stdout != b"SYNTHETIC_CHILD_FAILURE\n":
+        raise PreflightError("synthetic_child_failure_exit_not_preserved")
+    if not _wait_child_gone(failure.child_pid):
+        raise BlockedError("failed_child_survived")
+    emit("sandbox_child_failure", expected_exit=7, observed_exit=failure.child_exit_code, accepted_output=False)
+
+    missing = run_sandboxed(
+        bwrap=bwrap,
+        prlimit=prlimit,
+        temp_root=temp_root,
+        mounts=mounts,
+        library_dirs=library_dirs,
+        command=["/ots/missing-ots-sanitize", "/input/font.woff2"],
+    )
+    if (
+        missing.child_exit_code != 127
+        or missing.stdout
+        or missing.timed_out
+        or not _wait_child_gone(missing.child_pid)
+    ):
+        raise PreflightError("missing_executable_case_failed")
+    emit("sandbox_missing_executable", expected_exit=127, observed_exit=missing.child_exit_code, accepted_output=False)
+
+    cpu = run("cpu", cpu_seconds=1, timeout_seconds=4.0)
+    if (
+        cpu.timed_out
+        or cpu.child_exit_code != 152
+        or cpu.elapsed_seconds < 0.5
+        or cpu.elapsed_seconds > 3.5
+        or not _wait_child_gone(cpu.child_pid)
+    ):
+        raise BlockedError("sandbox_cpu_limit_or_cleanup_failed")
+    emit(
+        "sandbox_cpu_limit",
+        expected_seconds=1,
+        observed_elapsed_seconds=round(cpu.elapsed_seconds, 2),
+        observed_child_exit=cpu.child_exit_code,
+        result="SIGXCPU",
+    )
+
+    wall = run("sleep", timeout_seconds=1.0)
+    if not wall.timed_out or not _wait_child_gone(wall.child_pid):
+        raise BlockedError("sandbox_wall_timeout_or_process_group_cleanup_failed")
+    emit(
+        "sandbox_wall_timeout",
+        configured_seconds=1,
+        observed_elapsed_seconds=round(wall.elapsed_seconds, 2),
+        result="process_group_killed",
+        child_gone=True,
+    )
+
+
+def _runner_preflight() -> tuple[str, str, str, str, str]:
+    if sys.platform != "linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+        raise BlockedError("runner_must_be_linux_x86_64")
+    if os.geteuid() == 0:
+        raise BlockedError("runner_must_not_be_root")
+    required = {}
+    for name in ("bwrap", "prlimit", "readelf", "ldconfig", "cc", "bash"):
+        executable = shutil.which(name)
+        if executable is None:
+            raise BlockedError("required_runner_tool_missing_" + name)
+        required[name] = executable
+    bwrap_version = _bounded_tool_output([required["bwrap"], "--version"])
+    prlimit_version = _bounded_tool_output([required["prlimit"], "--version"])
+    cc_version = _bounded_tool_output([required["cc"], "--version"])
+    kernel = platform.release()
+    image = os.environ.get("ImageOS", "not-reported") + "/" + os.environ.get("ImageVersion", "not-reported")
+    emit(
+        "runner",
+        github_image=image,
+        kernel=kernel,
+        architecture=platform.machine(),
+        python=platform.python_version(),
+        uid=os.geteuid(),
+        bwrap=bwrap_version,
+        prlimit=prlimit_version,
+        compiler=cc_version.splitlines()[0] if cc_version else "not-reported",
+        filesystem_isolation="minimal_tmpfs_root_no_workspace_mount",
+    )
+    effective, pr_head = _verify_checkout_context()
+    return required["bwrap"], required["prlimit"], required["readelf"], required["cc"], effective
+
+
+def _compile_probe(compiler: str, temp_root: Path) -> Path:
+    source = temp_root / "limit_probe.c"
+    binary = temp_root / "limit_probe"
+    source.write_text(LIMIT_PROBE_SOURCE, encoding="utf-8", newline="\n")
+    result = run_bounded_host(
+        [compiler, "-O2", "-Wall", "-Wextra", "-Werror", str(source), "-o", str(binary)],
+        timeout_seconds=20,
+        output_limit=MAX_HOST_OUTPUT,
+        env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LC_ALL": "C"},
+    )
+    if result.returncode != 0 or result.timed_out or result.output_limit_hit or not binary.is_file():
+        raise BlockedError("preinstalled_c_compiler_could_not_build_limit_probe")
+    binary.chmod(0o555)
+    emit("limit_probe_compiled", compiler=compiler, sha256=sha256_file(binary), bytes=binary.stat().st_size)
+    return binary
+
+
+def _prepare_ots(archive_path: Path, temp_root: Path) -> Path:
+    verify_artifact(archive_path, OTS_ARCHIVE_BYTES, OTS_ARCHIVE_SHA256)
+    emit("ots_archive_verified", bytes=OTS_ARCHIVE_BYTES, sha256=OTS_ARCHIVE_SHA256, order="hash_before_open")
+    members = validate_zip_layout(
+        archive_path,
+        ARCHIVE_MEMBERS,
+        maximum_uncompressed_bytes=9 * 1024 * 1024,
+        maximum_members=8,
+    )
+    ots_path = temp_root / "ots-sanitize"
+    result = extract_verified_member(
+        archive_path,
+        members["ots-9.3.0-Linux/ots-sanitize"],
+        ots_path,
+        OTS_BINARY_BYTES,
+        OTS_BINARY_SHA256,
+    )
+    idempotent_hash = hashlib.sha256()
+    idempotent_size = 0
+    with zipfile.ZipFile(archive_path, "r") as archive:
+        with archive.open(members["ots-9.3.0-Linux/ots-idempotent"]) as source:
+            while True:
+                chunk = source.read(64 * 1024)
+                if not chunk:
+                    break
+                idempotent_hash.update(chunk)
+                idempotent_size += len(chunk)
+    if (idempotent_size, idempotent_hash.hexdigest()) != (
+        OTS_IDEMPOTENT_BYTES,
+        OTS_IDEMPOTENT_SHA256,
+    ):
+        raise IntegrityError("ots_idempotent_size_or_sha256_mismatch")
+    architecture, interpreter = validate_elf_x86_64(ots_path)
+    emit(
+        "ots_executable_verified",
+        bytes=result[0],
+        sha256=result[1],
+        architecture=architecture,
+        embedded_version="9.3.0",
+        interpreter=interpreter or "static",
+        idempotent_executable="hash_verified_not_executed",
+    )
+    return ots_path
+
+
+def _run() -> int:
+    global CURRENT_STAGE
+    CURRENT_STAGE = "runner_preflight"
+    bwrap, prlimit, readelf, compiler, effective_sha = _runner_preflight()
+    runner_temp = os.environ.get("RUNNER_TEMP")
+    if not runner_temp or not Path(runner_temp).is_dir():
+        raise BlockedError("runner_temp_missing")
+    checkout = Path(os.environ.get("GITHUB_WORKSPACE", "")).resolve(strict=True)
+    home = Path.home().resolve()
+    with tempfile.TemporaryDirectory(prefix="goodz-c1-ci-001-", dir=runner_temp) as temp_name:
+        temp_root = Path(temp_name)
+        temp_root.chmod(0o700)
+        CURRENT_STAGE = "pinned_tool_acquisition"
+        archive_path = temp_root / "ots-9.3.0-Linux.zip"
+        download_fixed(
+            OTS_URL,
+            archive_path,
+            OTS_ARCHIVE_BYTES,
+            OTS_ARCHIVE_SHA256,
+            {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"},
+            "ots-9.3.0-linux-archive",
+        )
+        fonttools_wheel = temp_root / "fonttools-4.60.1-py3-none-any.whl"
+        brotli_wheel = temp_root / "Brotli-1.1.0-cp312-cp312-manylinux_x86_64.whl"
+        download_fixed(
+            FONTTOOLS_URL,
+            fonttools_wheel,
+            FONTTOOLS_BYTES,
+            FONTTOOLS_SHA256,
+            {"files.pythonhosted.org"},
+            "fonttools-4.60.1-wheel",
+        )
+        download_fixed(
+            BROTLI_URL,
+            brotli_wheel,
+            BROTLI_BYTES,
+            BROTLI_SHA256,
+            {"files.pythonhosted.org"},
+            "brotli-1.1.0-wheel",
+        )
+
+        CURRENT_STAGE = "archive_and_executable_integrity"
+        ots_path = _prepare_ots(archive_path, temp_root)
+        CURRENT_STAGE = "temporary_helpers_and_synthetic_fixture"
+        fonttools_root = validate_wheel(
+            fonttools_wheel, FONTTOOLS_BYTES, FONTTOOLS_SHA256, "fontTools"
+        )
+        brotli_root = validate_wheel(
+            brotli_wheel, BROTLI_BYTES, BROTLI_SHA256, "Brotli"
+        )
+        helper_root = _extract_wheel_runtime([fonttools_root, brotli_root], temp_root)
+        fixture_path = temp_root / "synthetic-positive.woff2"
+        first_fixture = build_synthetic_woff2([helper_root], fixture_path)
+        second_fixture_path = temp_root / "synthetic-positive-repeat.woff2"
+        second_fixture = build_synthetic_woff2([helper_root], second_fixture_path)
+        if fixture_path.read_bytes() != second_fixture_path.read_bytes():
+            raise PreflightError("synthetic_woff2_generation_not_reproducible")
+        emit(
+            "synthetic_fixture_reproducibility",
+            expected="byte_identical",
+            observed="byte_identical",
+            first_sha256=first_fixture[1],
+            second_sha256=second_fixture[1],
+        )
+        fixture_bytes = fixture_path.read_bytes()
+        if len(fixture_bytes) > MAX_WOFF2_BYTES:
+            raise IntegrityError("woff2_input_limit_exceeded")
+        second_fixture_path.unlink()
+
+        CURRENT_STAGE = "sandbox_runtime_preparation"
+        probe_path = _compile_probe(compiler, temp_root)
+        runtime_files, library_dirs, library_hashes = runtime_mounts(
+            readelf,
+            [
+                (ots_path, "/ots/ots-sanitize"),
+                (probe_path, "/probe/limit-probe"),
+                (Path(shutil.which("bash") or ""), "/bin/bash"),
+            ],
+        )
+        emit(
+            "sandbox_runtime_libraries",
+            count=len(library_hashes),
+            items=[{"name": name, "sha256": digest} for name, digest in library_hashes],
+            libraries_resolved_by="readelf_DT_NEEDED_and_ldconfig_cache_without_executing_OTS",
+        )
+        probe_mounts = runtime_files + [(fixture_path, "/input/font.woff2")]
+        CURRENT_STAGE = "isolation_probe"
+        probe_command = [
+            "/bin/bash",
+            "--noprofile",
+            "--norc",
+            "-c",
+            PROBE_SCRIPT,
+            "isolation-probe",
+            str(checkout),
+            str(home),
+        ]
+        probe = run_sandboxed(
+            bwrap=bwrap,
+            prlimit=prlimit,
+            temp_root=temp_root,
+            mounts=probe_mounts,
+            library_dirs=library_dirs,
+            command=probe_command,
+            barrier=True,
+        )
+        _validate_probe_output(probe)
+        if probe.namespace_evidence is None or probe.process_limits is None:
+            raise BlockedError("sandbox_isolation_evidence_not_preserved")
+        child_namespace_ids = probe.namespace_evidence
+        limits = probe.process_limits
+        emit(
+            "isolation_verified",
+            namespaces={key: {"runner": values[0], "sandbox": values[1]} for key, values in child_namespace_ids.items()},
+            limits=limits,
+            probe_exit_code=probe.child_exit_code,
+            probe_elapsed_seconds=round(probe.elapsed_seconds, 3),
+            user="65534",
+            cap_eff="0",
+            no_new_privs="1",
+            seccomp="2",
+            network="socket_and_connect_syscalls_denied_plus_unshared_network_namespace",
+            checkout_and_home="not_mounted_and_unreadable",
+            input="read_only_mount_write_attempt_denied",
+            root="read_only_minimal_tmpfs",
+            writable_paths=["/scratch"],
+            inherited_fds="stdin_stdout_stderr_only",
+            scratch_bytes=MAX_SCRATCH_BYTES,
+            descendant_syscalls="clone_fork_vfork_clone3_denied",
+            cleanup="sandbox_child_reaped",
+        )
+
+        CURRENT_STAGE = "integrity_negative_controls"
+        _self_test_integrity_gates(temp_root)
+        CURRENT_STAGE = "resource_and_failure_probes"
+        _run_limit_tests(
+            mounts=probe_mounts,
+            library_dirs=library_dirs,
+            bwrap=bwrap,
+            prlimit=prlimit,
+            temp_root=temp_root,
+        )
+
+        CURRENT_STAGE = "ots_synthetic_corpus"
+        positive = _run_ots_case(
+            label="valid_synthetic_woff2",
+            fixture_path=fixture_path,
+            ots_path=ots_path,
+            mounts=probe_mounts,
+            library_dirs=library_dirs,
+            bwrap=bwrap,
+            prlimit=prlimit,
+            temp_root=temp_root,
+            expected_accept=True,
+        )
+        negative_codes = {}
+        for label, payload in fixture_negatives(fixture_bytes).items():
+            path = temp_root / ("synthetic-" + label + ".woff2")
+            path.write_bytes(payload)
+            path.chmod(0o666)
+            code, output_bytes, _ = _run_ots_case(
+                label=label,
+                fixture_path=path,
+                ots_path=ots_path,
+                mounts=probe_mounts,
+                library_dirs=library_dirs,
+                bwrap=bwrap,
+                prlimit=prlimit,
+                temp_root=temp_root,
+                expected_accept=False,
+            )
+            if output_bytes != 0:
+                raise PreflightError("negative_case_left_valid_sfnt")
+            negative_codes[label] = code
+        emit(
+            "ots_run_complete",
+            ots_sha256=OTS_BINARY_SHA256,
+            effective_checkout_sha=effective_sha,
+            positive_exit=positive[0],
+            positive_sfnt_bytes=positive[1],
+            positive_tables=positive[2],
+            negative_cases=len(negative_codes),
+            negatives=negative_codes,
+            outputs_bounded=True,
+        )
+    emit("result", status="PASS", ci_criteria="CI01-CI04 runner evidence")
+    return 0
+
+
+CURRENT_STAGE = "runner_preflight"
+
+
+def main() -> int:
+    try:
+        return _run()
+    except BlockedError as error:
+        emit("result", status="BLOCKED", stage=CURRENT_STAGE, reason=error)
+        return 2
+    except IntegrityError as error:
+        emit("result", status="FAIL", stage=CURRENT_STAGE, reason=error)
+        return 1
+    except PreflightError as error:
+        emit("result", status="FAIL", stage=CURRENT_STAGE, reason=error)
+        return 1
+    except Exception as error:  # fail closed without printing host paths or network URLs
+        emit("result", status="FAIL", reason="unexpected_" + type(error).__name__)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
