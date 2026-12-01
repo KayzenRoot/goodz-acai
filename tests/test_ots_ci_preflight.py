@@ -753,7 +753,7 @@ class OtsOutputFileTests(unittest.TestCase):
                 return actual
         self.assertEqual(list(self.root.glob("ots-output-*")), [])
 
-    def test_sandbox_binds_only_the_output_file_after_read_only_root(self):
+    def test_sandbox_binds_only_the_output_file_before_nonrecursive_root_remount(self):
         output_path = harness._create_ots_output_file(self.root)
         try:
             command = harness._sandbox_base_command(
@@ -769,15 +769,29 @@ class OtsOutputFileTests(unittest.TestCase):
             )
             root_remount = command.index("--remount-ro")
             output_bind = command.index("--bind")
+            output_chmod = next(
+                index
+                for index in range(len(command) - 2)
+                if command[index : index + 3] == ["--chmod", "0733", "/output"]
+            )
             self.assertEqual(command[root_remount + 1], "/")
-            self.assertGreater(output_bind, root_remount + 1)
+            self.assertEqual(command[output_chmod : output_chmod + 3], ["--chmod", "0733", "/output"])
+            self.assertLess(output_chmod, output_bind)
+            self.assertLess(output_bind, root_remount)
             self.assertEqual(
                 command[output_bind : output_bind + 3],
                 ["--bind", str(output_path), harness.OTS_OUTPUT_CONTAINER_PATH],
             )
+            self.assertEqual(command.count("--bind"), 1)
             self.assertIn("/output", command)
         finally:
             output_path.unlink(missing_ok=True)
+
+    def test_sandbox_output_probe_checks_file_write_and_read_only_sibling(self):
+        self.assertIn('strcmp(argv[1], "output-file")', harness.LIMIT_PROBE_SOURCE)
+        self.assertIn('open("/output/sanitized.sfnt", O_WRONLY | O_TRUNC', harness.LIMIT_PROBE_SOURCE)
+        self.assertIn('open("/output/should-not-create", O_WRONLY | O_CREAT | O_EXCL', harness.LIMIT_PROBE_SOURCE)
+        self.assertIn("errno != EROFS", harness.LIMIT_PROBE_SOURCE)
 
     def test_output_file_must_be_a_single_direct_child_of_temp_root(self):
         output_path = self.root / "outside-output"

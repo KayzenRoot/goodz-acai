@@ -770,6 +770,24 @@ int main(int argc, char **argv) {
     }
     return 0;
   }
+  if (strcmp(argv[1], "output-file") == 0) {
+    static const char payload[] = "SYNTHETIC_OUTPUT_MOUNT_OK";
+    int fd = open("/output/sanitized.sfnt", O_WRONLY | O_TRUNC | O_CLOEXEC);
+    if (fd < 0) return 35;
+    ssize_t written = write(fd, payload, sizeof(payload) - 1);
+    int close_result = close(fd);
+    if (written != (ssize_t)(sizeof(payload) - 1) || close_result != 0) return 36;
+    fd = open("/output/should-not-create", O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+    if (fd >= 0) {
+      close(fd);
+      unlink("/output/should-not-create");
+      puts("OUTPUT_SIBLING_WRITE_ALLOWED");
+      return 37;
+    }
+    if (errno != EROFS) return 38;
+    puts("OUTPUT_FILE_WRITE_OK_OUTPUT_SIBLING_BLOCKED");
+    return 0;
+  }
   return 96;
 }
 """
@@ -1154,11 +1172,14 @@ def _sandbox_base_command(
     command.extend(["--chmod", "1777", "/scratch"])
     for source, target in sorted(mounts, key=lambda item: item[1]):
         command.extend(["--ro-bind", str(source), target])
-    command.extend(["--remount-ro", "/"])
     if ots_output_file is not None:
-        # This exact file bind is added after the read-only root remount. No host
-        # directory is writable or visible through the output channel.
+        # Bubblewrap must create the target node while the root tmpfs is writable.
+        # Make the parent DAC-writable so the probe distinguishes filesystem
+        # read-only enforcement from a permission-only denial. The non-recursive
+        # root remount leaves only this exact file bind writable.
+        command.extend(["--chmod", "0733", "/output"])
         command.extend(["--bind", str(ots_output_file), OTS_OUTPUT_CONTAINER_PATH])
+    command.extend(["--remount-ro", "/"])
     command.extend(
         [
             "--chdir",
@@ -2358,6 +2379,45 @@ def _run_limit_tests(
             command=["/probe/limit-probe", mode],
             **kwargs,
         )
+
+    output_file = _create_ots_output_file(temp_root)
+    try:
+        output_mount = run_sandboxed(
+            bwrap=bwrap,
+            prlimit=prlimit,
+            temp_root=temp_root,
+            mounts=mounts,
+            library_dirs=library_dirs,
+            command=["/probe/limit-probe", "output-file"],
+            stdout_limit=1_024,
+            stderr_limit=1_024,
+            ots_output_file=output_file,
+        )
+        expected_output = b"SYNTHETIC_OUTPUT_MOUNT_OK"
+        if (
+            output_mount.returncode != 0
+            or output_mount.child_exit_code != 0
+            or output_mount.timed_out
+            or output_mount.output_limit_hit
+            or output_mount.stderr_limit_hit
+            or output_mount.stdout != b"OUTPUT_FILE_WRITE_OK_OUTPUT_SIBLING_BLOCKED\n"
+            or output_file.read_bytes() != expected_output
+            or not _wait_child_gone(output_mount.child_pid)
+        ):
+            raise BlockedError("sandbox_single_file_output_mount_probe_failed")
+        emit(
+            "sandbox_single_file_output_mount",
+            expected="exact_file_writable_sibling_creation_blocked_with_EROFS",
+            observed="exact_file_writable_sibling_creation_blocked_with_EROFS",
+            output_bytes=len(expected_output),
+            output_sha256=hashlib.sha256(expected_output).hexdigest(),
+            child_reaped=True,
+        )
+    finally:
+        try:
+            output_file.unlink(missing_ok=True)
+        except OSError:
+            raise BlockedError("sandbox_single_file_output_mount_cleanup_failed") from None
 
     for mode, sentinel in (
         ("network", b"NETWORK_BLOCKED"),
