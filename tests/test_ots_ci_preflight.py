@@ -743,6 +743,50 @@ class IsolationProbeDiagnosticTests(unittest.TestCase):
                     self._result(**overrides), reason, child_gone=child_gone
                 )
 
+    def test_missing_executable_result_requires_not_found_and_cleanup(self):
+        result = self._result(
+            returncode=127,
+            child_exit_code=127,
+            stdout=b"",
+            stderr=b"exec failed: /ots/missing-ots-sanitize: not found\n",
+        )
+        with patch.object(harness, "_wait_child_gone", return_value=True), patch.object(
+            harness, "emit"
+        ) as emitted:
+            harness._validate_missing_executable_result(result)
+        event = emitted.call_args
+        self.assertEqual(event.args[0], "sandbox_missing_executable")
+        self.assertEqual(event.kwargs["observed_exit"], 127)
+        self.assertEqual(event.kwargs["wrapper_exit_code"], 127)
+        self.assertNotIn("/ots/", event.kwargs["diagnostic"])
+
+    def test_missing_executable_failures_emit_bounded_reasons_and_block(self):
+        cases = (
+            ({"child_exit_code": 126}, "missing_executable_child_exit_mismatch", True),
+            ({"stdout": b"unexpected"}, "missing_executable_stdout_not_empty", True),
+            ({"timed_out": True}, "missing_executable_timed_out", True),
+            ({"output_limit_hit": True}, "missing_executable_stdout_limit_exceeded", True),
+            ({"stderr_limit_hit": True}, "missing_executable_stderr_limit_exceeded", True),
+            ({}, "missing_executable_child_not_reaped", False),
+        )
+        for overrides, reason, child_gone in cases:
+            values = {"returncode": 127, "child_exit_code": 127, "stdout": b""}
+            values.update(overrides)
+            result = self._result(**values)
+            with self.subTest(reason=reason), patch.object(
+                harness, "_wait_child_gone", return_value=child_gone
+            ), patch.object(harness, "emit") as emitted:
+                with self.assertRaisesRegex(
+                    harness.PreflightError, "missing_executable_case_failed"
+                ):
+                    harness._validate_missing_executable_result(result)
+            diagnostic = next(
+                call
+                for call in emitted.call_args_list
+                if call.args[0] == "sandbox_missing_executable_diagnostic"
+            )
+            self.assertIn(reason, diagnostic.kwargs["observed"]["failure_reasons"])
+
     def test_stale_glob_candidate_does_not_hide_or_fail_standard_fd_inventory(self):
         result = self._result(
             stdout=b"PROBE_FD_GLOB_STALE fd=3\nSANDBOX_PROBE_OK\n"

@@ -2047,6 +2047,57 @@ def _run_ots_case(
     return exit_code or 0, len(result.stdout) if accepted_output else 0, table_count
 
 
+def _validate_missing_executable_result(result: ProcessResult) -> None:
+    child_gone = _wait_child_gone(result.child_pid)
+    failure_reasons = []
+    if result.child_exit_code != 127:
+        failure_reasons.append("missing_executable_child_exit_mismatch")
+    if result.stdout:
+        failure_reasons.append("missing_executable_stdout_not_empty")
+    if result.timed_out:
+        failure_reasons.append("missing_executable_timed_out")
+    if result.output_limit_hit:
+        failure_reasons.append("missing_executable_stdout_limit_exceeded")
+    if result.stderr_limit_hit:
+        failure_reasons.append("missing_executable_stderr_limit_exceeded")
+    if not child_gone:
+        failure_reasons.append("missing_executable_child_not_reaped")
+    if failure_reasons:
+        emit(
+            "sandbox_missing_executable_diagnostic",
+            expected={
+                "child_exit_code": 127,
+                "stdout_bytes": 0,
+                "timed_out": False,
+                "output_limit_hit": False,
+                "stderr_limit_hit": False,
+                "child_reaped": True,
+            },
+            observed={
+                "failure_reasons": failure_reasons,
+                "wrapper_exit_code": result.returncode,
+                "child_exit_code": result.child_exit_code,
+                "stdout_bytes": len(result.stdout),
+                "stdout": _safe_diagnostic(result.stdout.decode("utf-8", errors="replace")),
+                "stderr_bytes": len(result.stderr),
+                "stderr": _safe_diagnostic(result.stderr.decode("utf-8", errors="replace")),
+                "timed_out": result.timed_out,
+                "output_limit_hit": result.output_limit_hit,
+                "stderr_limit_hit": result.stderr_limit_hit,
+                "child_reaped": child_gone,
+            },
+        )
+        raise PreflightError("missing_executable_case_failed")
+    emit(
+        "sandbox_missing_executable",
+        expected_exit=127,
+        observed_exit=result.child_exit_code,
+        wrapper_exit_code=result.returncode,
+        accepted_output=False,
+        diagnostic=_safe_diagnostic(result.stderr.decode("utf-8", errors="replace")),
+    )
+
+
 def _run_limit_tests(
     *,
     mounts: list[tuple[Path, str]],
@@ -2148,14 +2199,7 @@ def _run_limit_tests(
         library_dirs=library_dirs,
         command=["/ots/missing-ots-sanitize", "/input/font.woff2"],
     )
-    if (
-        missing.child_exit_code != 127
-        or missing.stdout
-        or missing.timed_out
-        or not _wait_child_gone(missing.child_pid)
-    ):
-        raise PreflightError("missing_executable_case_failed")
-    emit("sandbox_missing_executable", expected_exit=127, observed_exit=missing.child_exit_code, accepted_output=False)
+    _validate_missing_executable_result(missing)
 
     cpu = run_sandboxed(
         bwrap=bwrap,
