@@ -79,6 +79,7 @@ MAX_STDERR_BYTES = 16_384
 MAX_HOST_OUTPUT = 8_192
 MEMORY_LIMIT_BYTES = 128 * 1024 * 1024
 CPU_LIMIT_SECONDS = 5
+SIGXCPU_EXIT_CODE = 128 + 24  # Linux x86_64 signal number for SIGXCPU.
 WALL_LIMIT_SECONDS = 8.0
 
 REDIRECT_HOSTS = {
@@ -2108,6 +2109,64 @@ def _validate_missing_executable_result(result: ProcessResult) -> None:
     )
 
 
+def _validate_cpu_limit_result(result: ProcessResult) -> None:
+    child_gone = _wait_child_gone(result.child_pid)
+    expected_child_exit = SIGXCPU_EXIT_CODE
+    failure_reasons = []
+    if result.child_exit_code != expected_child_exit:
+        failure_reasons.append("cpu_limit_child_exit_mismatch")
+    if result.timed_out:
+        failure_reasons.append("cpu_limit_wall_timeout")
+    if result.output_limit_hit:
+        failure_reasons.append("cpu_limit_stdout_limit_exceeded")
+    if result.stderr_limit_hit:
+        failure_reasons.append("cpu_limit_stderr_limit_exceeded")
+    if not 0.5 <= result.elapsed_seconds <= 3.5:
+        failure_reasons.append("cpu_limit_elapsed_out_of_bounds")
+    expected_limits = ("1", "2")
+    if result.process_limits is None:
+        failure_reasons.append("cpu_limit_process_limits_unavailable")
+    elif result.process_limits.get("Max cpu time") != expected_limits:
+        failure_reasons.append("cpu_limit_soft_hard_mismatch")
+    if not child_gone:
+        failure_reasons.append("cpu_limit_child_not_reaped")
+    observed = {
+        "failure_reasons": failure_reasons,
+        "wrapper_exit_code": result.returncode,
+        "child_exit_code": result.child_exit_code,
+        "timed_out": result.timed_out,
+        "output_limit_hit": result.output_limit_hit,
+        "stderr_limit_hit": result.stderr_limit_hit,
+        "stdout_bytes": len(result.stdout),
+        "stderr_bytes": len(result.stderr),
+        "elapsed_seconds": round(result.elapsed_seconds, 3),
+        "process_limits": result.process_limits,
+        "child_reaped": child_gone,
+    }
+    expected = {
+        "child_exit_code": expected_child_exit,
+        "timed_out": False,
+        "output_limit_hit": False,
+        "stderr_limit_hit": False,
+        "elapsed_seconds_between": [0.5, 3.5],
+        "process_limits": {"Max cpu time": expected_limits},
+        "child_reaped": True,
+    }
+    if failure_reasons:
+        emit("sandbox_cpu_limit_diagnostic", expected=expected, observed=observed)
+        raise BlockedError("sandbox_cpu_limit_or_cleanup_failed")
+    emit(
+        "sandbox_cpu_limit",
+        expected_soft_seconds=1,
+        expected_hard_seconds=2,
+        observed_elapsed_seconds=round(result.elapsed_seconds, 2),
+        observed_child_exit=result.child_exit_code,
+        observed_soft_hard=expected_limits,
+        result="SIGXCPU",
+        child_reaped=child_gone,
+    )
+
+
 def _run_limit_tests(
     *,
     mounts: list[tuple[Path, str]],
@@ -2229,25 +2288,7 @@ def _run_limit_tests(
         timeout_seconds=4.0,
         barrier=True,
     )
-    if (
-        cpu.timed_out
-        or cpu.child_exit_code != 152
-        or cpu.elapsed_seconds < 0.5
-        or cpu.elapsed_seconds > 3.5
-        or cpu.process_limits is None
-        or cpu.process_limits.get("Max cpu time") != ("1", "2")
-        or not _wait_child_gone(cpu.child_pid)
-    ):
-        raise BlockedError("sandbox_cpu_limit_or_cleanup_failed")
-    emit(
-        "sandbox_cpu_limit",
-        expected_soft_seconds=1,
-        expected_hard_seconds=2,
-        observed_elapsed_seconds=round(cpu.elapsed_seconds, 2),
-        observed_child_exit=cpu.child_exit_code,
-        observed_soft_hard=cpu.process_limits["Max cpu time"],
-        result="SIGXCPU",
-    )
+    _validate_cpu_limit_result(cpu)
 
     wall = run("sleep", timeout_seconds=1.0)
     if not wall.timed_out or not _wait_child_gone(wall.child_pid):

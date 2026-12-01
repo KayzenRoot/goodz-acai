@@ -902,5 +902,63 @@ class IsolationProbeDiagnosticTests(unittest.TestCase):
                 harness._verify_namespace_separation(1234)
 
 
+class CpuLimitDiagnosticTests(unittest.TestCase):
+    def _result(self, **overrides):
+        values = {
+            "returncode": 0,
+            "child_exit_code": harness.SIGXCPU_EXIT_CODE,
+            "stdout": b"",
+            "stderr": b"",
+            "timed_out": False,
+            "output_limit_hit": False,
+            "stderr_limit_hit": False,
+            "elapsed_seconds": 1.1,
+            "child_pid": 1234,
+            "process_limits": {"Max cpu time": ("1", "2")},
+        }
+        values.update(overrides)
+        return harness.ProcessResult(**values)
+
+    def test_cpu_limit_sigxcpu_and_reaping_are_required(self):
+        result = self._result()
+        with patch.object(harness, "_wait_child_gone", return_value=True), patch.object(
+            harness, "emit"
+        ) as emitted:
+            harness._validate_cpu_limit_result(result)
+        event = emitted.call_args
+        self.assertEqual(event.args[0], "sandbox_cpu_limit")
+        self.assertEqual(event.kwargs["observed_child_exit"], harness.SIGXCPU_EXIT_CODE)
+        self.assertTrue(event.kwargs["child_reaped"])
+
+    def test_cpu_limit_negative_observations_fail_closed_with_bounded_reasons(self):
+        cases = (
+            ({"child_exit_code": 0}, "cpu_limit_child_exit_mismatch", True),
+            ({"timed_out": True}, "cpu_limit_wall_timeout", True),
+            ({"output_limit_hit": True}, "cpu_limit_stdout_limit_exceeded", True),
+            ({"stderr_limit_hit": True}, "cpu_limit_stderr_limit_exceeded", True),
+            ({"elapsed_seconds": 0.1}, "cpu_limit_elapsed_out_of_bounds", True),
+            ({"elapsed_seconds": 4.0}, "cpu_limit_elapsed_out_of_bounds", True),
+            ({"process_limits": None}, "cpu_limit_process_limits_unavailable", True),
+            (
+                {"process_limits": {"Max cpu time": ("1", "5")}},
+                "cpu_limit_soft_hard_mismatch",
+                True,
+            ),
+            ({}, "cpu_limit_child_not_reaped", False),
+        )
+        for overrides, reason, child_gone in cases:
+            result = self._result(**overrides)
+            with self.subTest(reason=reason), patch.object(
+                harness, "_wait_child_gone", return_value=child_gone
+            ), patch.object(harness, "emit") as emitted:
+                with self.assertRaisesRegex(
+                    harness.BlockedError, "sandbox_cpu_limit_or_cleanup_failed"
+                ):
+                    harness._validate_cpu_limit_result(result)
+            diagnostic = emitted.call_args
+            self.assertEqual(diagnostic.args[0], "sandbox_cpu_limit_diagnostic")
+            self.assertIn(reason, diagnostic.kwargs["observed"]["failure_reasons"])
+
+
 if __name__ == "__main__":
     unittest.main()
