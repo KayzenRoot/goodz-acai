@@ -72,6 +72,7 @@ ARCHIVE_MEMBERS = {
 MAX_WOFF2_BYTES = 57_344
 MAX_SFNT_BYTES = 188_416
 MAX_OTS_OUTPUT_BYTES = 192_512
+OTS_OUTPUT_CONTAINER_PATH = "/output/sanitized.sfnt"
 MAX_TABLES = 20
 MAX_GLYPHS = 520
 MAX_SCRATCH_BYTES = 1_048_576
@@ -1022,6 +1023,83 @@ def _parse_proc_limits(
     return observed
 
 
+def _create_ots_output_file(temp_root: Path) -> Path:
+    """Create one bounded, host-readable file for OTS's sanitized output."""
+    output_path = None
+    try:
+        root = Path(temp_root).resolve(strict=True)
+        if not root.is_dir():
+            raise BlockedError("ots_output_temp_root_invalid")
+        fd, name = tempfile.mkstemp(prefix="ots-output-", dir=root)
+        output_path = Path(name)
+        try:
+            if sys.platform == "linux":
+                os.fchmod(fd, 0o622)
+        finally:
+            os.close(fd)
+        info = output_path.lstat()
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_nlink != 1
+            or output_path.resolve(strict=True).parent != root
+            or (sys.platform == "linux" and not info.st_mode & stat.S_IWOTH)
+        ):
+            raise BlockedError("ots_output_file_preparation_failed")
+        return output_path
+    except BlockedError:
+        if output_path is not None:
+            output_path.unlink(missing_ok=True)
+        raise
+    except OSError:
+        if output_path is not None:
+            output_path.unlink(missing_ok=True)
+        raise BlockedError("ots_output_file_preparation_failed") from None
+
+
+def _validate_ots_output_file(output_path: Path, temp_root: Path) -> None:
+    try:
+        root = Path(temp_root).resolve(strict=True)
+        info = output_path.lstat()
+        resolved = output_path.resolve(strict=True)
+    except OSError:
+        raise BlockedError("ots_output_file_unavailable") from None
+    if (
+        not root.is_dir()
+        or not stat.S_ISREG(info.st_mode)
+        or info.st_nlink != 1
+        or resolved.parent != root
+        or (sys.platform == "linux" and not info.st_mode & stat.S_IWOTH)
+    ):
+        raise BlockedError("ots_output_file_not_private_single_file")
+
+
+def _read_ots_output_file(output_path: Path) -> bytes:
+    try:
+        path_info = output_path.lstat()
+        if not stat.S_ISREG(path_info.st_mode) or path_info.st_nlink != 1:
+            raise IntegrityError("ots_output_file_not_regular")
+        flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(output_path, flags)
+        with os.fdopen(fd, "rb") as handle:
+            info = os.fstat(handle.fileno())
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or info.st_nlink != 1
+                or (info.st_dev, info.st_ino) != (path_info.st_dev, path_info.st_ino)
+            ):
+                raise IntegrityError("ots_output_file_changed_during_open")
+            if info.st_size > MAX_OTS_OUTPUT_BYTES:
+                raise IntegrityError("ots_output_file_limit_exceeded")
+            data = handle.read(MAX_OTS_OUTPUT_BYTES + 1)
+            if len(data) != info.st_size or len(data) > MAX_OTS_OUTPUT_BYTES:
+                raise IntegrityError("ots_output_file_size_changed_or_exceeded")
+            return data
+    except IntegrityError:
+        raise
+    except OSError:
+        raise IntegrityError("ots_output_file_missing_or_unreadable") from None
+
+
 def _sandbox_base_command(
     *,
     bwrap: str,
@@ -1032,6 +1110,7 @@ def _sandbox_base_command(
     library_dirs: list[str],
     cpu_seconds: int,
     cpu_hard_seconds: int,
+    ots_output_file: Path | None = None,
 ) -> list[str]:
     command = [
         prlimit,
@@ -1065,6 +1144,8 @@ def _sandbox_base_command(
         while str(parent) not in {"/", "."}:
             directories.add(str(parent))
             parent = parent.parent
+    if ots_output_file is not None:
+        directories.add(str(PurePosixPath(OTS_OUTPUT_CONTAINER_PATH).parent))
     for directory in sorted(directories, key=lambda item: (item.count("/"), item)):
         if directory != "/":
             command.extend(["--dir", directory])
@@ -1074,6 +1155,10 @@ def _sandbox_base_command(
     for source, target in sorted(mounts, key=lambda item: item[1]):
         command.extend(["--ro-bind", str(source), target])
     command.extend(["--remount-ro", "/"])
+    if ots_output_file is not None:
+        # This exact file bind is added after the read-only root remount. No host
+        # directory is writable or visible through the output channel.
+        command.extend(["--bind", str(ots_output_file), OTS_OUTPUT_CONTAINER_PATH])
     command.extend(
         [
             "--chdir",
@@ -1114,11 +1199,20 @@ def run_sandboxed(
     stderr_limit: int = MAX_STDERR_BYTES,
     barrier: bool = False,
     input_data: bytes = b"",
+    ots_output_file: Path | None = None,
 ) -> ProcessResult:
     if cpu_hard_seconds is None:
         cpu_hard_seconds = cpu_seconds
     if not 1 <= cpu_seconds <= cpu_hard_seconds <= CPU_LIMIT_SECONDS:
         raise BlockedError("sandbox_cpu_limit_configuration_invalid")
+    if ots_output_file is not None:
+        _validate_ots_output_file(ots_output_file, temp_root)
+        if any(
+            target in {"/output", OTS_OUTPUT_CONTAINER_PATH}
+            or target.startswith(OTS_OUTPUT_CONTAINER_PATH + "/")
+            for _, target in mounts
+        ):
+            raise BlockedError("ots_output_mount_collision")
     with tempfile.TemporaryFile(dir=temp_root) as seccomp_file, tempfile.TemporaryFile(
         dir=temp_root
     ) as status_file:
@@ -1138,6 +1232,7 @@ def run_sandboxed(
             library_dirs=library_dirs,
             cpu_seconds=cpu_seconds,
             cpu_hard_seconds=cpu_hard_seconds,
+            ots_output_file=ots_output_file,
         )
         bwrap_command.extend(["--", *command])
         start = time.monotonic()
@@ -2000,53 +2095,89 @@ def _run_ots_case(
         raise IntegrityError("woff2_input_limit_exceeded")
     current_mounts = [(source, target) for source, target in mounts if target != "/input/font.woff2"]
     current_mounts.append((fixture_path, "/input/font.woff2"))
-    result = run_sandboxed(
-        bwrap=bwrap,
-        prlimit=prlimit,
-        temp_root=temp_root,
-        mounts=current_mounts,
-        library_dirs=library_dirs,
-        command=["/ots/ots-sanitize", "/input/font.woff2"],
-    )
-    if (
-        result.timed_out
-        or result.output_limit_hit
-        or result.stderr_limit_hit
-        or not _wait_child_gone(result.child_pid)
-    ):
-        raise BlockedError("ots_execution_limit_or_cleanup_failed")
-    exit_code = result.child_exit_code if result.child_exit_code is not None else result.returncode
+    output_file = _create_ots_output_file(temp_root)
+    try:
+        result = run_sandboxed(
+            bwrap=bwrap,
+            prlimit=prlimit,
+            temp_root=temp_root,
+            mounts=current_mounts,
+            library_dirs=library_dirs,
+            command=["/ots/ots-sanitize", "/input/font.woff2", OTS_OUTPUT_CONTAINER_PATH],
+            ots_output_file=output_file,
+        )
+        child_gone = _wait_child_gone(result.child_pid)
+        if (
+            result.timed_out
+            or result.output_limit_hit
+            or result.stderr_limit_hit
+            or not child_gone
+        ):
+            raise BlockedError("ots_execution_limit_or_cleanup_failed")
+        if result.child_exit_code is None or result.returncode != result.child_exit_code:
+            raise BlockedError("ots_child_exit_status_unavailable_or_mismatch")
+        exit_code = result.child_exit_code
+        output = _read_ots_output_file(output_file)
+    finally:
+        try:
+            output_file.unlink(missing_ok=True)
+        except OSError:
+            raise BlockedError("ots_output_cleanup_failed") from None
     accepted_output = False
     table_count = 0
     glyph_count = 0
-    if result.stdout:
+    if output:
         try:
-            table_count, glyph_count = inspect_sfnt(result.stdout)
+            table_count, glyph_count = inspect_sfnt(output)
             accepted_output = True
         except IntegrityError:
             accepted_output = False
     observed_accept = exit_code == 0 and accepted_output
+    case_pass = (
+        exit_code == 0 and accepted_output
+        if expected_accept
+        else exit_code != 0 and not accepted_output
+    )
+    failure_reasons = []
+    if expected_accept and exit_code != 0:
+        failure_reasons.append("positive_fixture_exit_code_nonzero")
+    if expected_accept and not accepted_output:
+        failure_reasons.append("positive_fixture_sanitized_sfnt_missing_or_invalid")
+    if not expected_accept and exit_code == 0:
+        failure_reasons.append("negative_fixture_exit_code_zero")
+    if not expected_accept and accepted_output:
+        failure_reasons.append("negative_fixture_left_accepted_sfnt")
     emit(
         "ots_fixture_case",
         case=label,
+        command=["/ots/ots-sanitize", "/input/font.woff2", OTS_OUTPUT_CONTAINER_PATH],
         expected="accept" if expected_accept else "reject",
         observed="accept" if observed_accept else "reject",
         exit_code=exit_code,
         input_bytes=fixture_size,
-        output_bytes=len(result.stdout) if accepted_output else 0,
-        captured_output_bytes=len(result.stdout),
-        accepted_output_bytes=len(result.stdout) if accepted_output else 0,
-        partial_output_discarded=bool(result.stdout) and not accepted_output,
+        output_mount_target=OTS_OUTPUT_CONTAINER_PATH,
+        output_mount_scope="single_precreated_file_only",
+        output_bytes=len(output) if accepted_output else 0,
+        captured_output_bytes=len(output),
+        accepted_output_bytes=len(output) if accepted_output else 0,
+        output_sha256=hashlib.sha256(output).hexdigest() if accepted_output else None,
+        partial_output_discarded=bool(output) and not accepted_output,
         accepted_output=accepted_output,
+        case_pass=case_pass,
+        failure_reasons=failure_reasons,
         tables=table_count if accepted_output else 0,
         glyphs=glyph_count if accepted_output else 0,
+        stdout_bytes=len(result.stdout),
+        stdout_diagnostic=_safe_diagnostic(
+            result.stdout.decode("utf-8", errors="replace")[:1_000]
+        ),
         diagnostic=_safe_text(result.stderr.decode("utf-8", errors="replace")[:1_000]),
     )
-    if observed_accept != expected_accept:
+    if not case_pass:
         raise PreflightError("ots_fixture_expectation_mismatch_" + label)
     if not expected_accept and accepted_output:
         raise PreflightError("negative_ots_case_left_accepted_output")
-    return exit_code or 0, len(result.stdout) if accepted_output else 0, table_count
+    return exit_code or 0, len(output) if accepted_output else 0, table_count
 
 
 def _validate_missing_executable_result(result: ProcessResult) -> None:

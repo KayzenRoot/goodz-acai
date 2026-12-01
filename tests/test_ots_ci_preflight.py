@@ -659,6 +659,223 @@ class OtsPreflightUnitTests(unittest.TestCase):
         self.assertIn("<URL>", diagnostic)
 
 
+class OtsOutputFileTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="ots-output-unit-")
+        self.root = Path(self.temp.name)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def _run_case(
+        self, *, exit_code, output_data, expected_accept, stdout=b"", expect_error=False
+    ):
+        fixture = self.root / "synthetic.woff2"
+        fixture.write_bytes(b"wOF2" + b"synthetic")
+        ots_path = self.root / "ots-sanitize"
+        ots_path.write_bytes(b"pinned synthetic executable placeholder")
+        result = harness.ProcessResult(
+            returncode=exit_code,
+            child_exit_code=exit_code,
+            stdout=stdout,
+            stderr=b"",
+            timed_out=False,
+            output_limit_hit=False,
+            stderr_limit_hit=False,
+            elapsed_seconds=0.2,
+            child_pid=1234,
+        )
+
+        def run(**kwargs):
+            self.assertEqual(
+                kwargs["command"],
+                ["/ots/ots-sanitize", "/input/font.woff2", harness.OTS_OUTPUT_CONTAINER_PATH],
+            )
+            output_path = kwargs["ots_output_file"]
+            self.assertEqual(output_path.parent.resolve(), self.root.resolve())
+            self.assertNotIn(str(output_path), " ".join(kwargs["command"]))
+            self.assertIn((fixture, "/input/font.woff2"), kwargs["mounts"])
+            if output_data is not None:
+                output_path.write_bytes(output_data)
+            return result
+
+        with patch.object(harness, "verify_artifact"), patch.object(
+            harness, "run_sandboxed", side_effect=run
+        ) as run_sandboxed, patch.object(
+            harness, "_wait_child_gone", return_value=True
+        ), patch.object(harness, "emit") as emitted:
+            if expect_error:
+                with self.assertRaisesRegex(
+                    harness.PreflightError, "ots_fixture_expectation_mismatch_"
+                ):
+                    harness._run_ots_case(
+                        label="synthetic_case",
+                        fixture_path=fixture,
+                        ots_path=ots_path,
+                        mounts=[],
+                        library_dirs=[],
+                        bwrap="bwrap",
+                        prlimit="prlimit",
+                        temp_root=self.root,
+                        expected_accept=expected_accept,
+                    )
+                observed = next(
+                    call
+                    for call in emitted.call_args_list
+                    if call.args[0] == "ots_fixture_case"
+                ).kwargs
+                self.assertEqual(
+                    observed["accepted_output"], output_data == _minimal_sfnt()
+                )
+                self.assertEqual(observed["stdout_bytes"], len(stdout))
+                self.assertFalse(observed["case_pass"])
+            else:
+                actual = harness._run_ots_case(
+                    label="synthetic_case",
+                    fixture_path=fixture,
+                    ots_path=ots_path,
+                    mounts=[],
+                    library_dirs=[],
+                    bwrap="bwrap",
+                    prlimit="prlimit",
+                    temp_root=self.root,
+                    expected_accept=expected_accept,
+                )
+                self.assertEqual(run_sandboxed.call_count, 1)
+                self.assertEqual(
+                    next(
+                        call
+                        for call in emitted.call_args_list
+                        if call.args[0] == "ots_fixture_case"
+                    ).kwargs["case_pass"],
+                    True,
+                )
+                return actual
+        self.assertEqual(list(self.root.glob("ots-output-*")), [])
+
+    def test_sandbox_binds_only_the_output_file_after_read_only_root(self):
+        output_path = harness._create_ots_output_file(self.root)
+        try:
+            command = harness._sandbox_base_command(
+                bwrap="bwrap",
+                prlimit="prlimit",
+                seccomp_fd=7,
+                status_fd=8,
+                mounts=[],
+                library_dirs=[],
+                cpu_seconds=5,
+                cpu_hard_seconds=5,
+                ots_output_file=output_path,
+            )
+            root_remount = command.index("--remount-ro")
+            output_bind = command.index("--bind")
+            self.assertEqual(command[root_remount + 1], "/")
+            self.assertGreater(output_bind, root_remount + 1)
+            self.assertEqual(
+                command[output_bind : output_bind + 3],
+                ["--bind", str(output_path), harness.OTS_OUTPUT_CONTAINER_PATH],
+            )
+            self.assertIn("/output", command)
+        finally:
+            output_path.unlink(missing_ok=True)
+
+    def test_output_file_must_be_a_single_direct_child_of_temp_root(self):
+        output_path = self.root / "outside-output"
+        output_path.write_bytes(b"")
+        other_root = self.root / "nested"
+        other_root.mkdir()
+        with self.assertRaisesRegex(
+            harness.BlockedError, "ots_output_file_not_private_single_file"
+        ):
+            harness._validate_ots_output_file(output_path, other_root)
+
+    def test_output_file_mount_collision_fails_before_process_start(self):
+        output_path = harness._create_ots_output_file(self.root)
+        try:
+            with self.assertRaisesRegex(harness.BlockedError, "ots_output_mount_collision"):
+                harness.run_sandboxed(
+                    bwrap="bwrap",
+                    prlimit="prlimit",
+                    temp_root=self.root,
+                    mounts=[(self.root / "unused-runtime", "/output")],
+                    library_dirs=[],
+                    command=["/ots/ots-sanitize"],
+                    ots_output_file=output_path,
+                )
+        finally:
+            output_path.unlink(missing_ok=True)
+
+    def test_positive_fixture_uses_sanitized_file_not_success_message_stdout(self):
+        sfnt = _minimal_sfnt()
+        actual = self._run_case(
+            exit_code=0,
+            output_data=sfnt,
+            expected_accept=True,
+            stdout=b"File sanitized successfully!\n",
+        )
+        self.assertEqual(actual, (0, len(sfnt), 1))
+
+    def test_success_message_without_output_file_is_not_accepted(self):
+        self._run_case(
+            exit_code=0,
+            output_data=None,
+            expected_accept=True,
+            stdout=b"File sanitized successfully!\n",
+            expect_error=True,
+        )
+
+    def test_success_code_with_invalid_sfnt_file_is_not_accepted(self):
+        self._run_case(
+            exit_code=0,
+            output_data=b"synthetic invalid sfnt",
+            expected_accept=True,
+            expect_error=True,
+        )
+
+    def test_negative_fixture_requires_nonzero_exit_and_no_valid_output(self):
+        self.assertEqual(
+            self._run_case(exit_code=1, output_data=None, expected_accept=False),
+            (1, 0, 0),
+        )
+
+    def test_negative_fixture_exit_zero_without_output_is_not_rejection(self):
+        self._run_case(
+            exit_code=0,
+            output_data=None,
+            expected_accept=False,
+            expect_error=True,
+        )
+
+    def test_negative_fixture_with_valid_output_fails_even_if_exit_nonzero(self):
+        self._run_case(
+            exit_code=1,
+            output_data=_minimal_sfnt(),
+            expected_accept=False,
+            expect_error=True,
+        )
+
+    def test_output_file_size_is_bounded_before_read(self):
+        output_path = self.root / "oversized-output"
+        output_path.write_bytes(b"x" * (harness.MAX_OTS_OUTPUT_BYTES + 1))
+        with self.assertRaisesRegex(
+            harness.IntegrityError, "ots_output_file_limit_exceeded"
+        ):
+            harness._read_ots_output_file(output_path)
+
+    def test_output_symlink_is_rejected(self):
+        target = self.root / "target.sfnt"
+        target.write_bytes(_minimal_sfnt())
+        link = self.root / "linked.sfnt"
+        try:
+            link.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks are unavailable in this Windows environment")
+        with self.assertRaisesRegex(
+            harness.IntegrityError, "ots_output_file_not_regular"
+        ):
+            harness._read_ots_output_file(link)
+
+
 class IsolationProbeDiagnosticTests(unittest.TestCase):
     def _result(self, **overrides):
         values = {
