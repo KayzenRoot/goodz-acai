@@ -1260,9 +1260,54 @@ def _readelf_metadata(readelf: str, path: Path) -> tuple[str | None, list[str]]:
     return (interpreter_match.group(1).strip() if interpreter_match else None), needed
 
 
+def _python_shared_library_overrides() -> dict[str, Path]:
+    libdir_value = sysconfig.get_config_var("LIBDIR")
+    if not isinstance(libdir_value, str) or not libdir_value:
+        raise BlockedError("python_runtime_library_dir_unavailable")
+    prefix = Path(sys.base_prefix).resolve(strict=True)
+    libdir = Path(libdir_value).resolve(strict=True)
+    if not libdir.is_dir():
+        raise BlockedError("python_runtime_library_dir_unavailable")
+    try:
+        libdir.relative_to(prefix)
+    except ValueError:
+        raise BlockedError("python_runtime_library_dir_outside_prefix") from None
+
+    names = {
+        value
+        for key in ("INSTSONAME", "LDLIBRARY")
+        if isinstance((value := sysconfig.get_config_var(key)), str) and value
+    }
+    if not names or any(
+        Path(name).name != name
+        or not re.fullmatch(r"libpython[0-9.]+\.so(?:\.[0-9.]+)*", name)
+        for name in names
+    ):
+        raise BlockedError("python_runtime_library_name_invalid")
+
+    libraries: dict[str, Path] = {}
+    for name in sorted(names):
+        candidate = libdir / name
+        if not candidate.is_file():
+            continue
+        resolved = candidate.resolve(strict=True)
+        if not resolved.is_file():
+            raise BlockedError("python_runtime_library_path_missing")
+        try:
+            resolved.relative_to(prefix)
+        except ValueError:
+            raise BlockedError("python_runtime_library_outside_prefix") from None
+        libraries[name] = candidate
+    if not libraries:
+        raise BlockedError("python_runtime_shared_library_unavailable")
+    return libraries
+
+
 def runtime_mounts(
     readelf: str,
     binaries: list[tuple[Path, str]],
+    *,
+    library_overrides: dict[str, Path] | None = None,
 ) -> tuple[list[tuple[Path, str]], list[str], list[tuple[str, str]]]:
     loader_result = subprocess.run(
         ["ldconfig", "-p"],
@@ -1278,6 +1323,13 @@ def runtime_mounts(
         match = re.match(r"\s*(\S+)\s+\(([^)]*)\)\s+=>\s+(/[^\s]+)", line)
         if match and ("x86-64" in match.group(2) or "x86_64" in match.group(2)):
             library_map.setdefault(match.group(1), match.group(3))
+    explicit_libraries: dict[str, str] = {}
+    for name, path in (library_overrides or {}).items():
+        if Path(name).name != name or Path(path).name != name:
+            raise BlockedError("runtime_library_override_invalid")
+        if not path.is_absolute() or not path.is_file():
+            raise BlockedError("runtime_library_override_missing")
+        explicit_libraries[name] = str(path)
     targets: dict[str, Path] = {}
     pending = [path for path, _ in binaries]
     visited: set[Path] = set()
@@ -1298,7 +1350,7 @@ def runtime_mounts(
             if name in {"linux-vdso.so.1", "linux-gate.so.1"}:
                 continue
             library_names.add(name)
-            selected = library_map.get(name)
+            selected = explicit_libraries.get(name) or library_map.get(name)
             if selected is None:
                 raise BlockedError("runtime_library_missing_" + re.sub(r"[^A-Za-z0-9_.-]", "_", name))
             source = Path(selected)
@@ -1414,6 +1466,7 @@ def build_synthetic_woff2(
             raise BlockedError("isolated_generator_python_module_unavailable_" + module_name)
         native_modules.append(candidates[0].resolve(strict=True))
     dynamic_binaries = [(path, str(path)) for path in native_modules]
+    python_libraries = _python_shared_library_overrides()
     runtime_files, library_dirs, runtime_hashes = runtime_mounts(
         readelf,
         [
@@ -1421,6 +1474,7 @@ def build_synthetic_woff2(
             (extension, extension_target),
             *dynamic_binaries,
         ],
+        library_overrides=python_libraries,
     )
     mounts_by_target = {
         target: source
@@ -1520,6 +1574,9 @@ def build_synthetic_woff2(
         network="unshared_and_seccomp_denied",
         credentials_and_checkout="not_mounted_and_environment_cleared",
         runtime_library_count=len(runtime_hashes),
+        runtime_library_digests=[
+            {"name": name, "sha256": digest} for name, digest in runtime_hashes
+        ],
         child_reaped=True,
     )
     return size, digest

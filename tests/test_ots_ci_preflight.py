@@ -353,6 +353,93 @@ class OtsPreflightUnitTests(unittest.TestCase):
         self.assertEqual(command[6:], ["/helpers", "/scratch/synthetic.woff2"])
         self.assertNotIn(str(self.root), " ".join(command[1:]))
 
+    def test_python_shared_library_is_selected_from_contained_runtime(self):
+        prefix = self.root / "python"
+        libdir = prefix / "lib"
+        libdir.mkdir(parents=True)
+        library_name = "libpython3.12.so.1.0"
+        library_path = libdir / library_name
+        library_path.write_bytes(b"synthetic shared runtime")
+
+        def config_value(name):
+            return {
+                "LIBDIR": str(libdir),
+                "INSTSONAME": library_name,
+                "LDLIBRARY": library_name,
+            }.get(name)
+
+        with patch.object(harness.sysconfig, "get_config_var", side_effect=config_value), patch.object(
+            harness.sys, "base_prefix", str(prefix)
+        ):
+            self.assertEqual(
+                harness._python_shared_library_overrides(),
+                {library_name: library_path},
+            )
+
+    def test_python_shared_library_outside_runtime_prefix_is_rejected(self):
+        prefix = self.root / "python"
+        prefix.mkdir()
+        libdir = self.root / "external-lib"
+        libdir.mkdir()
+        library_name = "libpython3.12.so.1.0"
+        (libdir / library_name).write_bytes(b"synthetic external runtime")
+
+        def config_value(name):
+            return {
+                "LIBDIR": str(libdir),
+                "INSTSONAME": library_name,
+                "LDLIBRARY": library_name,
+            }.get(name)
+
+        with patch.object(harness.sysconfig, "get_config_var", side_effect=config_value), patch.object(
+            harness.sys, "base_prefix", str(prefix)
+        ):
+            with self.assertRaisesRegex(
+                harness.BlockedError, "python_runtime_library_dir_outside_prefix"
+            ):
+                harness._python_shared_library_overrides()
+
+    def test_runtime_mounts_resolve_python_library_missing_from_ldconfig(self):
+        binary = self.root / "python"
+        binary.write_bytes(b"synthetic executable")
+        libdir = self.root / "python-lib"
+        libdir.mkdir()
+        library_name = "libpython3.12.so.1.0"
+        python_library = libdir / library_name
+        python_library.write_bytes(b"synthetic Python shared runtime")
+        libc = self.root / "libc.so.6"
+        libc.write_bytes(b"synthetic libc")
+
+        def readelf_metadata(_readelf, path):
+            resolved = path.resolve()
+            if resolved == binary.resolve():
+                return None, [library_name]
+            if resolved == python_library.resolve():
+                return None, ["libc.so.6"]
+            if resolved == libc.resolve():
+                return None, []
+            self.fail("runtime resolver received an unexpected binary")
+
+        ldconfig = harness.subprocess.CompletedProcess(
+            args=["ldconfig", "-p"],
+            returncode=0,
+            stdout=f"libc.so.6 (x86-64) => {libc}\n",
+            stderr="",
+        )
+        with patch.object(harness.subprocess, "run", return_value=ldconfig), patch.object(
+            harness, "_readelf_metadata", side_effect=readelf_metadata
+        ):
+            mounts, library_dirs, hashes = harness.runtime_mounts(
+                "readelf",
+                [(binary, str(binary))],
+                library_overrides={library_name: python_library, "libc.so.6": libc},
+            )
+
+        self.assertIn((python_library.resolve(), str(python_library)), mounts)
+        self.assertIn((libc.resolve(), str(libc)), mounts)
+        self.assertIn(str(libdir), library_dirs)
+        self.assertIn((library_name, hashlib.sha256(b"synthetic Python shared runtime").hexdigest()), hashes)
+
     def test_generator_is_run_in_minimal_sandbox_and_writes_bounded_output(self):
         helper_root = self.root / "helpers"
         helper_root.mkdir()
@@ -372,6 +459,9 @@ class OtsPreflightUnitTests(unittest.TestCase):
             native_modules.append(native_module)
         output_path = self.root / "fixture.woff2"
         fixture = b"wOF2" + b"x" * 60
+        python_library = self.root / "libpython3.12.so.1.0"
+        python_library.write_bytes(b"synthetic Python shared runtime")
+        python_libraries = {python_library.name: python_library}
         runtime = self.root / "libc.so"
         runtime.write_bytes(b"synthetic runtime")
         result = harness.ProcessResult(
@@ -393,10 +483,11 @@ class OtsPreflightUnitTests(unittest.TestCase):
                 (python_path, str(python_path)),
                 (extension, "/helpers/Brotli/_brotli.abi3.so"),
                 *((path, str(path)) for path in native_modules),
+                (python_library, str(python_library)),
                 (runtime, "/lib/x86_64-linux-gnu/libc.so"),
             ],
-            ["/helpers/Brotli", "/lib/x86_64-linux-gnu"],
-            [("libc.so", "a" * 64)],
+            ["/helpers/Brotli", str(self.root), "/lib/x86_64-linux-gnu"],
+            [(python_library.name, "b" * 64), ("libc.so", "a" * 64)],
         )
         with patch.object(harness, "resource", object()), patch.object(
             harness.sys, "platform", "linux"
@@ -405,12 +496,14 @@ class OtsPreflightUnitTests(unittest.TestCase):
         ), patch.object(
             harness.sysconfig, "get_path", return_value=str(stdlib)
         ), patch.object(
+            harness, "_python_shared_library_overrides", return_value=python_libraries
+        ), patch.object(
             harness, "runtime_mounts", return_value=runtime_mounts
         ) as runtime_mounts_mock, patch.object(
             harness, "run_sandboxed", return_value=result
         ) as run_sandboxed, patch.object(harness, "_wait_child_gone", return_value=True), patch.object(
             harness, "emit"
-        ):
+        ) as emit_mock:
             size, digest = harness.build_synthetic_woff2(
                 [helper_root],
                 output_path,
@@ -423,6 +516,15 @@ class OtsPreflightUnitTests(unittest.TestCase):
         self.assertEqual(output_path.read_bytes(), fixture)
         self.assertEqual(size, len(fixture))
         self.assertEqual(digest, hashlib.sha256(fixture).hexdigest())
+        generated = next(
+            call
+            for call in emit_mock.call_args_list
+            if call.args[0] == "synthetic_fixture_generated"
+        )
+        self.assertEqual(
+            generated.kwargs["runtime_library_digests"],
+            [{"name": name, "sha256": value} for name, value in runtime_mounts[2]],
+        )
         kwargs = run_sandboxed.call_args.kwargs
         self.assertTrue(kwargs["barrier"])
         self.assertEqual(kwargs["stdout_limit"], harness.MAX_WOFF2_BYTES)
@@ -433,6 +535,10 @@ class OtsPreflightUnitTests(unittest.TestCase):
         targets = {target for _, target in kwargs["mounts"]}
         self.assertIn("/helpers", targets)
         self.assertIn(str(stdlib.resolve()), targets)
+        self.assertIn(str(python_library), targets)
+        self.assertEqual(
+            runtime_mounts_mock.call_args.kwargs["library_overrides"], python_libraries
+        )
         self.assertNotIn(str(self.root), " ".join(kwargs["command"][1:]))
         self.assertNotIn("/home", targets)
         self.assertNotIn("/workspace", targets)
@@ -452,6 +558,8 @@ class OtsPreflightUnitTests(unittest.TestCase):
         for module_name in ("_struct", "_hashlib"):
             (dynamic_module_dir / (module_name + ".so")).write_bytes(b"synthetic native module")
         output_path = self.root / "fixture.woff2"
+        python_library = self.root / "libpython3.12.so.1.0"
+        python_library.write_bytes(b"synthetic Python shared runtime")
         result = harness.ProcessResult(
             returncode=0,
             child_exit_code=0,
@@ -472,6 +580,10 @@ class OtsPreflightUnitTests(unittest.TestCase):
             harness.sys, "executable", str(python_path)
         ), patch.object(
             harness.sysconfig, "get_path", return_value=str(stdlib)
+        ), patch.object(
+            harness,
+            "_python_shared_library_overrides",
+            return_value={python_library.name: python_library},
         ), patch.object(
             harness,
             "runtime_mounts",
@@ -505,12 +617,18 @@ class OtsPreflightUnitTests(unittest.TestCase):
         for module_name in ("_struct", "_hashlib"):
             (dynamic_module_dir / (module_name + ".so")).write_bytes(b"synthetic native module")
         output_path = self.root / "fixture.woff2"
+        python_library = self.root / "libpython3.12.so.1.0"
+        python_library.write_bytes(b"synthetic Python shared runtime")
         with patch.object(harness, "resource", object()), patch.object(
             harness.sys, "platform", "linux"
         ), patch.object(
             harness.sys, "executable", str(python_path)
         ), patch.object(
             harness.sysconfig, "get_path", return_value=str(stdlib)
+        ), patch.object(
+            harness,
+            "_python_shared_library_overrides",
+            return_value={python_library.name: python_library},
         ), patch.object(
             harness,
             "runtime_mounts",
