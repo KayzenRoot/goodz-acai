@@ -2115,6 +2115,30 @@ def _run_ots_case(
         ):
             raise BlockedError("ots_execution_limit_or_cleanup_failed")
         if result.child_exit_code is None or result.returncode != result.child_exit_code:
+            emit(
+                "ots_child_status_diagnostic",
+                expected={
+                    "child_exit_code_present": True,
+                    "wrapper_exit_code_matches_child": True,
+                    "child_reaped": True,
+                },
+                observed={
+                    "runner_exit_code": result.returncode,
+                    "child_exit_code": result.child_exit_code,
+                    "child_reaped": child_gone,
+                    "timed_out": result.timed_out,
+                    "output_limit_hit": result.output_limit_hit,
+                    "stderr_limit_hit": result.stderr_limit_hit,
+                    "stdout_bytes": len(result.stdout),
+                    "stdout": _safe_diagnostic(
+                        result.stdout.decode("utf-8", errors="replace")[:1_000]
+                    ),
+                    "stderr_bytes": len(result.stderr),
+                    "stderr": _safe_diagnostic(
+                        result.stderr.decode("utf-8", errors="replace")[:1_000]
+                    ),
+                },
+            )
             raise BlockedError("ots_child_exit_status_unavailable_or_mismatch")
         exit_code = result.child_exit_code
         output = _read_ots_output_file(output_file)

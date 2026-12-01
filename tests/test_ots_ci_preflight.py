@@ -832,6 +832,54 @@ class OtsOutputFileTests(unittest.TestCase):
             expect_error=True,
         )
 
+    def test_ots_child_status_mismatch_is_logged_safely_before_output_read(self):
+        fixture = self.root / "synthetic.woff2"
+        fixture.write_bytes(b"wOF2" + b"synthetic")
+        ots_path = self.root / "ots-sanitize"
+        ots_path.write_bytes(b"pinned synthetic executable placeholder")
+        result = harness.ProcessResult(
+            returncode=1,
+            child_exit_code=None,
+            stdout=b"",
+            stderr=b"bwrap could not bind /home/runner/work/private/output\n",
+            timed_out=False,
+            output_limit_hit=False,
+            stderr_limit_hit=False,
+            elapsed_seconds=0.2,
+            child_pid=1234,
+        )
+        with patch.object(harness, "verify_artifact"), patch.object(
+            harness, "run_sandboxed", return_value=result
+        ), patch.object(harness, "_wait_child_gone", return_value=True), patch.object(
+            harness, "_read_ots_output_file"
+        ) as read_output, patch.object(harness, "emit") as emitted:
+            with self.assertRaisesRegex(
+                harness.BlockedError, "ots_child_exit_status_unavailable_or_mismatch"
+            ):
+                harness._run_ots_case(
+                    label="synthetic_case",
+                    fixture_path=fixture,
+                    ots_path=ots_path,
+                    mounts=[],
+                    library_dirs=[],
+                    bwrap="bwrap",
+                    prlimit="prlimit",
+                    temp_root=self.root,
+                    expected_accept=True,
+                )
+        read_output.assert_not_called()
+        diagnostic = next(
+            call
+            for call in emitted.call_args_list
+            if call.args[0] == "ots_child_status_diagnostic"
+        )
+        observed = diagnostic.kwargs["observed"]
+        self.assertEqual(observed["runner_exit_code"], 1)
+        self.assertIsNone(observed["child_exit_code"])
+        self.assertTrue(observed["child_reaped"])
+        self.assertNotIn("/home/runner", observed["stderr"])
+        self.assertEqual(list(self.root.glob("ots-output-*")), [])
+
     def test_negative_fixture_requires_nonzero_exit_and_no_valid_output(self):
         self.assertEqual(
             self._run_case(exit_code=1, output_data=None, expected_accept=False),
