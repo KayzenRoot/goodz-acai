@@ -1806,18 +1806,63 @@ def _validate_legacy_fd_glob_reproduction(result: ProcessResult) -> str:
         rb"LEGACY_FD_GLOB_CANDIDATE fd=([0-9]+) target_open=(yes|no)\n",
         result.stdout,
     )
-    if (
-        result.returncode != 0
-        or result.timed_out
-        or result.output_limit_hit
-        or result.stderr_limit_hit
-        or result.open_fds is None
-        or inherited_fds != [0, 1, 2]
-        or result.process_limits is None
-        or result.namespace_evidence is None
-        or set(result.namespace_evidence) != {"user", "pid", "net", "ipc", "uts", "mnt"}
-        or not child_gone
-    ):
+    namespace_names = set(result.namespace_evidence or {})
+    failure_reasons = []
+    if result.timed_out:
+        failure_reasons.append("reproduction_timed_out")
+    if result.output_limit_hit:
+        failure_reasons.append("reproduction_stdout_limit_exceeded")
+    if result.stderr_limit_hit:
+        failure_reasons.append("reproduction_stderr_limit_exceeded")
+    if result.child_exit_code is None:
+        failure_reasons.append("reproduction_child_exit_status_unavailable")
+    elif result.returncode != result.child_exit_code:
+        failure_reasons.append("reproduction_wrapper_child_status_mismatch")
+    if result.open_fds is None:
+        failure_reasons.append("reproduction_fd_inventory_unavailable")
+    elif inherited_fds != [0, 1, 2]:
+        failure_reasons.append("reproduction_inherited_fd_inventory_not_standard_only")
+    if result.process_limits is None:
+        failure_reasons.append("reproduction_process_limits_unavailable")
+    if namespace_names != {"user", "pid", "net", "ipc", "uts", "mnt"}:
+        failure_reasons.append("reproduction_namespace_evidence_incomplete")
+    if not child_gone:
+        failure_reasons.append("reproduction_child_not_reaped")
+    if failure_reasons:
+        fd_targets = (
+            [{"fd": fd, "target": _safe_diagnostic(target)} for fd, target in result.open_fds]
+            if result.open_fds is not None
+            else None
+        )
+        emit(
+            "legacy_fd_glob_diagnostic",
+            expected={
+                "wrapper_child_status_match": True,
+                "timed_out": False,
+                "output_limit_hit": False,
+                "stderr_limit_hit": False,
+                "open_fds": [0, 1, 2],
+                "process_limits": "available",
+                "namespace_names": ["user", "pid", "net", "ipc", "uts", "mnt"],
+                "child_reaped": True,
+            },
+            observed={
+                "failure_reasons": failure_reasons,
+                "wrapper_exit_code": result.returncode,
+                "child_exit_code": result.child_exit_code,
+                "timed_out": result.timed_out,
+                "output_limit_hit": result.output_limit_hit,
+                "stderr_limit_hit": result.stderr_limit_hit,
+                "stdout_bytes": len(result.stdout),
+                "stdout": _safe_diagnostic(result.stdout.decode("utf-8", errors="replace")),
+                "stderr_bytes": len(result.stderr),
+                "stderr": _safe_diagnostic(result.stderr.decode("utf-8", errors="replace")),
+                "open_fds": fd_targets,
+                "process_limits": result.process_limits,
+                "namespace_names": sorted(namespace_names),
+                "child_reaped": child_gone,
+            },
+        )
         raise BlockedError("legacy_fd_glob_diagnostic_isolation_failed")
     if result.child_exit_code == 0 and result.stdout == b"LEGACY_FD_GLOB_CLEAR\n":
         conclusion = "no_nonstandard_procfs_glob_candidate_observed"
@@ -1827,9 +1872,29 @@ def _validate_legacy_fd_glob_reproduction(result: ProcessResult) -> str:
         candidate_fd = int(candidate_match.group(1))
         candidate_state = candidate_match.group(2).decode("ascii")
         if candidate_fd in inherited_fds:
+            emit(
+                "legacy_fd_glob_diagnostic",
+                expected={"candidate_fd_not_in_pre_go_inventory": True},
+                observed={
+                    "candidate_fd": candidate_fd,
+                    "candidate_target_open": candidate_state,
+                    "pre_go_open_fds": inherited_fds,
+                },
+            )
             raise BlockedError("legacy_fd_glob_candidate_was_inherited")
         conclusion = "legacy_predicate_rejects_shell_created_glob_candidate"
     else:
+        emit(
+            "legacy_fd_glob_diagnostic",
+            expected={"child_exit_code": 0, "clear_marker": True},
+            observed={
+                "wrapper_exit_code": result.returncode,
+                "child_exit_code": result.child_exit_code,
+                "candidate_line_observed": candidate_match is not None,
+                "stdout": _safe_diagnostic(result.stdout.decode("utf-8", errors="replace")),
+                "stderr": _safe_diagnostic(result.stderr.decode("utf-8", errors="replace")),
+            },
+        )
         raise BlockedError("legacy_fd_glob_diagnostic_result_unexpected")
     emit(
         "legacy_fd_glob_reproduction",

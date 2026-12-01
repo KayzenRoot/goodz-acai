@@ -757,6 +757,7 @@ class IsolationProbeDiagnosticTests(unittest.TestCase):
 
     def test_legacy_fd_glob_failure_is_attributed_only_to_a_new_candidate(self):
         result = self._result(
+            returncode=82,
             child_exit_code=82,
             stdout=b"LEGACY_FD_GLOB_CANDIDATE fd=3 target_open=no\n",
             namespace_evidence={
@@ -776,8 +777,34 @@ class IsolationProbeDiagnosticTests(unittest.TestCase):
         self.assertEqual(event["candidate_fd"], 3)
         self.assertEqual(event["candidate_target_open"], "no")
 
+    def test_legacy_fd_glob_reproduction_requires_matching_wrapper_status(self):
+        result = self._result(
+            returncode=0,
+            child_exit_code=82,
+            stdout=b"LEGACY_FD_GLOB_CANDIDATE fd=3 target_open=no\n",
+            namespace_evidence={
+                name: ("host", "sandbox") for name in ("user", "pid", "net", "ipc", "uts", "mnt")
+            },
+            process_limits={"Max cpu time": ("5", "5")},
+        )
+        with patch.object(harness, "_wait_child_gone", return_value=True), patch.object(
+            harness, "emit"
+        ) as emitted:
+            with self.assertRaisesRegex(
+                harness.BlockedError, "legacy_fd_glob_diagnostic_isolation_failed"
+            ):
+                harness._validate_legacy_fd_glob_reproduction(result)
+        diagnostic = next(
+            call for call in emitted.call_args_list if call.args[0] == "legacy_fd_glob_diagnostic"
+        )
+        self.assertEqual(
+            diagnostic.kwargs["observed"]["failure_reasons"],
+            ["reproduction_wrapper_child_status_mismatch"],
+        )
+
     def test_legacy_fd_glob_reproduction_rejects_inherited_descriptor(self):
         result = self._result(
+            returncode=82,
             child_exit_code=82,
             stdout=b"LEGACY_FD_GLOB_CANDIDATE fd=3 target_open=yes\n",
             open_fds=(
@@ -791,11 +818,20 @@ class IsolationProbeDiagnosticTests(unittest.TestCase):
             },
             process_limits={"Max cpu time": ("5", "5")},
         )
-        with patch.object(harness, "_wait_child_gone", return_value=True):
+        with patch.object(harness, "_wait_child_gone", return_value=True), patch.object(
+            harness, "emit"
+        ) as emitted:
             with self.assertRaisesRegex(
                 harness.BlockedError, "legacy_fd_glob_diagnostic_isolation_failed"
             ):
                 harness._validate_legacy_fd_glob_reproduction(result)
+        diagnostic = next(
+            call for call in emitted.call_args_list if call.args[0] == "legacy_fd_glob_diagnostic"
+        )
+        self.assertEqual(
+            diagnostic.kwargs["observed"]["failure_reasons"],
+            ["reproduction_inherited_fd_inventory_not_standard_only"],
+        )
 
     def test_mount_namespace_is_part_of_mandatory_separation_evidence(self):
         names = ("user", "pid", "net", "ipc", "uts", "mnt")
