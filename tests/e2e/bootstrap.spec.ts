@@ -302,6 +302,23 @@ test('layout reflows across all five required viewports without horizontal overf
     }))
     expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const navigationLinks = await page
+      .getByRole('navigation', { name: 'Navegação institucional' })
+      .getByRole('link')
+      .evaluateAll((links) =>
+        links.map((link) => {
+          const bounds = link.getBoundingClientRect()
+          return { height: bounds.height, top: bounds.top }
+        }),
+      )
+    expect(navigationLinks).toHaveLength(2)
+    for (const link of navigationLinks) {
+      expect(link.height, `navigation target height at ${width}px`).toBeGreaterThanOrEqual(44)
+    }
+    expect(
+      Math.abs(navigationLinks[0].top - navigationLinks[1].top),
+      `navigation remains on one row at ${width}px`,
+    ).toBeLessThanOrEqual(1)
     const titleSize = await page.locator('#hero-title').evaluate((title) =>
       Number.parseFloat(getComputedStyle(title).fontSize),
     )
