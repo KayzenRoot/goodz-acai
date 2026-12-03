@@ -8,7 +8,7 @@ export function SiteFooter({ minimalNavigation = false }: SiteFooterProps) {
       <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-4 px-4 py-6 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-8 sm:px-8">
         <p className="m-0 text-sm font-bold tracking-wide">GOODZ AÇAÍ</p>
         {!minimalNavigation && (
-          <nav aria-label="Navegação do rodapé" className="justify-self-end sm:justify-self-center">
+          <nav aria-label="Navegação do rodapé">
             <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-2 p-0 text-sm font-semibold">
               <li>
                 <a className="inline-flex min-h-11 items-center text-cream underline-offset-8 hover:underline" href="#inicio">
