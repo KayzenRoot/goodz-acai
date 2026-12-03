@@ -1,5 +1,7 @@
+import institutionalAssetManifestJson from '../../docs/website/INSTITUTIONAL_ASSET_MANIFEST.json'
 import publicationAllowlistJson from '../../docs/website/PUBLICATION_ALLOWLIST.json'
 import {
+  InstitutionalAssetManifestSchema,
   PublicationAllowlistSchema,
   ReleaseCandidateSchema,
   TrustedAuthorizationSnapshotSchema,
@@ -51,6 +53,9 @@ export const trustedChannelPolicy = freezeConfiguration(parsedChannelPolicy.data
 export const trustedAuthorizationSnapshot = freezeConfiguration(parsedAuthorizationSnapshot.data)
 
 export function validateBootstrapRelease(): { state: 'PRE_LAUNCH'; label: string } {
+  if (!InstitutionalAssetManifestSchema.safeParse(institutionalAssetManifestJson).success) {
+    throw new Error('Institutional asset manifest must be empty and versioned')
+  }
   return assertNonCommercialBootstrap(
     bootstrapRelease,
     trustedAuthorizationSnapshot,

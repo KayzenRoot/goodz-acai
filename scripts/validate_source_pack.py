@@ -22,6 +22,8 @@ from typing import Iterable, Mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWLIST_PATH = "docs/website/PUBLICATION_ALLOWLIST.json"
+INSTITUTIONAL_MANIFEST_PATH = "docs/website/INSTITUTIONAL_ASSET_MANIFEST.json"
+INSTITUTIONAL_RESERVED_NAMESPACES = ("public/brand/", "public/fonts/")
 WORKFLOW_PATH = ".github/workflows/docs-quality.yml"
 MAX_TEXT_BYTES = 1_000_000
 MAX_SVG_BYTES = 256_000
@@ -159,7 +161,10 @@ ALLOWED_MARKDOWN = frozenset(
 )
 
 KNOWN_JSON = frozenset(
-    {"package.json", "tsconfig.json", ALLOWLIST_PATH, "tests/export-fixture-markers.json"}
+    {
+        "package.json", "tsconfig.json", ALLOWLIST_PATH,
+        INSTITUTIONAL_MANIFEST_PATH, "tests/export-fixture-markers.json",
+    }
 )
 KNOWN_YAML = frozenset({"pnpm-lock.yaml", "pnpm-workspace.yaml"})
 KNOWN_TOML = frozenset({"pyproject.toml", "ruff.toml"})
@@ -1092,6 +1097,30 @@ def validate_squash_rollback_policy(text: str) -> list[str]:
     return []
 
 
+def validate_institutional_manifest(data: bytes | None, public_paths: set[str]) -> list[str]:
+    errors = []
+    if any(path.casefold().startswith(INSTITUTIONAL_RESERVED_NAMESPACES) for path in public_paths):
+        errors.append("institutional paths are reserved and unavailable for publication")
+    # Historical trees predate the manifesto. Missing data never authorizes files.
+    if data is None:
+        return errors
+    if len(data) > MAX_TEXT_BYTES:
+        return errors + [_file_error(INSTITUTIONAL_MANIFEST_PATH, "manifest exceeds size limit")]
+    try:
+        payload = _parse_json(data.decode("utf-8"))
+    except (ValueError, RecursionError):
+        return errors + [_file_error(INSTITUTIONAL_MANIFEST_PATH, "invalid institutional manifest")]
+    if (
+        not isinstance(payload, dict)
+        or payload.keys() != {"schema_version", "entries"}
+        or isinstance(payload["schema_version"], bool)
+        or payload["schema_version"] != 1
+        or payload["entries"] != []
+    ):
+        errors.append(_file_error(INSTITUTIONAL_MANIFEST_PATH, "expected the empty version 1 institutional manifest"))
+    return errors
+
+
 def validate_snapshot(
     snapshot: Mapping[str, SnapshotFile],
     *,
@@ -1145,7 +1174,8 @@ def validate_snapshot(
             if CHECKPOINT_DELTA_PATH_RE.fullmatch(path):
                 errors.extend(_file_error(path, detail) for detail in validate_squash_rollback_policy(text))
     manifest = contents.get(ALLOWLIST_PATH)
-    public_paths = {path for path in paths if path.startswith("public/")}
+    public_paths = {path for path in paths if path.casefold().startswith("public/")}
+    errors.extend(validate_institutional_manifest(contents.get(INSTITUTIONAL_MANIFEST_PATH), public_paths))
     if manifest is not None or public_paths:
         errors.extend(validate_allowlist(manifest, contents, public_paths))
     elif require_full:

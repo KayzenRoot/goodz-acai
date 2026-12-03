@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
-import { PublicationAllowlistSchema } from '../src/domain/contracts'
+import { InstitutionalAssetManifestSchema, PublicationAllowlistSchema } from '../src/domain/contracts'
 import { resolveLaunch } from '../src/domain/launch-policy'
 import {
   createRelease,
@@ -380,5 +380,22 @@ describe('PublicationAllowlistSchema compatibility with the Python Publication G
 
     expect(PublicationAllowlistSchema.safeParse(fixture.manifest).success).toBe(true)
     expect(validateWithPythonGuard(fixture).valid).toBe(false)
+  })
+})
+
+describe('institutional asset manifest', () => {
+  it('accepts only the closed version 1 envelope', () => {
+    expect(InstitutionalAssetManifestSchema.safeParse({ schema_version: 1, entries: [] }).success).toBe(true)
+  })
+
+  it.each([
+    { schema_version: 2, entries: [] },
+    { schema_version: true, entries: [] },
+    { schema_version: 1, entries: null },
+    { schema_version: 1, entries: [{}] },
+    { schema_version: 1, entries: [], extra: false },
+    null,
+  ])('rejects an invalid or populated envelope: %j', (value) => {
+    expect(InstitutionalAssetManifestSchema.safeParse(value).success).toBe(false)
   })
 })

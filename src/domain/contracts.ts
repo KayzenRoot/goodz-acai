@@ -186,6 +186,13 @@ export const PublicationAllowlistSchema = z
   })
 export type PublicationAllowlist = z.infer<typeof PublicationAllowlistSchema>
 
+export const InstitutionalAssetManifestSchema = z
+  .object({
+    schema_version: z.literal(1),
+    entries: z.tuple([]),
+  })
+  .strict()
+
 const NominalVolumeSchema = z.union([
   z.literal(300),
   z.literal(500),

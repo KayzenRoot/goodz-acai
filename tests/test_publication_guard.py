@@ -338,6 +338,45 @@ class GitCandidateTests(unittest.TestCase):
             self.assertTrue(any("range is empty" in error for error in errors))
 
 
+class InstitutionalManifestTests(unittest.TestCase):
+    def test_empty_manifest_and_legacy_tree_pass(self) -> None:
+        path = guard.INSTITUTIONAL_MANIFEST_PATH
+        manifest = guard.SnapshotFile(path, "100644", b'{"schema_version":1,"entries":[]}')
+        self.assertEqual(guard.validate_snapshot({path: manifest}, require_full=False), [])
+        self.assertEqual(guard.validate_snapshot({}, require_full=False), [])
+
+    def test_invalid_and_nonempty_manifests_fail(self) -> None:
+        for value in (
+            b'{"schema_version":2,"entries":[]}',
+            b'{"schema_version":true,"entries":[]}',
+            b'{"schema_version":1,"entries":null}',
+            b'{"schema_version":1,"entries":[{}]}',
+            b'{"schema_version":1,"entries":[],"extra":false}',
+            b'{"schema_version":1,"schema_version":1,"entries":[]}',
+            b'null',
+        ):
+            with self.subTest(value=value):
+                item = guard.SnapshotFile(guard.INSTITUTIONAL_MANIFEST_PATH, "100644", value)
+                errors = guard.validate_snapshot(
+                    {guard.INSTITUTIONAL_MANIFEST_PATH: item}, require_full=False
+                )
+                self.assertTrue(any("institutional manifest" in error for error in errors))
+
+    def test_reserved_namespaces_fail_with_and_without_manifest(self) -> None:
+        for path in ("public/brand/synthetic.svg", "Public/Fonts/synthetic.svg"):
+            for manifest in (None, b'{"schema_version":1,"entries":[]}'):
+                with self.subTest(path=path, manifest=manifest):
+                    snapshot = {path: guard.SnapshotFile(path, "100644", SAFE_SVG)}
+                    if manifest is not None:
+                        snapshot[guard.INSTITUTIONAL_MANIFEST_PATH] = guard.SnapshotFile(
+                            guard.INSTITUTIONAL_MANIFEST_PATH, "100644", manifest
+                        )
+                    errors = guard.validate_snapshot(snapshot, require_full=False)
+                    self.assertIn(
+                        "institutional paths are reserved and unavailable for publication", errors
+                    )
+
+
 class RepositoryContractTests(unittest.TestCase):
     def test_current_worktree_and_workflow_contract_pass(self) -> None:
         self.assertEqual(guard.scan_worktree(ROOT), [])
