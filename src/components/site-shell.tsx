@@ -15,7 +15,7 @@ export function SiteShell({ children, minimalNavigation = false }: SiteShellProp
       </a>
       <SiteHeader minimalNavigation={minimalNavigation} />
       {children}
-      <SiteFooter />
+      <SiteFooter minimalNavigation={minimalNavigation} />
     </>
   )
 }

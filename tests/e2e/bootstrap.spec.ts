@@ -245,7 +245,14 @@ test('home is an institutional pre-launch shell with no commercial controls', as
   const destinations = await page.getByRole('link').evaluateAll((links) =>
     links.map((link) => link.getAttribute('href')),
   )
-  expect(destinations).toEqual(['#main-content', '#inicio', '#pre-lancamento', '#pre-lancamento'])
+  expect(destinations).toEqual([
+    '#main-content',
+    '#inicio',
+    '#pre-lancamento',
+    '#pre-lancamento',
+    '#inicio',
+    '#pre-lancamento',
+  ])
   const launchLink = page.getByRole('link', { name: 'Sobre o lançamento' })
   await expect(launchLink).toHaveAttribute('href', '#pre-lancamento')
   await launchLink.focus()
@@ -302,23 +309,42 @@ test('layout reflows across all five required viewports without horizontal overf
     }))
     expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    const navigationLinks = await page
-      .getByRole('navigation', { name: 'Navegação institucional' })
-      .getByRole('link')
-      .evaluateAll((links) =>
-        links.map((link) => {
-          const bounds = link.getBoundingClientRect()
-          return { height: bounds.height, top: bounds.top }
+    const navigationGroups = await page
+      .locator('.site-header nav, .site-footer nav')
+      .evaluateAll((navigations) =>
+        navigations.map((navigation) => {
+          const container = navigation.parentElement
+          if (!container) throw new Error('Navigation container is missing')
+          const navigationBounds = navigation.getBoundingClientRect()
+          const containerBounds = container.getBoundingClientRect()
+          return {
+            centerOffset:
+              navigationBounds.left + navigationBounds.width / 2 -
+              (containerBounds.left + containerBounds.width / 2),
+            links: Array.from(navigation.querySelectorAll('a')).map((link) => {
+              const bounds = link.getBoundingClientRect()
+              return { height: bounds.height, top: bounds.top }
+            }),
+          }
         }),
       )
-    expect(navigationLinks).toHaveLength(2)
-    for (const link of navigationLinks) {
-      expect(link.height, `navigation target height at ${width}px`).toBeGreaterThanOrEqual(44)
+    expect(navigationGroups).toHaveLength(2)
+    for (const [index, group] of navigationGroups.entries()) {
+      expect(group.links, `navigation link count ${index} at ${width}px`).toHaveLength(2)
+      for (const link of group.links) {
+        expect(link.height, `navigation target height at ${width}px`).toBeGreaterThanOrEqual(44)
+      }
+      expect(
+        Math.abs(group.links[0].top - group.links[1].top),
+        `navigation remains on one row at ${width}px`,
+      ).toBeLessThanOrEqual(1)
+      if (width >= 640) {
+        expect(
+          Math.abs(group.centerOffset),
+          `desktop navigation is centered at ${width}px`,
+        ).toBeLessThanOrEqual(1)
+      }
     }
-    expect(
-      Math.abs(navigationLinks[0].top - navigationLinks[1].top),
-      `navigation remains on one row at ${width}px`,
-    ).toBeLessThanOrEqual(1)
     const titleSize = await page.locator('#hero-title').evaluate((title) =>
       Number.parseFloat(getComputedStyle(title).fontSize),
     )
@@ -329,6 +355,7 @@ test('layout reflows across all five required viewports without horizontal overf
     expect(sloganLineHeights).toHaveLength(2)
     for (const height of sloganLineHeights) expect(height, `slogan wraps at ${width}px`).toBeLessThan(1.05)
     await expect(page.getByRole('navigation', { name: 'Navegação institucional' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Navegação do rodapé' })).toBeVisible()
   }
   expectQuiet(diagnostics)
 })
@@ -381,7 +408,9 @@ test('institutional navigation works by keyboard and honors reduced motion', asy
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Pular para o conteúdo' })).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: 'Início' })).toBeFocused()
+  await expect(
+    page.getByRole('navigation', { name: 'Navegação institucional' }).getByRole('link', { name: 'Início' }),
+  ).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#inicio$/)
   const reducedMotion = await page.evaluate(() => ({
