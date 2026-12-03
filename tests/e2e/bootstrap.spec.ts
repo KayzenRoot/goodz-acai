@@ -300,7 +300,7 @@ test('layout reflows across all five required viewports without horizontal overf
       lines.map((line) => line.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(line).lineHeight)),
     )
     expect(sloganLineHeights).toHaveLength(2)
-    for (const height of sloganLineHeights) expect(height).toBeLessThan(1.05)
+    for (const height of sloganLineHeights) expect(height, `slogan wraps at ${width}px`).toBeLessThan(1.05)
     await expect(page.getByRole('navigation', { name: 'Navegação institucional' })).toBeVisible()
   }
   expectQuiet(diagnostics)

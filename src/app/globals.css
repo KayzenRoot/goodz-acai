@@ -74,7 +74,7 @@ a:focus-visible {
 }
 
 .urban-hero__title {
-  font-size: clamp(2.25rem, 11vw, 7rem);
+  font-size: clamp(1.875rem, 9.6vw, 7rem);
   line-height: 0.98;
   letter-spacing: -0.05em;
   overflow-wrap: anywhere;
