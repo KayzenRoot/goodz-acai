@@ -60,11 +60,11 @@ function contrastRatio(first: string, second: string): number {
   return (luminance[0] + 0.05) / (luminance[1] + 0.05)
 }
 
-async function inspectFocusedLink(page: Page): Promise<FocusIndicatorObservation> {
+async function inspectFocusedControl(page: Page): Promise<FocusIndicatorObservation> {
   return page.evaluate(() => {
     const target = document.activeElement
-    if (!(target instanceof HTMLAnchorElement)) {
-      throw new Error('Keyboard focus did not land on a link')
+    if (!(target instanceof HTMLAnchorElement) && !(target instanceof HTMLButtonElement)) {
+      throw new Error('Keyboard focus did not land on a link or button')
     }
 
     const style = getComputedStyle(target)
@@ -88,7 +88,7 @@ async function inspectFocusedLink(page: Page): Promise<FocusIndicatorObservation
     const hit = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
 
     return {
-      href: target.getAttribute('href'),
+      href: target instanceof HTMLAnchorElement ? target.getAttribute('href') : null,
       outlineStyle: style.outlineStyle,
       outlineWidth: style.outlineWidth,
       outlineColor: style.outlineColor,
@@ -285,7 +285,7 @@ test('home is an institutional pre-launch shell with no commercial controls', as
   expectQuiet(diagnostics)
 })
 
-test('layout reflows across all five required viewports without horizontal overflow', async ({
+test('layout reflows across the required viewports without horizontal overflow', async ({
   page,
   baseURL,
 }) => {
@@ -298,6 +298,7 @@ test('layout reflows across all five required viewports without horizontal overf
   for (const [width, expectedTitleSize] of [
     [320, 32],
     [375, 32],
+    [767, 38.35],
     [768, 38.4],
     [1024, 51.2],
     [1440, 68],
@@ -310,7 +311,7 @@ test('layout reflows across all five required viewports without horizontal overf
     expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const navigationGroups = await page
-      .locator('.site-header nav, .site-footer nav')
+      .locator('.site-header nav:visible, .site-footer nav:visible')
       .evaluateAll((navigations) =>
         navigations.map((navigation) => {
           const container = navigation.parentElement
@@ -328,7 +329,7 @@ test('layout reflows across all five required viewports without horizontal overf
           }
         }),
       )
-    expect(navigationGroups).toHaveLength(2)
+    expect(navigationGroups).toHaveLength(width < 768 ? 1 : 2)
     for (const [index, group] of navigationGroups.entries()) {
       expect(group.links, `navigation link count ${index} at ${width}px`).toHaveLength(2)
       for (const link of group.links) {
@@ -354,9 +355,70 @@ test('layout reflows across all five required viewports without horizontal overf
     )
     expect(sloganLineHeights).toHaveLength(2)
     for (const height of sloganLineHeights) expect(height, `slogan wraps at ${width}px`).toBeLessThan(1.05)
-    await expect(page.getByRole('navigation', { name: 'Navegação institucional' })).toBeVisible()
+    const desktopNavigation = page.getByRole('navigation', { name: 'Navegação institucional' })
+    const mobileTrigger = page.getByRole('button', { name: 'Abrir navegação' })
+    if (width < 768) {
+      await expect(desktopNavigation).toBeHidden()
+      await expect(mobileTrigger).toBeVisible()
+      const triggerBounds = await mobileTrigger.boundingBox()
+      expect(triggerBounds?.width).toBeGreaterThanOrEqual(44)
+      expect(triggerBounds?.height).toBeGreaterThanOrEqual(44)
+      await expect(page.locator('#mobile-navigation')).toBeHidden()
+    } else {
+      await expect(desktopNavigation).toBeVisible()
+      await expect(mobileTrigger).toBeHidden()
+    }
     await expect(page.getByRole('navigation', { name: 'Navegação do rodapé' })).toBeVisible()
   }
+  expectQuiet(diagnostics)
+})
+
+test('mobile navigation opens by keyboard, skips hidden links and closes with focus return', async ({
+  page,
+  baseURL,
+}) => {
+  if (!baseURL) {
+    throw new Error('Playwright baseURL is required')
+  }
+  const diagnostics = await monitorPage(page, baseURL)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/')
+
+  const trigger = page.locator('button[aria-controls="mobile-navigation"]')
+  const navigation = page.locator('#mobile-navigation')
+  await expect(trigger).toBeVisible()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  await expect(trigger).toHaveAttribute('aria-controls', 'mobile-navigation')
+  await expect(navigation).toBeHidden()
+
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Pular para o conteúdo' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(trigger).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Sobre o lançamento' })).toBeFocused()
+
+  await page.keyboard.press('Shift+Tab')
+  await expect(trigger).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('button', { name: 'Fechar navegação' })).toBeFocused()
+  await expect(navigation).toBeVisible()
+  const linkHeights = await navigation.getByRole('link').evaluateAll((links) =>
+    links.map((link) => link.getBoundingClientRect().height),
+  )
+  expect(linkHeights).toHaveLength(2)
+  for (const height of linkHeights) expect(height).toBeGreaterThanOrEqual(44)
+
+  await page.keyboard.press('Tab')
+  await expect(navigation.getByRole('link', { name: 'Início' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(navigation).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Abrir navegação' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Abrir navegação' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
   expectQuiet(diagnostics)
 })
 
@@ -454,6 +516,8 @@ test('missing paths serve the exported 404 page with a real HTTP 404', async ({
   const response = await page.goto('/path-that-does-not-exist')
 
   expect(response?.status()).toBe(404)
+  await expect(page.locator('.site-header nav')).toHaveCount(0)
+  await expect(page.locator('.site-header button')).toHaveCount(0)
   await expect(
     page.getByRole('heading', { level: 1, name: '404 Página não encontrada' }),
   ).toBeVisible()
@@ -495,7 +559,7 @@ test('missing paths serve the exported 404 page with a real HTTP 404', async ({
   expect(diagnostics.consoleErrors[0]).toContain('404')
 })
 
-test('every Home and 404 link has a visible contrasting keyboard focus at narrow and wide widths', async ({
+test('Home and 404 links and controls have visible contrasting keyboard focus at narrow and wide widths', async ({
   page,
   baseURL,
 }) => {
@@ -507,15 +571,18 @@ test('every Home and 404 link has a visible contrasting keyboard focus at narrow
     for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(path)
-      const links = page.locator('a[href]')
-      const expectedHrefs = await links.evaluateAll((elements) =>
-        elements.map((element) => element.getAttribute('href')),
+      const focusableElements = page.locator('a[href]:visible, button:visible')
+      const expectedControls = await focusableElements.evaluateAll((elements) =>
+        elements.map((element) => ({
+          tag: element.tagName,
+          href: element.getAttribute('href'),
+        })),
       )
 
-      for (const expectedHref of expectedHrefs) {
+      for (const expectedControl of expectedControls) {
         await page.keyboard.press('Tab')
-        const observation = await inspectFocusedLink(page)
-        expect(observation.href).toBe(expectedHref)
+        const observation = await inspectFocusedControl(page)
+        expect(observation.href).toBe(expectedControl.tag === 'A' ? expectedControl.href : null)
         expectVisibleFocus(observation)
       }
     }

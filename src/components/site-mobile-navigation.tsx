@@ -1,0 +1,59 @@
+'use client'
+
+import { useRef, useState, type KeyboardEvent } from 'react'
+
+export function SiteMobileNavigation() {
+  const [isOpen, setIsOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+
+  const closeOnEscape = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Escape' || !isOpen) return
+
+    event.preventDefault()
+    setIsOpen(false)
+    triggerRef.current?.focus()
+  }
+
+  return (
+    <>
+      <button
+        aria-controls="mobile-navigation"
+        aria-expanded={isOpen}
+        aria-label={isOpen ? 'Fechar navegação' : 'Abrir navegação'}
+        className="site-mobile-navigation__trigger col-start-2 row-start-1 inline-flex h-11 w-11 items-center justify-center justify-self-end rounded-lg border-0 bg-transparent p-0 text-cream md:hidden"
+        onClick={() => setIsOpen((open) => !open)}
+        onKeyDown={closeOnEscape}
+        ref={triggerRef}
+        type="button"
+      >
+        <span aria-hidden="true" className="site-menu-icon" />
+      </button>
+      <nav
+        aria-label="Navegação institucional"
+        className="site-mobile-navigation__panel col-span-full mt-2 border-t border-cream/20 pt-2 md:hidden"
+        hidden={!isOpen}
+        id="mobile-navigation"
+        onKeyDown={closeOnEscape}
+      >
+        <ul className="m-0 flex list-none flex-col p-0 text-sm font-semibold">
+          <li>
+            <a
+              className="inline-flex min-h-11 w-full items-center text-cream underline-offset-8 hover:underline"
+              href="#inicio"
+            >
+              Início
+            </a>
+          </li>
+          <li>
+            <a
+              className="inline-flex min-h-11 w-full items-center text-cream underline-offset-8 hover:underline"
+              href="#pre-lancamento"
+            >
+              Pré-lançamento
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </>
+  )
+}

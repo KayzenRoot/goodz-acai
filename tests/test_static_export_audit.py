@@ -93,6 +93,58 @@ class StaticExportAuditTests(unittest.TestCase):
 
         self.assertEqual(self._errors(), [])
 
+    def test_accepts_closed_accessible_mobile_navigation_disclosure(self) -> None:
+        self._write_html(
+            "index.html",
+            '<button type="button" aria-label="Abrir navegação" '
+            'aria-expanded="false" aria-controls="mobile-navigation">'
+            '<span aria-hidden="true" class="site-menu-icon"></span></button>'
+            '<nav id="mobile-navigation" aria-label="Navegação institucional" hidden>'
+            '<a href="#inicio">Início</a></nav><section id="inicio"></section>',
+        )
+
+        self.assertEqual(self._errors(), [])
+
+    def test_rejects_malformed_mobile_navigation_disclosure_controls(self) -> None:
+        button_prefix = '<nav id="mobile-navigation" aria-label="Navegação institucional" hidden></nav>'
+        malformed_buttons = (
+            '<button type="submit" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="mobile-navigation"></button>',
+            '<button type="button" aria-expanded="false" aria-controls="mobile-navigation"></button>',
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="maybe" '
+            'aria-controls="mobile-navigation"></button>',
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="bad id"></button>',
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="mobile-navigation" onclick="openMenu()"></button>',
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="mobile-navigation"><span aria-hidden="false"></span></button>',
+        )
+
+        for button in malformed_buttons:
+            with self.subTest(button=button):
+                self._write_html("index.html", button + button_prefix)
+                self.assertNotEqual(self._errors(), [])
+
+    def test_rejects_unresolved_wrong_type_and_mismatched_disclosure_targets(self) -> None:
+        invalid_controls = (
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="missing-navigation"></button>',
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="target"></button><section id="target" hidden></section>',
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="target"></button><nav id="target" '
+            'aria-label="Navegação institucional"></nav>',
+            '<button type="button" aria-label="Fechar navegação" aria-expanded="true" '
+            'aria-controls="target"></button><nav id="target" '
+            'aria-label="Navegação institucional" hidden></nav>',
+        )
+
+        for markup in invalid_controls:
+            with self.subTest(markup=markup):
+                self._write_html("index.html", markup)
+                self.assertNotEqual(self._errors(), [])
+
     def test_allows_only_programmatic_focus_on_the_main_content_target(self) -> None:
         self._write_html(
             "index.html",

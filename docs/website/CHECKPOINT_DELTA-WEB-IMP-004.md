@@ -11,7 +11,7 @@ Base autorizada: `b2212387ff50b47eaf390a18cb4fe55bbe0fddff`; árvore `c5e23b6b94
 
 - Manter os tokens oficiais e o fallback local `system-ui`, sem novas dependências.
 - Implementar shell institucional server-side, navegação local, skip link, Home PRE_LAUNCH, footer e 404 real.
-- Manter árvore e destinos do export fechados, scanner de conteúdo, Publication Guard, workflow, domínio e allowlist vazia. O auditor de export só permite `tabindex="-1"` no `main#main-content`, com negativos para outros valores/alvos.
+- Manter árvore e destinos do export fechados, scanner de conteúdo, Publication Guard, workflow, domínio e allowlist vazia. O auditor mantém `tabindex="-1"` restrito a `main#main-content` e permite somente o disclosure móvel fechado de forma estrita, com botão nomeado `type=button`, estado válido, alvo `nav` único e estado `hidden` coerente; os negativos existentes permanecem.
 - Preservar o modo fail-closed, V01–V03 e o comportamento não comercial.
 
 ## Correções AUD-IMP004-01 e AUD-IMP004-02
@@ -20,12 +20,16 @@ Base autorizada: `b2212387ff50b47eaf390a18cb4fe55bbe0fddff`; árvore `c5e23b6b94
 - AUD-IMP004-02: esta delta removeu a duplicação do heading de critérios e acrescentou matrizes de fidelidade por seção, inventário dos slots visuais, gates de licença/validação/autorização, contraste, teclado, reflow e limitações manuais. O Evidence Bundle da PR registra cada captura com metadados e hash individual. Nenhum asset, captura ou digest privado foi adicionado ao Git.
 - AUD-IMP004-03: tokenizados largura (2px), offset (4px), extensão externa (6px) e folga da viewport (4px). O skip link considera safe area no topo/esquerda e sua caixa, sombra e contorno ficam inteiramente fora da viewport enquanto sem foco. E2E mede os limites externos nos cinco viewports da Home e da 404, com Tab, Enter e hit-test; validação em hardware com recortes continua pendente.
 
+## Complemento visual — navegação móvel
+
+Risco reclassificado para ELEVATED porque o auditor fechado agora aceita um padrão interativo limitado. A alteração não toca o Publication Guard, workflow, allowlist, contratos, conteúdo comercial ou dependências. O botão CSS mede 44×44 px; o `nav` mantém os links fora da ordem de foco quando fechado e Escape fecha o menu e devolve foco ao botão. Testes negativos cobrem tipo de botão, nome, estado, atributo adicional, referência ausente/incorreta, alvo que não é `nav` e incompatibilidade entre estado e `hidden`. Regressão local: Publication Guard PASS, 158 testes Python PASS, 108 Vitest PASS, 10 Playwright PASS, lint/typecheck/build/export audit PASS. Manifestos A/B e CI remoto serão anexados ao Evidence Bundle após o novo head.
+
 ## Matriz visual por seção
 
 | Seção/estado da referência | Observado no shell PRE_LAUNCH | Omissão e justificativa |
 |---|---|---|
 | Cabeçalho desktop: logo, navegação, canais externos | Cabeçalho Berry com GOODZ AÇAÍ em texto e âncoras locais | Logo depende de liberação específica; canais e destinos comerciais estão fora de PRE_LAUNCH e não autorizados. |
-| Cabeçalho mobile: logo e menu hambúrguer | Marca textual e links locais quebráveis em linha; sem menu interativo | Ícone/menu não necessário ao shell atual; ausência de destinos e aprovação dos ícones. Diferença visual registrada. |
+| Cabeçalho mobile: logo e menu hambúrguer | Marca textual com botão CSS de 44×44 px e disclosure de âncoras locais; `aria-expanded` sincronizado, links ocultos quando fechado e Escape fecha com retorno de foco ao botão | Não publica ícone ou asset. A navegação usa um componente cliente mínimo; o header e o restante do shell permanecem server-side. Auditor de export aceita somente botão `type=button`, nome, estado e referência válidos a uma `nav` local. |
 | Hero: composição urbana, produto, grafismos e CTA | Superfície Berry, slogan canônico e nome em texto | Hero/fundo não publicados por pendência de licença, conteúdo/homologação e allowlist; sem recriar arte ou usar a referência como fundo. CTA omitido por ser não comercial. |
 | Destaques do cardápio e categorias | Seção Cream com estado PRE_LAUNCH e aviso factual | Produtos, variantes, categorias, ícones e conteúdo comercial omitidos; não há publicação de catálogo nesta ordem. |
 | Sobre GOODZ e mural | Sem seção editorial/mural | Mural é candidato; cenário e conteúdo exigem revisão, além da licença e autorização do asset. |
@@ -60,7 +64,7 @@ O pacote local e o JPEG correspondem aos bytes fixados no Work Order. CRC passou
 | Anel em Berry | Cream externo ≥3:1 no fundo adjacente | Cream/Berry = 12,68:1; Deep Plum/Berry = 1,249:1 isoladamente (reprovado), por isso o indicador é duplo. |
 | Anel em Lime/Cream | Deep Plum interno ≥3:1 | Deep Plum/Lime = 15,57:1; Deep Plum/Cream = 15,83:1. Cream sozinho em Lime/Cream reprova. |
 | Skip link — anel externo | Anel escondido integralmente antes do foco; `Tab` o revela e `Enter` leva ao `main`; sem clipping e com distância externa mínima de 4px | Playwright mede os limites incluindo offset+largura (6px) e hit-test em Home/404 nos cinco viewports 320/375/768/1024/1440 CSS px. |
-| Demais links em 320 e 1440 CSS px | Foco dentro da viewport, link não coberto, rings computados e contraste ≥3:1 no contexto | Cada link da Home e da 404 é checado em ambas as larguras. |
+| Links e controles em 320 e 1440 CSS px | Foco dentro da viewport, controle não coberto, anéis computados e contraste ≥3:1 no contexto | Cada link visível da Home e da 404 e o botão móvel em 320 px são percorridos por teclado; links do menu fechado não entram na sequência. |
 | Reflow | Sem overflow nas larguras 320/375/768/1024/1440 | Suíte E2E percorre as cinco larguras nas páginas Home e 404; relatório registra por largura. |
 | Zoom real e leitor de tela | Verificação manual em browser e leitor de tela | Não executados nesta correção; permanecem pendentes, sem PASS atribuído. 320 CSS px é apenas largura equivalente de reflow, não simulação declarada de zoom do navegador. |
 

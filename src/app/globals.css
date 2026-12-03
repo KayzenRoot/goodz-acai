@@ -30,11 +30,25 @@ a {
   transition: text-decoration-color var(--motion-duration) ease;
 }
 
-a:focus-visible {
+a:focus-visible,
+button:focus-visible {
   border-radius: var(--radius-8);
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-inner);
   outline: var(--focus-ring-width) solid var(--focus-ring-outer);
   outline-offset: var(--focus-ring-offset);
+}
+
+.site-menu-icon {
+  display: block;
+  width: 1.25rem;
+  height: 1rem;
+  background-image:
+    linear-gradient(var(--brand-cream) 0 0),
+    linear-gradient(var(--brand-cream) 0 0),
+    linear-gradient(var(--brand-cream) 0 0);
+  background-repeat: no-repeat;
+  background-position: top, center, bottom;
+  background-size: 100% 2px;
 }
 
 .skip-link {

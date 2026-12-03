@@ -150,6 +150,7 @@ ALLOWED_HTML_TAGS = frozenset(
         "main",
         "section",
         "footer",
+        "button",
         "ul",
         "li",
         "p",
@@ -169,7 +170,8 @@ ALLOWED_HTML_ATTRIBUTES = {
     "title": frozenset(),
     "div": frozenset({"hidden", "class"}),
     "header": frozenset({"class"}),
-    "nav": frozenset({"aria-label"}),
+    "nav": frozenset({"aria-label", "class", "hidden", "id"}),
+    "button": frozenset({"aria-controls", "aria-expanded", "aria-label", "class", "type"}),
     "main": frozenset({"class", "id", "tabindex"}),
     "section": frozenset({"class", "id", "aria-labelledby"}),
     "footer": frozenset({"class"}),
@@ -178,7 +180,7 @@ ALLOWED_HTML_ATTRIBUTES = {
     "p": frozenset({"class"}),
     "h1": frozenset({"class", "id"}),
     "h2": frozenset({"class", "id"}),
-    "span": frozenset({"class"}),
+    "span": frozenset({"aria-hidden", "class"}),
     "a": frozenset({"class", "href"}),
 }
 URL_ATTRIBUTES = frozenset(
@@ -286,8 +288,11 @@ class ExportHtmlAudit(HTMLParser):
         self.tags: set[str] = set()
         self.referenced_files: set[str] = set()
         self.ids: list[str] = []
+        self.id_tags: dict[str, str] = {}
+        self.hidden_ids: set[str] = set()
         self.local_fragments: list[str] = []
         self.label_references: list[str] = []
+        self.control_references: list[tuple[str, bool]] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         normalized_tag = tag.lower()
@@ -317,6 +322,31 @@ class ExportHtmlAudit(HTMLParser):
                 self.errors.add("HTML contains an invalid fragment target")
             else:
                 self.ids.append(element_id)
+                self.id_tags[element_id] = normalized_tag
+                if normalized_tag == "nav" and "hidden" in attributes:
+                    self.hidden_ids.add(element_id)
+
+        if normalized_tag == "nav" and "hidden" in attributes:
+            if attributes["hidden"] not in {"", "hidden"}:
+                self.errors.add("HTML contains an invalid hidden state")
+
+        if normalized_tag == "span" and "aria-hidden" in attributes:
+            if attributes["aria-hidden"] != "true":
+                self.errors.add("HTML contains an invalid decorative accessibility state")
+
+        if normalized_tag == "button":
+            if attributes.get("type") != "button":
+                self.errors.add("HTML contains an unapproved button type")
+            if not attributes.get("aria-label", "").strip():
+                self.errors.add("HTML contains an unnamed disclosure button")
+            expanded = attributes.get("aria-expanded", "")
+            if expanded not in {"true", "false"}:
+                self.errors.add("HTML contains an invalid disclosure state")
+            controlled_id = attributes.get("aria-controls", "")
+            if not HTML_ID.fullmatch(controlled_id):
+                self.errors.add("HTML contains an invalid accessible control reference")
+            else:
+                self.control_references.append((controlled_id, expanded == "true"))
 
         if "aria-labelledby" in attributes:
             labels = attributes["aria-labelledby"].split()
@@ -551,6 +581,16 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
                 errors.append("HTML contains an unapproved URL destination")
             if any(target not in html_audit.ids for target in html_audit.label_references):
                 errors.append("HTML contains an unresolved accessible label reference")
+            controlled_ids = [target for target, _ in html_audit.control_references]
+            if len(controlled_ids) != len(set(controlled_ids)):
+                errors.append("HTML contains ambiguous accessible control references")
+            for target, expanded in html_audit.control_references:
+                if target not in html_audit.ids:
+                    errors.append("HTML contains an unresolved accessible control reference")
+                elif html_audit.id_tags.get(target) != "nav":
+                    errors.append("HTML accessible controls must reference navigation")
+                elif expanded == (target in html_audit.hidden_ids):
+                    errors.append("HTML disclosure state does not match its controlled navigation")
             if not {"html", "head", "body", "title"}.issubset(html_audit.tags):
                 errors.append("HTML is missing required document structure")
             referenced_chunks.update(
