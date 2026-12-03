@@ -70,11 +70,11 @@ a:focus-visible {
     var(--brand-berry-purple),
     transparent 72%
   );
-  padding-block: clamp(4rem, 10vw, 8rem);
+  padding-block: clamp(3.5rem, 7vw, 6.5rem);
 }
 
 .urban-hero__title {
-  font-size: clamp(1.875rem, 9.6vw, 7rem);
+  font-size: clamp(2rem, 5vw, 4.25rem);
   line-height: 0.98;
   letter-spacing: -0.05em;
   overflow-wrap: anywhere;

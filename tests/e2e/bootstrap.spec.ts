@@ -288,7 +288,13 @@ test('layout reflows across all five required viewports without horizontal overf
   const diagnostics = await monitorPage(page, baseURL)
   await page.goto('/')
 
-  for (const width of [320, 375, 768, 1024, 1440]) {
+  for (const [width, expectedTitleSize] of [
+    [320, 32],
+    [375, 32],
+    [768, 38.4],
+    [1024, 51.2],
+    [1440, 68],
+  ]) {
     await page.setViewportSize({ width, height: 900 })
     const dimensions = await page.evaluate(() => ({
       documentWidth: document.documentElement.scrollWidth,
@@ -296,6 +302,10 @@ test('layout reflows across all five required viewports without horizontal overf
     }))
     expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const titleSize = await page.locator('#hero-title').evaluate((title) =>
+      Number.parseFloat(getComputedStyle(title).fontSize),
+    )
+    expect(titleSize, `hero title scale at ${width}px`).toBeCloseTo(expectedTitleSize, 1)
     const sloganLineHeights = await page.locator('#hero-title > span').evaluateAll((lines) =>
       lines.map((line) => line.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(line).lineHeight)),
     )
