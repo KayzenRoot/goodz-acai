@@ -49,7 +49,7 @@ class Woff2EnvelopeTests(unittest.TestCase):
         self.assertEqual(harness.inspect_woff2_envelope(_structural_woff2(reserved=1)), (10, 40))
         core = [bytes((i, 4)) for i in range(8)]
         core[3] = b"\x43\x04\x03"
-        directory = core + [b"\x0a\x08\x03", b"\x0b\x08\x00"]
+        directory = [b"\x0a\x08\x03", *core, b"\x0b\x08\x00"]
         self.assertEqual(harness.inspect_woff2_envelope(_structural_woff2(directory)), (10, 34))
 
     def test_rejects_header_bounds_and_optional_blocks(self):
@@ -83,7 +83,7 @@ class Woff2EnvelopeTests(unittest.TestCase):
             (core + [b"\x4a\x04", b"\xcb\x04"], "transform_unsupported"),
             (core + [b"\x0a\x04\x02", b"\xcb\x04"], "glyf_loca_transform_mismatch"),
             (core + [b"\x0a\x04\x02", b"\x0b\x04\x01"], "transformed_loca_invalid"),
-            (core + [b"\x0b\x04\x00", b"\x0a\x04\x02"], "transformed_loca_invalid"),
+            (core + [b"\x0b\x04\x00", b"\x0a\x04\x02"], "glyf_loca_order_invalid"),
             (core + [b"\xca\x04", b"\x0b\x04"], "directory_truncated"),
             (core[:-1] + [b"\x08\x04"] + plain, "required_table_missing"),
             (core + [b"\xca\x80\x04", b"\xcb\x04"], "varint_noncanonical"),

@@ -1578,7 +1578,6 @@ def inspect_woff2_envelope(data: bytes) -> tuple[int, int]:
     original_total = sfnt_directory_size
     stream_total = 0
     transforms: dict[bytes, int] = {}
-    previous_tag = None
     for _ in range(count):
         if offset >= len(directory):
             raise IntegrityError("woff2_directory_truncated")
@@ -1590,6 +1589,9 @@ def inspect_woff2_envelope(data: bytes) -> tuple[int, int]:
             raise IntegrityError("woff2_table_outside_profile")
         if tag in transforms:
             raise IntegrityError("woff2_duplicate_table")
+        # WOFF2 §5.5: in one face, other tables may separate glyf and loca.
+        if tag == b"loca" and b"glyf" not in transforms:
+            raise IntegrityError("woff2_glyf_loca_order_invalid")
         transforms[tag] = transform
         original_length, offset = _read_woff2_uint_base128(directory, offset)
         if not 0 < original_length <= MAX_SFNT_BYTES:
@@ -1606,7 +1608,7 @@ def inspect_woff2_envelope(data: bytes) -> tuple[int, int]:
         if transformed:
             stored_length, offset = _read_woff2_uint_base128(directory, offset)
             if tag == b"loca":
-                if stored_length != 0 or previous_tag != b"glyf" or transforms[b"glyf"] != 0:
+                if stored_length != 0 or transforms[b"glyf"] != 0:
                     raise IntegrityError("woff2_transformed_loca_invalid")
             elif stored_length == 0:
                 raise IntegrityError("woff2_empty_transformed_table")
@@ -1614,7 +1616,6 @@ def inspect_woff2_envelope(data: bytes) -> tuple[int, int]:
         stream_total += stored_length
         if original_total > MAX_SFNT_BYTES or stream_total > MAX_SFNT_BYTES:
             raise IntegrityError("woff2_table_lengths_out_of_bounds")
-        previous_tag = tag
 
     if not _WOFF2_REQUIRED_TAGS.issubset(transforms):
         raise IntegrityError("woff2_required_table_missing")
