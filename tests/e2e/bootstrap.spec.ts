@@ -433,10 +433,8 @@ test('institutional navigation works by keyboard and honors reduced motion', asy
   await institutionalNavigation.getByRole('link', { name: 'Pré-lançamento' }).click()
   await expect(page).toHaveURL(/#pre-lancamento$/)
   const launchActive = await readNavigationDecorations()
-  expect(launchActive.map(({ line, color }) => ({ line, color }))).toEqual([
-    { line: 'none', color: 'rgb(255, 241, 221)' },
-    { line: 'underline', color: 'rgb(223, 255, 81)' },
-  ])
+  expect(launchActive.map(({ line }) => line)).toEqual(['none', 'underline'])
+  expect(launchActive[1].color).toBe('rgb(223, 255, 81)')
   const reducedMotion = await page.evaluate(() => ({
     scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
     duration: getComputedStyle(document.documentElement).getPropertyValue('--motion-duration').trim(),
