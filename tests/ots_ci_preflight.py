@@ -1518,6 +1518,115 @@ def runtime_mounts(
     return mounts, library_dirs, hashes
 
 
+# WOFF2 known-tag indices supported by the static TrueType profile.
+_WOFF2_TAGS = {
+    0: b"cmap", 1: b"head", 2: b"hhea", 3: b"hmtx", 4: b"maxp",
+    5: b"name", 6: b"OS/2", 7: b"post", 8: b"cvt ", 9: b"fpgm",
+    10: b"glyf", 11: b"loca", 12: b"prep", 17: b"gasp", 19: b"kern",
+    25: b"BASE", 26: b"GDEF", 27: b"GPOS", 28: b"GSUB",
+}
+_WOFF2_REQUIRED_TAGS = frozenset(_WOFF2_TAGS[index] for index in (*range(8), 10, 11))
+_WOFF2_HEADER = struct.Struct(">4s4sIHHIIHHIIIII")
+
+
+def _read_woff2_uint_base128(data: bytes, offset: int) -> tuple[int, int]:
+    value = 0
+    for index in range(5):
+        if offset >= len(data):
+            raise IntegrityError("woff2_directory_truncated")
+        octet = data[offset]
+        offset += 1
+        if index == 0 and octet == 0x80:
+            raise IntegrityError("woff2_varint_noncanonical")
+        value = (value << 7) | (octet & 0x7F)
+        if value > 0xFFFFFFFF:
+            raise IntegrityError("woff2_varint_overflow")
+        if octet < 0x80:
+            return value, offset
+    raise IntegrityError("woff2_varint_unterminated")
+
+
+def inspect_woff2_envelope(data: bytes) -> tuple[int, int]:
+    """Return the table count and declared transformed stream size after prefiltering.
+
+    No decompression or allocation from declared lengths. The stream still needs
+    an isolated decoder and independent checks of reconstructed font data.
+    """
+    if not _WOFF2_HEADER.size < len(data) <= MAX_WOFF2_BYTES:
+        raise IntegrityError("woff2_input_limit_exceeded")
+    (
+        signature, flavor, file_size, count, _reserved, nominal_sfnt, compressed,
+        _major, _minor, *optional_blocks
+    ) = _WOFF2_HEADER.unpack_from(data)
+    if signature != b"wOF2" or flavor != b"\x00\x01\x00\x00":
+        raise IntegrityError("woff2_static_truetype_required")
+    if file_size != len(data) or not 1 <= compressed < len(data):
+        raise IntegrityError("woff2_length_invalid")
+    if not len(_WOFF2_REQUIRED_TAGS) <= count <= MAX_TABLES:
+        raise IntegrityError("woff2_table_count_out_of_bounds")
+    sfnt_directory_size = 12 + count * 16
+    if not sfnt_directory_size <= nominal_sfnt <= MAX_SFNT_BYTES:
+        raise IntegrityError("woff2_declared_sfnt_out_of_bounds")
+    if any(optional_blocks):
+        raise IntegrityError("woff2_optional_blocks_forbidden")
+
+    # The compressed block and optional alignment must follow the directory.
+    # Do not let a malformed directory read into the guaranteed compressed tail.
+    directory_bound = len(data) - compressed
+    directory = data[:directory_bound]
+    offset = _WOFF2_HEADER.size
+    original_total = sfnt_directory_size
+    stream_total = 0
+    transforms: dict[bytes, int] = {}
+    previous_tag = None
+    for _ in range(count):
+        if offset >= len(directory):
+            raise IntegrityError("woff2_directory_truncated")
+        flags = directory[offset]
+        offset += 1
+        tag = _WOFF2_TAGS.get(flags & 0x3F)
+        transform = flags >> 6
+        if tag is None:
+            raise IntegrityError("woff2_table_outside_profile")
+        if tag in transforms:
+            raise IntegrityError("woff2_duplicate_table")
+        transforms[tag] = transform
+        original_length, offset = _read_woff2_uint_base128(directory, offset)
+        if not 0 < original_length <= MAX_SFNT_BYTES:
+            raise IntegrityError("woff2_original_table_length_out_of_bounds")
+        stored_length = original_length
+        if tag in (b"glyf", b"loca"):
+            if transform not in (0, 3):
+                raise IntegrityError("woff2_transform_unsupported")
+            transformed = transform == 0
+        else:
+            if transform != 0 and (tag != b"hmtx" or transform != 1):
+                raise IntegrityError("woff2_transform_unsupported")
+            transformed = transform != 0
+        if transformed:
+            stored_length, offset = _read_woff2_uint_base128(directory, offset)
+            if tag == b"loca":
+                if stored_length != 0 or previous_tag != b"glyf" or transforms[b"glyf"] != 0:
+                    raise IntegrityError("woff2_transformed_loca_invalid")
+            elif stored_length == 0:
+                raise IntegrityError("woff2_empty_transformed_table")
+        original_total += (original_length + 3) & ~3
+        stream_total += stored_length
+        if original_total > MAX_SFNT_BYTES or stream_total > MAX_SFNT_BYTES:
+            raise IntegrityError("woff2_table_lengths_out_of_bounds")
+        previous_tag = tag
+
+    if not _WOFF2_REQUIRED_TAGS.issubset(transforms):
+        raise IntegrityError("woff2_required_table_missing")
+    if transforms[b"glyf"] != transforms[b"loca"]:
+        raise IntegrityError("woff2_glyf_loca_transform_mismatch")
+    consumed = offset + compressed
+    tail = data[consumed:]
+    if tail and tail != b"\x00" * ((-consumed) % 4):
+        raise IntegrityError("woff2_trailing_data_invalid")
+    return count, stream_total
+
+
 def inspect_sfnt(data: bytes) -> tuple[int, int]:
     if len(data) < 12 or len(data) > MAX_SFNT_BYTES:
         raise IntegrityError("sfnt_size_out_of_bounds")
@@ -2744,8 +2853,20 @@ def _run() -> int:
             second_sha256=second_fixture[1],
         )
         fixture_bytes = fixture_path.read_bytes()
-        if len(fixture_bytes) > MAX_WOFF2_BYTES:
-            raise IntegrityError("woff2_input_limit_exceeded")
+        envelope_tables, declared_stream_bytes = inspect_woff2_envelope(fixture_bytes)
+        negatives = fixture_negatives(fixture_bytes)
+        for label, payload in negatives.items():
+            try:
+                inspect_woff2_envelope(payload)
+            except IntegrityError:
+                continue
+            raise IntegrityError("woff2_envelope_accepted_negative_" + label)
+        emit(
+            "woff2_envelope_verified",
+            tables=envelope_tables,
+            declared_transformed_bytes=declared_stream_bytes,
+            rejected_cases=list(negatives),
+        )
         second_fixture_path.unlink()
 
         CURRENT_STAGE = "sandbox_runtime_preparation"
@@ -2870,7 +2991,7 @@ def _run() -> int:
             expected_accept=True,
         )
         negative_codes = {}
-        for label, payload in fixture_negatives(fixture_bytes).items():
+        for label, payload in negatives.items():
             path = temp_root / ("synthetic-" + label + ".woff2")
             path.write_bytes(payload)
             path.chmod(0o666)

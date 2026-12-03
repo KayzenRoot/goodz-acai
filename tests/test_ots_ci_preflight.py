@@ -29,6 +29,81 @@ def _minimal_sfnt(glyph_count=3) -> bytes:
     return struct.pack(">4sHHHH", b"\x00\x01\x00\x00", 1, 16, 0, 0) + directory + maxp
 
 
+def _structural_woff2(directory=None, *, compressed=b"ABC", tail=b"", reserved=0):
+    """Synthetic envelope only. The stream is intentionally not used as font data."""
+    if directory is None:
+        directory = [bytes((index, 4)) for index in range(8)]
+        directory.extend((b"\xca\x04", b"\xcb\x04"))
+    payload = b"".join(directory) + compressed + tail
+    return struct.pack(
+        ">4s4sIHHIIHHIIIII", b"wOF2", b"\x00\x01\x00\x00",
+        48 + len(payload), len(directory), reserved, 256, len(compressed),
+        1, 0, 0, 0, 0, 0, 0,
+    ) + payload
+
+
+class Woff2EnvelopeTests(unittest.TestCase):
+    def test_bounded_static_header_and_null_or_supported_transforms(self):
+        self.assertEqual(harness.inspect_woff2_envelope(_structural_woff2()), (10, 40))
+        self.assertEqual(harness.inspect_woff2_envelope(_structural_woff2(tail=b"\0")), (10, 40))
+        self.assertEqual(harness.inspect_woff2_envelope(_structural_woff2(reserved=1)), (10, 40))
+        core = [bytes((i, 4)) for i in range(8)]
+        core[3] = b"\x43\x04\x03"
+        directory = core + [b"\x0a\x08\x03", b"\x0b\x08\x00"]
+        self.assertEqual(harness.inspect_woff2_envelope(_structural_woff2(directory)), (10, 34))
+
+    def test_rejects_header_bounds_and_optional_blocks(self):
+        valid = _structural_woff2()
+        cases = {
+            (0, ">4s", b"WOFF"): "static_truetype_required",
+            (4, ">4s", b"ttcf"): "static_truetype_required",
+            (8, ">I", len(valid) + 4): "length_invalid",
+            (12, ">H", 21): "table_count_out_of_bounds",
+            (16, ">I", harness.MAX_SFNT_BYTES + 1): "declared_sfnt_out_of_bounds",
+            (20, ">I", 0): "length_invalid",
+            (20, ">I", len(valid) - 48): "directory_truncated",
+            (28, ">I", 48): "optional_blocks_forbidden",
+            (36, ">I", 1): "optional_blocks_forbidden",
+            (44, ">I", 1): "optional_blocks_forbidden",
+        }
+        for (offset, fmt, value), reason in cases.items():
+            with self.subTest(reason=reason, offset=offset):
+                modified = bytearray(valid)
+                struct.pack_into(fmt, modified, offset, value)
+                with self.assertRaisesRegex(harness.IntegrityError, reason):
+                    harness.inspect_woff2_envelope(bytes(modified))
+
+    def test_rejects_directory_ambiguity_and_unsupported_tables(self):
+        core = [bytes((i, 4)) for i in range(8)]
+        plain = [b"\xca\x04", b"\xcb\x04"]
+        variants = [
+            (core + [b"\xca\x04", b"\xca\x04"], "duplicate_table"),
+            (core + [b"\x2f\x04", b"\xcb\x04"], "table_outside_profile"),
+            (core + [b"\x3f\x04", b"\xcb\x04"], "table_outside_profile"),
+            (core + [b"\x4a\x04", b"\xcb\x04"], "transform_unsupported"),
+            (core + [b"\x0a\x04\x02", b"\xcb\x04"], "glyf_loca_transform_mismatch"),
+            (core + [b"\x0a\x04\x02", b"\x0b\x04\x01"], "transformed_loca_invalid"),
+            (core + [b"\x0b\x04\x00", b"\x0a\x04\x02"], "transformed_loca_invalid"),
+            (core + [b"\xca\x04", b"\x0b\x04"], "directory_truncated"),
+            (core[:-1] + [b"\x08\x04"] + plain, "required_table_missing"),
+            (core + [b"\xca\x80\x04", b"\xcb\x04"], "varint_noncanonical"),
+            (core + [b"\xca\xff\xff\xff\xff\x7f", b"\xcb\x04"], "varint_overflow"),
+            (core + [b"\xca\x81\x81\x81\x81\x81\x00", b"\xcb\x04"], "varint_unterminated"),
+            (core + [b"\xca\x00", b"\xcb\x04"], "original_table_length_out_of_bounds"),
+            (core + [b"\xca\x89\x80\x00", b"\xcb\x89\x80\x00"], "table_lengths_out_of_bounds"),
+        ]
+        for directory, reason in variants:
+            with self.subTest(reason=reason), self.assertRaisesRegex(harness.IntegrityError, reason):
+                harness.inspect_woff2_envelope(_structural_woff2(directory))
+
+    def test_rejects_extra_bytes_even_if_declared_file_length_matches(self):
+        for tail in (b"X", b"\0\0", b"\0\0\0\0"):
+            with self.subTest(tail=tail), self.assertRaisesRegex(
+                harness.IntegrityError, "trailing_data_invalid"
+            ):
+                harness.inspect_woff2_envelope(_structural_woff2(tail=tail))
+
+
 class OtsPreflightUnitTests(unittest.TestCase):
     """Pure tests only: no network, downloads, or OTS execution."""
 
