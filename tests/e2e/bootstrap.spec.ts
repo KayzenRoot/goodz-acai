@@ -225,7 +225,7 @@ test('home is an institutional pre-launch shell with no commercial controls', as
     page.getByRole('heading', { level: 1, name: /Bateu vontade\? Vai de GOODZ\./ }),
   ).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: 'Pré-lançamento' })).toBeVisible()
-  await expect(page.getByText('PRE_LAUNCH', { exact: true })).toBeVisible()
+  await expect(page.getByText('PRE_LAUNCH', { exact: true })).toHaveCount(0)
   await expect(
     page.getByText('Site em pré-lançamento. Informações comerciais ainda não estão disponíveis.'),
   ).toBeVisible()
@@ -245,7 +245,13 @@ test('home is an institutional pre-launch shell with no commercial controls', as
   const destinations = await page.getByRole('link').evaluateAll((links) =>
     links.map((link) => link.getAttribute('href')),
   )
-  expect(destinations).toEqual(['#main-content', '#inicio', '#pre-lancamento'])
+  expect(destinations).toEqual(['#main-content', '#inicio', '#pre-lancamento', '#pre-lancamento'])
+  const launchLink = page.getByRole('link', { name: 'Sobre o lançamento' })
+  await expect(launchLink).toHaveAttribute('href', '#pre-lancamento')
+  await launchLink.focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/#pre-lancamento$/)
+  await expect(page.getByRole('heading', { name: 'Pré-lançamento' })).toBeInViewport()
   const unresolvedAnchors = await page.locator('a[href^="#"]').evaluateAll((links) =>
     links
       .map((link) => link.getAttribute('href')?.slice(1))
@@ -290,6 +296,11 @@ test('layout reflows across all five required viewports without horizontal overf
     }))
     expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const sloganLineHeights = await page.locator('#hero-title > span').evaluateAll((lines) =>
+      lines.map((line) => line.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(line).lineHeight)),
+    )
+    expect(sloganLineHeights).toHaveLength(2)
+    for (const height of sloganLineHeights) expect(height).toBeLessThan(1.05)
     await expect(page.getByRole('navigation', { name: 'Navegação institucional' })).toBeVisible()
   }
   expectQuiet(diagnostics)

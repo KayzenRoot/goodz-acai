@@ -19,7 +19,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--brand-cream);
+  background: var(--brand-deep-plum);
   color: var(--brand-deep-plum);
   font-family: var(--font-family-sans);
 }
@@ -60,6 +60,29 @@ a:focus-visible {
 
 .skip-link:focus {
   transform: translateY(0);
+}
+
+
+.urban-hero {
+  background-color: var(--brand-deep-plum);
+  background-image: radial-gradient(
+    ellipse at 80% 26%,
+    var(--brand-berry-purple),
+    transparent 72%
+  );
+  padding-block: clamp(4rem, 10vw, 8rem);
+}
+
+.urban-hero__title {
+  font-size: clamp(2.25rem, 11vw, 7rem);
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+  overflow-wrap: anywhere;
+}
+
+.site-header,
+.site-footer {
+  border-color: color-mix(in srgb, var(--brand-cream) 22%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
