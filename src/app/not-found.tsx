@@ -9,14 +9,13 @@ export default function NotFound() {
           <p className="m-0 text-sm font-bold uppercase tracking-[0.16em] text-lime">
             GOODZ AÇAÍ
           </p>
-          <p
-            aria-hidden="true"
-            className="m-0 text-8xl font-black italic leading-none tracking-tighter text-lime sm:text-9xl"
-          >
-            404
-          </p>
-          <h1 className="m-0 text-4xl font-bold tracking-tight sm:text-6xl">
-            Página não encontrada
+          <h1 className="m-0 font-bold tracking-tight">
+            <span className="block text-8xl font-black italic leading-none tracking-tighter text-lime sm:text-9xl">
+              404
+            </span>
+            <span className="mt-6 block text-4xl font-bold tracking-tight text-cream sm:text-6xl">
+              Página não encontrada
+            </span>
           </h1>
           <p className="m-0 max-w-xl text-base leading-7 text-cream sm:text-lg">
             O caminho solicitado não faz parte deste site.
