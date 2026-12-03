@@ -1,6 +1,8 @@
 import hashlib
 import io
 import stat
+import subprocess
+import sys
 import struct
 import tempfile
 import unittest
@@ -355,6 +357,18 @@ class OtsPreflightUnitTests(unittest.TestCase):
         self.assertEqual(command[6:], ["/helpers", "/scratch/synthetic.woff2"])
         self.assertNotIn(str(self.root), " ".join(command[1:]))
 
+    def test_generator_refuses_to_touch_output_without_go(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "candidate.woff2"
+            command = harness._generator_command(Path(sys.executable))[:-2]
+            command.extend([temporary, str(output)])
+            for invalid in (b"", b"NO\n", b"GO"):
+                with self.subTest(invalid=invalid):
+                    result = subprocess.run(command, input=invalid, capture_output=True, timeout=5)
+                    self.assertEqual(result.returncode, 71)
+                    self.assertEqual(result.stdout, b"READY\n")
+                    self.assertFalse(output.exists())
+
     def test_python_shared_library_is_selected_from_contained_runtime(self):
         prefix = self.root / "python"
         libdir = prefix / "lib"
@@ -529,6 +543,7 @@ class OtsPreflightUnitTests(unittest.TestCase):
         )
         kwargs = run_sandboxed.call_args.kwargs
         self.assertTrue(kwargs["barrier"])
+        self.assertTrue(kwargs["generator_readiness"])
         self.assertEqual(kwargs["stdout_limit"], harness.MAX_WOFF2_BYTES)
         observed_runtime_binaries = {
             str(item[0]) for item in runtime_mounts_mock.call_args.args[1]

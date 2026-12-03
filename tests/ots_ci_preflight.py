@@ -615,6 +615,11 @@ GENERATOR_SOURCE = r"""
 import sys
 from pathlib import Path
 
+sys.stdout.buffer.write(b"READY\n")
+sys.stdout.buffer.flush()
+if sys.stdin.buffer.read(3) != b"GO\n":
+    raise SystemExit(71)
+
 helper_root = Path(sys.argv[1])
 output_path = Path(sys.argv[2])
 sys.path.insert(0, str(helper_root))
@@ -1205,6 +1210,23 @@ def _sandbox_base_command(
     return command
 
 
+def _wait_generator_ready(process: subprocess.Popen, deadline: float) -> None:
+    if process.stdout is None:
+        raise BlockedError("synthetic_generator_readiness_pipe_missing")
+    expected = b"READY\n"
+    observed = b""
+    with selectors.DefaultSelector() as selector:
+        selector.register(process.stdout, selectors.EVENT_READ)
+        while len(observed) < len(expected):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not selector.select(remaining):
+                raise BlockedError("synthetic_generator_readiness_timeout")
+            chunk = os.read(process.stdout.fileno(), len(expected) - len(observed))
+            observed += chunk
+            if not chunk or not expected.startswith(observed):
+                raise BlockedError("synthetic_generator_readiness_invalid")
+
+
 def run_sandboxed(
     *,
     bwrap: str,
@@ -1219,9 +1241,12 @@ def run_sandboxed(
     stdout_limit: int = MAX_OTS_OUTPUT_BYTES,
     stderr_limit: int = MAX_STDERR_BYTES,
     barrier: bool = False,
+    generator_readiness: bool = False,
     input_data: bytes = b"",
     ots_output_file: Path | None = None,
 ) -> ProcessResult:
+    if generator_readiness and not barrier:
+        raise BlockedError("synthetic_generator_requires_barrier")
     if cpu_hard_seconds is None:
         cpu_hard_seconds = cpu_seconds
     if not 1 <= cpu_seconds <= cpu_hard_seconds <= CPU_LIMIT_SECONDS:
@@ -1275,6 +1300,8 @@ def run_sandboxed(
         try:
             child_pid = _read_bwrap_child_pid(status_file, process, min(3.0, timeout_seconds))
             if barrier:
+                if generator_readiness:
+                    _wait_generator_ready(process, start + min(3.0, timeout_seconds))
                 namespace_evidence = _verify_namespace_separation(child_pid)
                 process_limits = _parse_proc_limits(
                     child_pid,
@@ -1282,6 +1309,8 @@ def run_sandboxed(
                     cpu_hard_seconds=cpu_hard_seconds,
                 )
                 open_fds = _open_fd_inventory(child_pid)
+                if generator_readiness and [fd for fd, _ in open_fds] != [0, 1, 2]:
+                    raise BlockedError("synthetic_generator_open_fd_check_failed")
                 if process.stdin is None:
                     raise BlockedError("sandbox_barrier_pipe_missing")
                 process.stdin.write(b"GO\n")
@@ -1644,9 +1673,11 @@ def build_synthetic_woff2(
             stdout_limit=MAX_WOFF2_BYTES,
             stderr_limit=MAX_STDERR_BYTES,
             barrier=True,
+            generator_readiness=True,
         )
     except PreflightError:
         raise
+    child_reaped = _wait_child_gone(result.child_pid)
     if (
         result.returncode != 0
         or result.child_exit_code != 0
@@ -1660,7 +1691,7 @@ def build_synthetic_woff2(
         or result.process_limits.get("Max cpu time") != (str(CPU_LIMIT_SECONDS), str(CPU_LIMIT_SECONDS))
         or result.namespace_evidence is None
         or set(result.namespace_evidence) != {"user", "pid", "net", "ipc", "uts", "mnt"}
-        or not _wait_child_gone(result.child_pid)
+        or not child_reaped
     ):
         emit(
             "synthetic_fixture_generator_isolation_failure",
@@ -1674,7 +1705,10 @@ def build_synthetic_woff2(
             diagnostic=_safe_diagnostic(result.stderr.decode("utf-8", errors="replace")),
             mounts_count=len(generator_mounts),
             runtime_libraries=len(runtime_hashes),
-            child_reaped=_wait_child_gone(result.child_pid),
+            child_reaped=child_reaped,
+            descriptor_numbers=[fd for fd, _ in result.open_fds] if result.open_fds is not None else None,
+            limits_observed=result.process_limits is not None,
+            namespace_names=sorted(result.namespace_evidence or {}),
         )
         raise BlockedError("synthetic_woff2_isolated_generation_failed")
     output_path.write_bytes(result.stdout)
