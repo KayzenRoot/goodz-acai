@@ -9,6 +9,12 @@ export default function NotFound() {
           <p className="m-0 text-sm font-bold uppercase tracking-[0.16em] text-lime">
             GOODZ AÇAÍ
           </p>
+          <p
+            aria-hidden="true"
+            className="m-0 text-8xl font-black italic leading-none tracking-tighter text-lime sm:text-9xl"
+          >
+            404
+          </p>
           <h1 className="m-0 text-4xl font-bold tracking-tight sm:text-6xl">
             Página não encontrada
           </h1>
@@ -16,7 +22,7 @@ export default function NotFound() {
             O caminho solicitado não faz parte deste site.
           </p>
           <Link
-            className="rounded-lg bg-lime px-4 py-3 font-semibold text-deep-plum underline-offset-4"
+            className="inline-flex min-h-12 items-center rounded-lg bg-lime px-4 py-3 font-semibold text-deep-plum underline-offset-4"
             href="/"
           >
             Voltar ao início

@@ -435,6 +435,11 @@ test('missing paths serve the exported 404 page with a real HTTP 404', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'Página não encontrada' }),
   ).toBeVisible()
+  await expect(page.locator('main').getByText('404', { exact: true })).toBeVisible()
+  await expect(page.locator('main').getByText('404', { exact: true })).toHaveAttribute(
+    'aria-hidden',
+    'true',
+  )
   await expect(page.getByRole('link', { name: 'Voltar ao início' })).toHaveAttribute(
     'href',
     '/',
