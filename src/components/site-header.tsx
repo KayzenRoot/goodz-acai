@@ -21,7 +21,7 @@ export function SiteHeader({ minimalNavigation = false }: SiteHeaderProps) {
           <nav aria-label="Navegação institucional">
             <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-3 p-0 text-sm font-semibold sm:gap-x-8">
               <li>
-                <a className="inline-flex min-h-11 items-center text-cream underline decoration-lime decoration-2 underline-offset-8" href="#inicio">
+                <a className="inline-flex min-h-11 items-center text-cream underline-offset-8 hover:underline" href="#inicio">
                   Início
                 </a>
               </li>

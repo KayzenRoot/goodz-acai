@@ -413,6 +413,30 @@ test('institutional navigation works by keyboard and honors reduced motion', asy
   ).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#inicio$/)
+  const institutionalNavigation = page.getByRole('navigation', { name: 'Navegação institucional' })
+  const readNavigationDecorations = () =>
+    institutionalNavigation.locator('a').evaluateAll((links) =>
+      links.map((link) => ({
+        href: link.getAttribute('href'),
+        line: getComputedStyle(link).textDecorationLine,
+        color: getComputedStyle(link).textDecorationColor,
+      })),
+    )
+  const homeActive = await readNavigationDecorations()
+  expect(homeActive[0]).toEqual({
+    href: '#inicio',
+    line: 'underline',
+    color: 'rgb(223, 255, 81)',
+  })
+
+  await page.mouse.move(0, 0)
+  await institutionalNavigation.getByRole('link', { name: 'Pré-lançamento' }).click()
+  await expect(page).toHaveURL(/#pre-lancamento$/)
+  const launchActive = await readNavigationDecorations()
+  expect(launchActive.map(({ line, color }) => ({ line, color }))).toEqual([
+    { line: 'none', color: 'rgb(255, 241, 221)' },
+    { line: 'underline', color: 'rgb(223, 255, 81)' },
+  ])
   const reducedMotion = await page.evaluate(() => ({
     scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
     duration: getComputedStyle(document.documentElement).getPropertyValue('--motion-duration').trim(),

@@ -85,6 +85,22 @@ a:focus-visible {
   border-color: color-mix(in srgb, var(--brand-cream) 22%, transparent);
 }
 
+.site-header nav a[href='#inicio'] {
+  text-decoration-color: var(--brand-lime);
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+}
+
+body:has(#pre-lancamento:target) .site-header nav a[href='#inicio'] {
+  text-decoration-line: none;
+}
+
+body:has(#pre-lancamento:target) .site-header nav a[href='#pre-lancamento'] {
+  text-decoration-color: var(--brand-lime);
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
