@@ -283,6 +283,24 @@ class StaticExportAuditTests(unittest.TestCase):
         self._write_binary(relative, content.replace(b"<path", b"<script").replace(b"d=", b"data="))
         self.assertTrue(any("structural validation" in error for error in self._errors()))
 
+    def test_css_references_only_manifested_local_lato_sources(self) -> None:
+        path = "fonts/LatoLatin-Regular.woff2"
+        face = (
+            '@font-face{font-family:Lato;src:url(/fonts/LatoLatin-Regular.woff2)format("woff2");'
+            'font-weight:400;font-style:normal;font-display:swap}'
+        )
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {path: {}}
+        self.assertEqual(audit._audit_css_assets(face), ({path}, False))
+        for css in (
+            face + "div{background:url(https://example.invalid/source)}",
+            face.replace("Regular", "Bold"),
+            face.replace('format("woff2")', 'format("woff")'),
+            face.replace("font-family:Lato", "font-family:url(/unexpected)"),
+            '@import "/fonts/LatoLatin-Regular.woff2";' + face,
+        ):
+            with self.subTest(css=css):
+                self.assertTrue(audit._audit_css_assets(css)[1])
+
     def test_accepts_only_a_manifested_local_webp_image(self) -> None:
         content = synthetic_webp()
         relative = "brand/synthetic.webp"

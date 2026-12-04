@@ -415,6 +415,27 @@ test('layout reflows across the required viewports without horizontal overflow',
   expectQuiet(diagnostics)
 })
 
+test('the institutional wordmark and the four local Lato faces render', async ({ page }) => {
+  await page.goto('/')
+  const wordmarks = page.getByRole('img', { name: 'GOODZ AÇAÍ', exact: true })
+  await expect(wordmarks).toHaveCount(2)
+  for (const image of await wordmarks.all()) {
+    await expect(image).toHaveAttribute('src', '/brand/goodz-wordmark.svg')
+    await expect.poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  }
+  const fontResults = await page.evaluate(async () => {
+    const faces = ['400', '700', '900', 'italic 900']
+    return Promise.all(faces.map(async (style) => {
+      const loaded = await document.fonts.load(`${style} 20px Lato`, 'Açaí pré-lançamento')
+      return loaded.length === 1 && loaded[0].status === 'loaded'
+    }))
+  })
+  expect(fontResults).toEqual([true, true, true, true])
+  const license = await page.request.get('/fonts/OFL.txt')
+  expect(license.ok()).toBe(true)
+  expect(await license.text()).toContain('SIL Open Font License, Version 1.1')
+})
+
 test('mobile navigation opens by keyboard, skips hidden links and closes with focus return', async ({
   page,
   baseURL,

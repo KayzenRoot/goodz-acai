@@ -115,3 +115,7 @@ Parar antes de código se Context Lock/preflight de referência e inventário fa
 ## Adendo de escopo autorizado pelo proprietário — 04/12/2026
 
 O proprietário autorizou a construção da página visual GOODZ Urban usando exclusivamente os cinco WebP conceituais registrados em `docs/website/INSTITUTIONAL_ASSET_MANIFEST.json`: hero, três estudos visuais e mural institucional. Este adendo substitui apenas a proibição anterior de importar esses cinco arquivos e autoriza o validador WebP estrutural, seus testes negativos, o manifesto institucional e a ligação efetiva dessa validação ao build. Permanecem obrigatórios os hashes, limites, registros de origem/licença/autorização, árvore de export fechada e allowlist comercial vazia. As imagens não comprovam produtos, composição, ingredientes, preços, disponibilidade, canais operacionais ou vendas. PRE_LAUNCH, 404 real, Publication Guard, restrições a fontes e conteúdo comercial, ausência de deploy/merge e vedação de WEB-IMP-005 continuam vigentes. Nenhum outro asset ou formato está autorizado.
+
+### Liberação dos arquivos exatos e da PR
+
+Autorização expressa posterior do proprietário para publicação no repositório público dos cinco WebP já registrados, da marca empilhada derivada, das quatro faces Lato identificadas por SHA-256 e do aviso original SIL OFL 1.1. Aplicar somente os arquivos exatos em PRE_LAUNCH. Após validar os bytes, o export e os testes, enviar a branch existente, retirar a PR #10 de rascunho e validar o CI. Merge, deploy, conteúdo comercial e promoção de checkpoint permanecem fora do escopo.

@@ -98,9 +98,7 @@ def _institutional_asset_exports() -> dict[str, dict[str, object]]:
         if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
             raise RuntimeError("institutional asset entry is invalid")
         source_path = entry["path"]
-        if source_path != publication_guard.INSTITUTIONAL_WORDMARK_PATH and not re.fullmatch(
-            r"public/brand/[a-z0-9][a-z0-9-]{0,63}\.webp", source_path
-        ):
+        if publication_guard.institutional_asset_type(source_path) is None:
             raise RuntimeError("institutional asset path is outside the approved namespace")
         export_path = source_path.removeprefix("public/")
         if export_path in result:
@@ -118,6 +116,17 @@ INLINE_JS_SECRET_ASSIGNMENT = re.compile(
     r"\s*[:=]\s*(?:\"[^\"\\]{12,}\"|'[^'\\]{12,}'|`[^`\\]{12,}`)"
 )
 CSS_RESOURCE_SYNTAX = re.compile(r"@import\b|url\s*\(", re.IGNORECASE)
+CSS_FONT_FACE = re.compile(r"@font-face\s*\{([^{}]*)\}", re.IGNORECASE)
+CSS_WOFF2_SOURCE = re.compile(
+    r"""url\(\s*(["']?)(/fonts/LatoLatin-(?:Regular|Bold|Black|BlackItalic)\.woff2)\1\s*\)"""
+    r"""\s*format\(\s*(["']?)woff2\3\s*\)"""
+)
+CSS_LATO_STYLES = {
+    "fonts/LatoLatin-Regular.woff2": ("400", "normal"),
+    "fonts/LatoLatin-Bold.woff2": ("700", "normal"),
+    "fonts/LatoLatin-Black.woff2": ("900", "normal"),
+    "fonts/LatoLatin-BlackItalic.woff2": ("900", "italic"),
+}
 WINDOWS_LOCAL_PATH = re.compile(
     r"(?:^|[\"'=\s(,;])[A-Z]:[\\/](?=[^\\/\s\"'])", re.IGNORECASE
 )
@@ -263,8 +272,7 @@ def _expected_directories(
         }
         | route_directories
     )
-    if INSTITUTIONAL_ASSET_EXPORTS:
-        directories = directories | {"brand"}
+    directories = directories | {path.split("/", 1)[0] for path in INSTITUTIONAL_ASSET_EXPORTS}
     return frozenset(directories)
 
 
@@ -460,7 +468,7 @@ class ExportHtmlAudit(HTMLParser):
             if not value.startswith("/") or value.startswith("//"):
                 return False
             path = parsed.path[1:]
-            if path not in self.exported_files or path not in INSTITUTIONAL_ASSET_EXPORTS:
+            if path not in self.exported_files or path not in INSTITUTIONAL_ASSET_EXPORTS or not path.startswith("brand/"):
                 return False
             self.referenced_assets.add(path)
             return True
@@ -484,7 +492,7 @@ class ExportHtmlAudit(HTMLParser):
                     or (relation == {"modulepreload"} and not attributes.get("as"))
                 ):
                     return False
-            elif path in INSTITUTIONAL_ASSET_EXPORTS and relation == {"preload"}:
+            elif path in INSTITUTIONAL_ASSET_EXPORTS and path.startswith("brand/") and relation == {"preload"}:
                 if attributes.get("as", "").lower() != "image":
                     return False
                 return True
@@ -547,6 +555,39 @@ def _read_manifest_target(path: Path) -> bool:
     if path.exists() and (path.is_symlink() or not path.is_file()):
         return False
     return True
+
+
+def _audit_css_assets(text: str) -> tuple[set[str], bool]:
+    assets: set[str] = set()
+    invalid = False
+
+    def remove_font_resource(match: re.Match[str]) -> str:
+        nonlocal invalid
+        declarations = [value.partition(":") for value in match[1].split(";") if value.strip()]
+        descriptors = {name.strip(): value.strip() for name, _, value in declarations}
+        source = CSS_WOFF2_SOURCE.fullmatch(descriptors.get("src", ""))
+        if source is None:
+            return match[0]
+        path = source[2].removeprefix("/")
+        weight, style = CSS_LATO_STYLES[path]
+        if (
+            path not in INSTITUTIONAL_ASSET_EXPORTS
+            or path in assets
+            or len(declarations) != 5
+            or descriptors != {
+                "font-family": "Lato",
+                "src": source[0],
+                "font-weight": weight,
+                "font-style": style,
+                "font-display": "swap",
+            }
+        ):
+            invalid = True
+        assets.add(path)
+        return ""
+
+    remainder = CSS_FONT_FACE.sub(remove_font_resource, text)
+    return assets, invalid or bool(CSS_RESOURCE_SYNTAX.search(remainder))
 
 
 def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
@@ -630,14 +671,9 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
             entry = INSTITUTIONAL_ASSET_EXPORTS[relative]
             if len(content) != entry.get("size_bytes") or hashlib.sha256(content).hexdigest() != entry.get("sha256"):
                 errors.append("exported institutional asset does not match its approved bytes")
-            validator = (
-                publication_guard.validate_svg
-                if "public/" + relative == publication_guard.INSTITUTIONAL_WORDMARK_PATH
-                else publication_guard.validate_webp
-            )
             errors.extend(
                 f"exported institutional asset failed structural validation: {detail}"
-                for detail in validator(content)
+                for detail in publication_guard.validate_institutional_asset_bytes("public/" + relative, content)
             )
             manifest.append((relative, len(content), hashlib.sha256(content).hexdigest()))
             continue
@@ -699,14 +735,18 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
                 errors.append("HTML robots directives are missing or contradictory")
             if html_audit.has_canonical:
                 errors.append("HTML canonical metadata is not allowed")
-        elif suffix == ".css" and CSS_RESOURCE_SYNTAX.search(text):
-            errors.append("CSS contains an unapproved resource reference")
+        elif suffix == ".css":
+            css_assets, invalid = _audit_css_assets(text)
+            referenced_assets.update(css_assets)
+            if invalid:
+                errors.append("CSS contains an unapproved resource reference")
 
         manifest.append((relative, len(content), hashlib.sha256(content).hexdigest()))
 
     if referenced_chunks != chunk_files:
         errors.append("export contains unreferenced or missing static chunks")
-    if referenced_assets != set(INSTITUTIONAL_ASSET_EXPORTS):
+    license_notice = publication_guard.LATO_LICENSE_PATH.removeprefix("public/")
+    if referenced_assets != set(INSTITUTIONAL_ASSET_EXPORTS) - {license_notice}:
         errors.append("export contains unreferenced or missing institutional assets")
 
     return sorted(set(errors)), manifest

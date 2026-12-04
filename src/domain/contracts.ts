@@ -193,8 +193,8 @@ export const InstitutionalAssetManifestSchema = z
       .array(
         z
           .object({
-            path: z.string().regex(/^public\/brand\/(?:goodz-wordmark\.svg|[a-z0-9][a-z0-9-]{0,63}\.webp)$/u),
-            type: z.enum(['image/webp', 'image/svg+xml']),
+            path: z.string().regex(/^public\/(?:brand\/(?:goodz-wordmark\.svg|[a-z0-9][a-z0-9-]{0,63}\.webp)|fonts\/(?:OFL\.txt|LatoLatin-(?:Regular|Bold|Black|BlackItalic)\.woff2))$/u),
+            type: z.enum(['image/webp', 'image/svg+xml', 'font/woff2', 'text/plain']),
             size_bytes: z.number().int().positive().max(750_000),
             sha256: PublicationRecordSha256Schema,
             origin: PublicationMetadataTextSchema,
@@ -204,11 +204,12 @@ export const InstitutionalAssetManifestSchema = z
             authorization: PublicationAuthorizationReferenceSchema,
           })
           .strict()
-          .refine(({ path, type, size_bytes }) =>
-            path === 'public/brand/goodz-wordmark.svg'
-              ? type === 'image/svg+xml' && size_bytes <= 256_000
-              : type === 'image/webp',
-          ),
+          .refine(({ path, type, size_bytes }) => {
+            if (path.endsWith('.svg')) return type === 'image/svg+xml' && size_bytes <= 256_000
+            if (path.endsWith('.woff2')) return type === 'font/woff2' && size_bytes <= 64_000
+            if (path.endsWith('.txt')) return type === 'text/plain' && size_bytes <= 64_000
+            return type === 'image/webp'
+          }),
       )
       .max(32),
   })

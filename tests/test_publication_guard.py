@@ -463,6 +463,13 @@ class GitCandidateTests(unittest.TestCase):
 
 
 class InstitutionalManifestTests(unittest.TestCase):
+    def test_font_paths_reject_unqualified_bytes_and_partial_distribution(self) -> None:
+        path = "public/fonts/LatoLatin-Regular.woff2"
+        manifest, files, _ = institutional_webp_fixture(b"wOF2" + bytes(64), asset_path=path, asset_type="font/woff2")
+        errors = guard.validate_institutional_manifest(manifest, {path}, files)
+        self.assertTrue(any("qualified Lato release" in error for error in errors))
+        self.assertTrue(any("must be published together" in error for error in errors))
+
     def test_wordmark_uses_the_exact_path_type_and_existing_svg_policy(self) -> None:
         for asset, path, mime_type, accepted in (
             (SAFE_SVG, guard.INSTITUTIONAL_WORDMARK_PATH, "image/svg+xml", True),

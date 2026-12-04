@@ -1,2 +1,4 @@
 # Publication records verify the exact ledger bytes on every platform.
 docs/website/DECISIONS_LEDGER.md text eol=lf
+# Preserve the original license notice referenced by its byte hash.
+public/fonts/OFL.txt -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof

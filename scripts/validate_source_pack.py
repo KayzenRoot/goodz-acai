@@ -24,6 +24,14 @@ ROOT = Path(__file__).resolve().parents[1]
 ALLOWLIST_PATH = "docs/website/PUBLICATION_ALLOWLIST.json"
 INSTITUTIONAL_MANIFEST_PATH = "docs/website/INSTITUTIONAL_ASSET_MANIFEST.json"
 INSTITUTIONAL_WORDMARK_PATH = "public/brand/goodz-wordmark.svg"
+LATO_LICENSE_PATH = "public/fonts/OFL.txt"
+LATO_RELEASE_FILES = {
+    "public/fonts/LatoLatin-Regular.woff2": "ddd4ef7f97f4361b60841d59753218a57134b0f99f5b46a9612234f1c2733ab0",
+    "public/fonts/LatoLatin-Bold.woff2": "276401632a998400be8a5895038f4f72d3760d3c3d6aaf3cf445d109cb9d1540",
+    "public/fonts/LatoLatin-Black.woff2": "e2c997abb38ede2240d957b57a3216882e8416b1f757f26b92128a8875e00e73",
+    "public/fonts/LatoLatin-BlackItalic.woff2": "cc2a117b21b3c376a97a1f7b0d6558f2e9becbe8c6b0a4fcb38437ce4b96e5bf",
+    LATO_LICENSE_PATH: "bac163b7ef3044511d80804165ff7ca3df6677da83ed32f21fa6c17041d6fa28",
+}
 WORKFLOW_PATH = ".github/workflows/docs-quality.yml"
 MAX_TEXT_BYTES = 1_000_000
 MAX_SVG_BYTES = 256_000
@@ -358,6 +366,8 @@ def classify_path(path: str) -> str | None:
         return "workflow"
     if path == "scripts/validate_source_pack.py":
         return "python"
+    if path in LATO_RELEASE_FILES:
+        return "asset"
     parts = path.split("/")
     suffix = PurePosixPath(path).suffix.lower()
     if len(parts) >= 2 and parts[0] == "src" and suffix in ALLOWED_SOURCE_SUFFIXES:
@@ -683,6 +693,8 @@ def validate_webp(data: bytes) -> list[str]:
 
 def _validate_plain_text(path: str, data: bytes, kind: str) -> tuple[str | None, list[str]]:
     errors: list[str] = []
+    if path in LATO_RELEASE_FILES:
+        return None, [_file_error(path, detail) for detail in validate_institutional_asset_bytes(path, data)]
     if kind == "asset" and PurePosixPath(path).suffix.lower() == ".webp":
         return None, [_file_error(path, detail) for detail in validate_webp(data)]
     if len(data) > MAX_TEXT_BYTES:
@@ -1209,6 +1221,31 @@ def validate_squash_rollback_policy(text: str) -> list[str]:
     return []
 
 
+def institutional_asset_type(path: str) -> str | None:
+    if path == INSTITUTIONAL_WORDMARK_PATH:
+        return "image/svg+xml"
+    if path in LATO_RELEASE_FILES:
+        return "text/plain" if path == LATO_LICENSE_PATH else "font/woff2"
+    if re.fullmatch(r"public/brand/[a-z0-9][a-z0-9-]{0,63}\.webp", path):
+        return "image/webp"
+    return None
+
+
+def validate_institutional_asset_bytes(path: str, data: bytes) -> list[str]:
+    asset_type = institutional_asset_type(path)
+    if asset_type == "image/svg+xml":
+        return validate_svg(data)
+    if asset_type == "image/webp":
+        return validate_webp(data)
+    if path in LATO_RELEASE_FILES:
+        # Only the exact bytes qualified by the isolated WOFF2 laboratory
+        # may pass. This is not a generic font validator or decoder.
+        if len(data) > 64_000 or hashlib.sha256(data).hexdigest() != LATO_RELEASE_FILES[path]:
+            return ["bytes do not match the qualified Lato release"]
+        return []
+    return ["unsupported institutional asset path"]
+
+
 def validate_institutional_manifest(
     data: bytes | None,
     public_paths: set[str],
@@ -1216,11 +1253,14 @@ def validate_institutional_manifest(
 ) -> list[str]:
     """Validate institutional visuals separately from commercial assets."""
     assets = {
-        path for path in public_paths if path.casefold().startswith("public/brand/")
+        path for path in public_paths if path.casefold().startswith(("public/brand/", "public/fonts/"))
     }
     errors: list[str] = []
-    if any(path.casefold().startswith("public/fonts/") for path in public_paths):
+    if any(path.casefold().startswith("public/fonts/") and path not in LATO_RELEASE_FILES for path in assets):
         errors.append("institutional font paths remain reserved and unavailable")
+    present_lato = assets.intersection(LATO_RELEASE_FILES)
+    if present_lato and present_lato != set(LATO_RELEASE_FILES):
+        errors.append("Lato faces and the original license notice must be published together")
     if data is None:
         if assets:
             errors.append("institutional assets require the versioned institutional manifest")
@@ -1266,19 +1306,15 @@ def validate_institutional_manifest(
             not isinstance(path, str)
             or not _safe_path(path)
             or classify_path(path) != "asset"
-            or (
-                path != INSTITUTIONAL_WORDMARK_PATH
-                and not re.fullmatch(r"public/brand/[a-z0-9][a-z0-9-]{0,63}\.webp", path)
-            )
+            or institutional_asset_type(path) is None
         ):
             errors.append("institutional manifest path is unsafe or unsupported")
             continue
         if path in entry_paths:
             errors.append(_file_error(path, "duplicate institutional manifest path"))
         entry_paths.add(path)
-        wordmark = path == INSTITUTIONAL_WORDMARK_PATH
-        asset_type = "image/svg+xml" if wordmark else "image/webp"
-        max_bytes = MAX_SVG_BYTES if wordmark else MAX_WEBP_BYTES
+        asset_type = institutional_asset_type(path)
+        max_bytes = {"image/svg+xml": MAX_SVG_BYTES, "image/webp": MAX_WEBP_BYTES}.get(asset_type, 64_000)
         if entry.get("type") != asset_type:
             errors.append(_file_error(path, "unsupported institutional asset type"))
         size = entry.get("size_bytes")
@@ -1301,8 +1337,7 @@ def validate_institutional_manifest(
             actual_digest = hashlib.sha256(asset).hexdigest()
             if digest and digest != actual_digest:
                 errors.append(_file_error(path, "institutional asset SHA-256 does not match metadata"))
-            validator = validate_svg if wordmark else validate_webp
-            errors.extend(_file_error(path, detail) for detail in validator(asset))
+            errors.extend(_file_error(path, detail) for detail in validate_institutional_asset_bytes(path, asset))
         for field in ("origin", "license", "purpose"):
             value = entry.get(field)
             if (
@@ -1387,7 +1422,7 @@ def validate_snapshot(
         )
     )
     commercial_asset_paths = {
-        path for path in public_paths if not path.casefold().startswith("public/brand/")
+        path for path in public_paths if not path.casefold().startswith(("public/brand/", "public/fonts/"))
     }
     if manifest is not None or commercial_asset_paths:
         errors.extend(validate_allowlist(manifest, contents, commercial_asset_paths))

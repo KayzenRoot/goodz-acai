@@ -86,3 +86,67 @@ Por autorização explícita do proprietário para construir a página visual GO
 ```json
 {"schema_version":1,"record_type":"publication_authorization","record_id":"goodz-urban-wall","asset_path":"public/brand/goodz-urban-wall.webp","asset_sha256":"f733057e4c1180840d9d8a016ee6ed4e052d632ca1d0feeda5e5dd1ce17bb68f","status":"APPROVED"}
 ```
+
+## Autorização de publicação institucional — WEB-IMP-004
+
+Em 04/12/2026, o proprietário autorizou expressamente a publicação em KayzenRoot/goodz-acai dos cinco WebP já registrados, da marca empilhada derivada e das quatro faces Lato identificadas por SHA-256, para uso institucional em PRE_LAUNCH. O aviso original SIL OFL 1.1 acompanha as fontes. O escopo inclui push na branch de trabalho, saída da PR de rascunho e CI, sem aprovação de merge, deploy ou conteúdo comercial.
+
+## asset-metadata-review-goodz-wordmark
+```json
+{"schema_version":1,"record_type":"metadata_review","record_id":"goodz-wordmark","asset_path":"public/brand/goodz-wordmark.svg","asset_sha256":"987d30b0ef9232fa111250f4e86e431c2c54a3bd0a887ec52ce9b44b857547ab","status":"REVIEWED"}
+```
+
+## asset-publication-authorization-goodz-wordmark
+```json
+{"schema_version":1,"record_type":"publication_authorization","record_id":"goodz-wordmark","asset_path":"public/brand/goodz-wordmark.svg","asset_sha256":"987d30b0ef9232fa111250f4e86e431c2c54a3bd0a887ec52ce9b44b857547ab","status":"APPROVED"}
+```
+
+## asset-metadata-review-latolatin-regular
+```json
+{"schema_version":1,"record_type":"metadata_review","record_id":"latolatin-regular","asset_path":"public/fonts/LatoLatin-Regular.woff2","asset_sha256":"ddd4ef7f97f4361b60841d59753218a57134b0f99f5b46a9612234f1c2733ab0","status":"REVIEWED"}
+```
+
+## asset-publication-authorization-latolatin-regular
+```json
+{"schema_version":1,"record_type":"publication_authorization","record_id":"latolatin-regular","asset_path":"public/fonts/LatoLatin-Regular.woff2","asset_sha256":"ddd4ef7f97f4361b60841d59753218a57134b0f99f5b46a9612234f1c2733ab0","status":"APPROVED"}
+```
+
+## asset-metadata-review-latolatin-bold
+```json
+{"schema_version":1,"record_type":"metadata_review","record_id":"latolatin-bold","asset_path":"public/fonts/LatoLatin-Bold.woff2","asset_sha256":"276401632a998400be8a5895038f4f72d3760d3c3d6aaf3cf445d109cb9d1540","status":"REVIEWED"}
+```
+
+## asset-publication-authorization-latolatin-bold
+```json
+{"schema_version":1,"record_type":"publication_authorization","record_id":"latolatin-bold","asset_path":"public/fonts/LatoLatin-Bold.woff2","asset_sha256":"276401632a998400be8a5895038f4f72d3760d3c3d6aaf3cf445d109cb9d1540","status":"APPROVED"}
+```
+
+## asset-metadata-review-latolatin-black
+```json
+{"schema_version":1,"record_type":"metadata_review","record_id":"latolatin-black","asset_path":"public/fonts/LatoLatin-Black.woff2","asset_sha256":"e2c997abb38ede2240d957b57a3216882e8416b1f757f26b92128a8875e00e73","status":"REVIEWED"}
+```
+
+## asset-publication-authorization-latolatin-black
+```json
+{"schema_version":1,"record_type":"publication_authorization","record_id":"latolatin-black","asset_path":"public/fonts/LatoLatin-Black.woff2","asset_sha256":"e2c997abb38ede2240d957b57a3216882e8416b1f757f26b92128a8875e00e73","status":"APPROVED"}
+```
+
+## asset-metadata-review-latolatin-blackitalic
+```json
+{"schema_version":1,"record_type":"metadata_review","record_id":"latolatin-blackitalic","asset_path":"public/fonts/LatoLatin-BlackItalic.woff2","asset_sha256":"cc2a117b21b3c376a97a1f7b0d6558f2e9becbe8c6b0a4fcb38437ce4b96e5bf","status":"REVIEWED"}
+```
+
+## asset-publication-authorization-latolatin-blackitalic
+```json
+{"schema_version":1,"record_type":"publication_authorization","record_id":"latolatin-blackitalic","asset_path":"public/fonts/LatoLatin-BlackItalic.woff2","asset_sha256":"cc2a117b21b3c376a97a1f7b0d6558f2e9becbe8c6b0a4fcb38437ce4b96e5bf","status":"APPROVED"}
+```
+
+## asset-metadata-review-ofl
+```json
+{"schema_version":1,"record_type":"metadata_review","record_id":"ofl","asset_path":"public/fonts/OFL.txt","asset_sha256":"bac163b7ef3044511d80804165ff7ca3df6677da83ed32f21fa6c17041d6fa28","status":"REVIEWED"}
+```
+
+## asset-publication-authorization-ofl
+```json
+{"schema_version":1,"record_type":"publication_authorization","record_id":"ofl","asset_path":"public/fonts/OFL.txt","asset_sha256":"bac163b7ef3044511d80804165ff7ca3df6677da83ed32f21fa6c17041d6fa28","status":"APPROVED"}
+```
