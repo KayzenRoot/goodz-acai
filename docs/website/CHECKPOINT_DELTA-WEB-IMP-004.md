@@ -5,13 +5,13 @@ Previous checkpoint SHA-256: `3bcd61d76015d7180bb558493564a61ae156f8f9bb39262937
 Candidate checkpoint SHA-256: `3bcd61d76015d7180bb558493564a61ae156f8f9bb392629376c3e9644a088f7`
 Work Order: `docs/website/work-orders/WEB-IMP-004.md`
 
-Base autorizada: `b2212387ff50b47eaf390a18cb4fe55bbe0fddff`; árvore `c5e23b6b9418dd60f9eb20999933e32595d98cc9`. Branch: `work/WEB-IMP-004`. Work Order: 23.091 bytes, SHA-256 `645bbaddfd76676a393973ad62643bab45f8e924c67f3abbafadee7986b338a3`. Context Lock da base revalidado: 52/52 fingerprints, zero divergências. Os bytes do checkpoint digital permanecem iguais à base.
+Base autorizada: `b2212387ff50b47eaf390a18cb4fe55bbe0fddff`; árvore `c5e23b6b9418dd60f9eb20999933e32595d98cc9`. Branch: `work/WEB-IMP-004`. O corpo original da Issue #9, antes dos adendos autorizados, tinha 23.091 bytes e SHA-256 `645bbaddfd76676a393973ad62643bab45f8e924c67f3abbafadee7986b338a3`, verificados na recuperação. O Work Order versionado, incluindo os adendos autorizados, tem 24.627 bytes e SHA-256 `37a4dbd7e7797c1bac6a45824bc2157ade04abb1a0b202f61a6c954641cf82b0`. Context Lock da base revalidado: 52/52 fingerprints, zero divergências. Os bytes do checkpoint digital permanecem iguais à base.
 
 ## Escopo técnico proposto
 
 - Manter os tokens oficiais e o fallback local `system-ui`, sem novas dependências.
 - Implementar shell institucional server-side, navegação local, skip link, Home PRE_LAUNCH, footer e 404 real.
-- Manter árvore e destinos do export fechados, scanner de conteúdo, Publication Guard, workflow, domínio e allowlist vazia. O auditor mantém `tabindex="-1"` restrito a `main#main-content` e permite somente o disclosure móvel fechado de forma estrita, com botão nomeado `type=button`, estado válido, alvo `nav` único e estado `hidden` coerente; os negativos existentes permanecem.
+- Manter árvore e destinos do export fechados, scanner de conteúdo, Publication Guard, workflow e allowlist comercial vazia. O adendo autorizado para os assets institucionais inclui o manifesto tipado (`src/domain/contracts.ts`), sua validação na configuração PRE_LAUNCH (`src/content/release.ts`) e a chamada do Guard na fronteira efetiva de build (`next.config.ts`). O auditor mantém `tabindex="-1"` restrito a `main#main-content` e permite somente o disclosure móvel fechado de forma estrita, com botão nomeado `type=button`, estado válido, alvo `nav` único e estado `hidden` coerente; os negativos existentes permanecem.
 - Preservar o modo fail-closed, V01–V03 e o comportamento não comercial.
 
 ## Correções AUD-IMP004-01 e AUD-IMP004-02
