@@ -1,10 +1,20 @@
 'use client'
 
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 export function SiteMobileNavigation() {
   const [isOpen, setIsOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    const desktopViewport = window.matchMedia('(min-width: 48rem)')
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setIsOpen(false)
+    }
+
+    desktopViewport.addEventListener('change', closeOnDesktop)
+    return () => desktopViewport.removeEventListener('change', closeOnDesktop)
+  }, [])
 
   const closeOnEscape = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== 'Escape' || !isOpen) return
