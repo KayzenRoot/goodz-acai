@@ -40,6 +40,7 @@ export function SiteMobileNavigation() {
             <a
               className="inline-flex min-h-11 w-full items-center text-cream underline-offset-8 hover:underline"
               href="#inicio"
+              onClick={() => setIsOpen(false)}
             >
               Início
             </a>
@@ -48,6 +49,7 @@ export function SiteMobileNavigation() {
             <a
               className="inline-flex min-h-11 w-full items-center text-cream underline-offset-8 hover:underline"
               href="#pre-lancamento"
+              onClick={() => setIsOpen(false)}
             >
               Pré-lançamento
             </a>

@@ -436,6 +436,35 @@ test('mobile navigation opens by keyboard, skips hidden links and closes with fo
   expectQuiet(diagnostics)
 })
 
+test('mobile navigation closes after a section is selected', async ({
+  page,
+  baseURL,
+}) => {
+  if (!baseURL) {
+    throw new Error('Playwright baseURL is required')
+  }
+  const diagnostics = await monitorPage(page, baseURL)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/')
+
+  const trigger = page.getByRole('button', { name: 'Abrir navegação' })
+  const navigation = page.locator('#mobile-navigation')
+  const destination = page.getByRole('heading', { level: 2, name: 'Pré-lançamento' })
+
+  await trigger.click()
+  await navigation.getByRole('link', { name: 'Pré-lançamento' }).focus()
+  await page.keyboard.press('Enter')
+
+  await expect(page).toHaveURL(/#pre-lancamento$/)
+  await expect(navigation).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Abrir navegação' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
+  await expect(destination).toBeInViewport()
+  expectQuiet(diagnostics)
+})
+
 test('skip link is first in the keyboard order and reaches the main content', async ({
   page,
   baseURL,
