@@ -372,7 +372,7 @@ test('layout reflows across the required viewports without horizontal overflow',
       )
     expect(navigationGroups).toHaveLength(width < 768 ? 1 : 2)
     for (const [index, group] of navigationGroups.entries()) {
-      expect(group.links, `navigation link count ${index} at ${width}px`).toHaveLength(4)
+      expect(group.links, `navigation link count ${index} at ${width}px`).toHaveLength(3)
       for (const link of group.links) {
         expect(link.height, `navigation target height at ${width}px`).toBeGreaterThanOrEqual(44)
       }
@@ -471,7 +471,8 @@ test('mobile navigation opens by keyboard, skips hidden links and closes with fo
   await page.keyboard.press('Tab')
   await expect(trigger).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(page.locator('#inicio a')).toBeFocused()
+  const footerNavigation = page.getByRole('navigation', { name: 'Navegação do rodapé' })
+  await expect(footerNavigation.getByRole('link', { name: 'Início' })).toBeFocused()
 
   await page.keyboard.press('Shift+Tab')
   await expect(trigger).toBeFocused()
@@ -482,7 +483,7 @@ test('mobile navigation opens by keyboard, skips hidden links and closes with fo
   const linkHeights = await navigation.getByRole('link').evaluateAll((links) =>
     links.map((link) => link.getBoundingClientRect().height),
   )
-  expect(linkHeights).toHaveLength(4)
+  expect(linkHeights).toHaveLength(3)
   for (const height of linkHeights) expect(height).toBeGreaterThanOrEqual(44)
 
   await page.keyboard.press('Tab')
