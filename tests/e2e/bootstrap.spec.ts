@@ -494,6 +494,32 @@ test('mobile navigation stays closed after switching to desktop and back', async
   expectQuiet(diagnostics)
 })
 
+test('mobile navigation closes when the user taps outside the menu', async ({
+  page,
+  baseURL,
+}) => {
+  if (!baseURL) {
+    throw new Error('Playwright baseURL is required')
+  }
+  const diagnostics = await monitorPage(page, baseURL)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/')
+
+  const trigger = page.getByRole('button', { name: 'Abrir navegação' })
+  const navigation = page.locator('#mobile-navigation')
+  await trigger.click()
+  await expect(navigation).toBeVisible()
+
+  await page.getByRole('heading', { level: 1 }).click()
+
+  await expect(navigation).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Abrir navegação' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
+  expectQuiet(diagnostics)
+})
+
 test('skip link is first in the keyboard order and reaches the main content', async ({
   page,
   baseURL,
