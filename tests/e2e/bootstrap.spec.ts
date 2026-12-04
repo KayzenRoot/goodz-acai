@@ -240,8 +240,7 @@ test('home is an institutional pre-launch shell with no commercial controls', as
   await expect(page.getByRole('main')).toBeVisible()
   await expect(page.getByRole('contentinfo')).toBeVisible()
   await expect(page.getByRole('button')).toHaveCount(0)
-  await expect(page.locator('#inicio a')).toHaveAttribute('href', '#destaques')
-  await expect(page.locator('#inicio button')).toHaveCount(0)
+  await expect(page.locator('#inicio a, #inicio button')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Sobre o lançamento' })).toHaveCount(0)
   await expect(page.locator('form, picture, video, svg, iframe')).toHaveCount(0)
   const images = page.locator('main img')
@@ -270,7 +269,6 @@ test('home is an institutional pre-launch shell with no commercial controls', as
     '#categorias',
     '#sobre-goodz',
     '#como-pedir',
-    '#destaques',
     '#inicio',
     '#categorias',
     '#sobre-goodz',

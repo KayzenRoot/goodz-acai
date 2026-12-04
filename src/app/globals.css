@@ -233,15 +233,6 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
   text-shadow: 0 1px 10px rgb(20 5 26 / 45%);
 }
 
-.urban-hero__link {
-  box-shadow: 0 8px 22px rgb(20 5 26 / 30%);
-}
-
-.urban-hero__link:hover {
-  background-color: var(--brand-cream);
-  text-decoration: none;
-}
-
 .urban-hero__caption {
   text-shadow: 0 1px 8px rgb(20 5 26 / 70%);
 }

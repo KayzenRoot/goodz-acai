@@ -59,10 +59,6 @@ export default function HomePage() {
             <p className="urban-hero__notice mt-6 max-w-md text-base leading-relaxed sm:text-lg">
               A identidade GOODZ em construção. As informações comerciais ainda não estão disponíveis.
             </p>
-            <a className="urban-hero__link mt-7 inline-flex min-h-12 items-center gap-4 rounded-full bg-lime px-6 py-3 font-bold text-deep-plum no-underline" href="#destaques">
-              Explorar a identidade
-              <span aria-hidden="true" className="text-xl leading-none">→</span>
-            </a>
             <p className="urban-hero__caption mt-5 text-xs font-semibold uppercase tracking-widest text-cream/80">
               Arte conceitual · pré-lançamento
             </p>
@@ -137,7 +133,7 @@ export default function HomePage() {
               A GOODZ AÇAÍ
             </h2>
             <p className="m-0 mt-2 text-sm leading-relaxed sm:text-base">
-              A GOODZ Urban leva a energia da rua para a identidade da marca. Conheça os estudos visuais do pré-lançamento.
+              Este painel reúne estudos visuais conceituais do pré-lançamento GOODZ.
             </p>
           </div>
           <ul className="about-panel__points m-0 grid list-none grid-cols-3 p-0">
