@@ -324,6 +324,16 @@ body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'] {
   }
 }
 
+@media (48rem <= width < 64rem) {
+  .urban-hero::before {
+    background: linear-gradient(90deg, rgb(20 5 26 / 94%), rgb(37 16 46 / 82%) 35%, transparent 68%);
+  }
+
+  .urban-hero__notice {
+    max-width: 30ch;
+  }
+}
+
 @media (min-width: 64rem) {
   .about-panel {
     grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 1.2fr);

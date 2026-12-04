@@ -427,6 +427,25 @@ test('layout reflows across the required viewports without horizontal overflow',
   expectQuiet(diagnostics)
 })
 
+test('tablet keeps the notice in the dark hero area and the footer slogan together', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+
+  for (const width of [768, 900, 1023]) {
+    await page.setViewportSize({ width, height: 900 })
+    const hero = await page.locator('#inicio').boundingBox()
+    const notice = await page.locator('.urban-hero__notice').boundingBox()
+    if (!hero || !notice) throw new Error('Hero or notice is missing')
+    expect(notice.x + notice.width, `notice crosses the midpoint at ${width}px`).toBeLessThanOrEqual(hero.x + hero.width / 2)
+
+    const footerSlogan = page.locator('.site-footer').getByText('Bateu vontade? Vai de GOODZ.', { exact: true })
+    const lines = await footerSlogan.evaluate((slogan) =>
+      slogan.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(slogan).lineHeight),
+    )
+    expect(lines, `footer slogan wraps at ${width}px`).toBeCloseTo(1)
+  }
+})
+
 test('the institutional wordmark and the four local Lato faces render', async ({ page }) => {
   await page.goto('/')
   const wordmarks = page.getByRole('img', { name: 'GOODZ AÇAÍ', exact: true })
