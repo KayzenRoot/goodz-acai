@@ -282,34 +282,6 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
   transform: scale(1.035);
 }
 
-.category-tile {
-  display: flex;
-  min-height: 5.25rem;
-  align-items: center;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.35rem;
-  border: 1px solid color-mix(in srgb, var(--brand-cream) 70%, transparent);
-  border-radius: var(--radius-16);
-  color: var(--brand-cream);
-  font-size: 0.875rem;
-  font-weight: 800;
-  line-height: 1.15;
-  padding: 0.75rem;
-  text-align: center;
-}
-
-.category-tile--featured {
-  border-color: var(--brand-lime);
-  background: var(--brand-lime);
-  color: var(--brand-deep-plum);
-}
-
-.category-tile__symbol {
-  font-size: 1.35rem;
-  line-height: 1;
-}
-
 @media (min-width: 64rem) {
   .category-reference {
     display: grid;
@@ -430,16 +402,6 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
 
   .urban-hero__content {
     padding-block: 2rem 1.25rem;
-  }
-
-  .category-tile {
-    min-height: 4.25rem;
-    font-size: 0.75rem;
-    padding: 0.625rem;
-  }
-
-  .category-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .visual-showcase {

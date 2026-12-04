@@ -16,14 +16,6 @@ const visualStudies = [
   },
 ] as const
 
-const referenceCategories = [
-  'Açaís',
-  'Copos especiais',
-  'Adicionais',
-  'Bebidas',
-  'Combos',
-] as const
-
 const launchSteps = [
   {
     number: '1',
@@ -120,18 +112,12 @@ export default function HomePage() {
                 Cardápio em preparação
               </h2>
             </div>
-            <p className="m-0 max-w-lg text-sm leading-relaxed text-cream/85 sm:text-base">
-              O cardápio será divulgado quando os produtos estiverem aprovados.
+          </div>
+          <div className="rounded-3xl border border-cream/20 bg-berry/30 px-5 py-6 text-center text-cream sm:px-8 sm:py-8">
+            <p className="m-0 text-sm font-bold leading-relaxed sm:text-base">
+              As informações sobre categorias e produtos ainda não estão disponíveis nesta prévia.
             </p>
           </div>
-          <ul className="category-list m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 lg:grid-cols-5">
-            {referenceCategories.map((category, index) => (
-              <li className={`category-tile${index === 0 ? ' category-tile--featured' : ''}`} key={category}>
-                <span aria-hidden="true" className="category-tile__symbol">{['◉', '▣', '+', '◌', '◇'][index]}</span>
-                <span>{category}</span>
-              </li>
-            ))}
-          </ul>
         </section>
 
         <section aria-labelledby="about-title" className="about-panel grid rounded-3xl bg-cream text-deep-plum" id="sobre-goodz">

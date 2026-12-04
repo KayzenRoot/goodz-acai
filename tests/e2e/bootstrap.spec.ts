@@ -277,6 +277,12 @@ test('home is an institutional pre-launch shell with no commercial controls', as
     '#como-pedir',
   ])
   await expect(page.getByRole('heading', { name: 'Cardápio em preparação' })).toBeVisible()
+  await expect(page.locator('#categorias')).toContainText(
+    'As informações sobre categorias e produtos ainda não estão disponíveis nesta prévia.',
+  )
+  await expect(page.locator('#categorias')).not.toContainText(
+    /Açaís|Copos especiais|Adicionais|Bebidas|Combos/u,
+  )
   await expect(page.locator('#categorias a, #categorias button')).toHaveCount(0)
   const launchNavigationLink = page
     .getByRole('navigation', { name: 'Navegação do rodapé' })
