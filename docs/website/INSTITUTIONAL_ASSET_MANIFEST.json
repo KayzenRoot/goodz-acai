@@ -1,4 +1,90 @@
 {
   "schema_version": 1,
-  "entries": []
+  "entries": [
+    {
+      "path": "public/brand/goodz-urban-hero.webp",
+      "type": "image/webp",
+      "size_bytes": 212632,
+      "sha256": "3b7e977b08702ef9761bec0ec4b076aa644806c18bccb862f5db8994aff285ed",
+      "origin": "GOODZ Urban Digital Asset Pack v1.0; arquivo conceitual selecionado e autorizado pelo proprietário.",
+      "license": "Autorização expressa do proprietário para exibição institucional destes bytes no site GOODZ em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-goodz-urban-hero",
+        "sha256": "6252f0b3920d74fea05296489697fd955300de5c6a1f76eca99666d23b9f2c7a"
+      },
+      "purpose": "Hero urbano conceitual; não representa produto, composição, ingrediente, oferta ou disponibilidade.",
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-goodz-urban-hero",
+        "sha256": "6252f0b3920d74fea05296489697fd955300de5c6a1f76eca99666d23b9f2c7a"
+      }
+    },
+    {
+      "path": "public/brand/goodz-visual-one.webp",
+      "type": "image/webp",
+      "size_bytes": 53142,
+      "sha256": "7b6578fa21f279ee837e4f15c45c5e22e21993e3b23018a122f0243a0b56934a",
+      "origin": "GOODZ Urban Digital Asset Pack v1.0; arquivo conceitual selecionado e autorizado pelo proprietário.",
+      "license": "Autorização expressa do proprietário para exibição institucional destes bytes no site GOODZ em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-goodz-visual-one",
+        "sha256": "6252f0b3920d74fea05296489697fd955300de5c6a1f76eca99666d23b9f2c7a"
+      },
+      "purpose": "Estudo visual conceitual 1; não representa produto, composição, ingrediente, oferta ou disponibilidade.",
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-goodz-visual-one",
+        "sha256": "6252f0b3920d74fea05296489697fd955300de5c6a1f76eca99666d23b9f2c7a"
+      }
+    },
+    {
+      "path": "public/brand/goodz-visual-two.webp",
+      "type": "image/webp",
+      "size_bytes": 54610,
+      "sha256": "13544e6fdcce3c43b5ff66ed5b1d290cbf128128a7bf057b1a2a708165f55a03",
+      "origin": "GOODZ Urban Digital Asset Pack v1.0; arquivo conceitual selecionado e autorizado pelo proprietário.",
+      "license": "Autorização expressa do proprietário para exibição institucional destes bytes no site GOODZ em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-goodz-visual-two",
+        "sha256": "6252f0b3920d74fea05296489697fd955300de5c6a1f76eca99666d23b9f2c7a"
+      },
+      "purpose": "Estudo visual conceitual 2; não representa produto, composição, ingrediente, oferta ou disponibilidade.",
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-goodz-visual-two",
+        "sha256": "6252f0b3920d74fea05296489697fd955300de5c6a1f76eca99666d23b9f2c7a"
+      }
+    },
+    {
+      "path": "public/brand/goodz-visual-three.webp",
+      "type": "image/webp",
+      "size_bytes": 52932,
+      "sha256": "ebfe75ad8b7b88feb991f41a02a0ce9fd4b5a2bf07ab4c21a189d460b3e498f1",
+      "origin": "GOODZ Urban Digital Asset Pack v1.0; arquivo conceitual selecionado e autorizado pelo proprietário.",
+      "license": "Autorização expressa do proprietário para exibição institucional destes bytes no site GOODZ em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-goodz-visual-three",
+        "sha256": "6252f0b3920d74fea05296489697fd955300de5c6a1f76eca99666d23b9f2c7a"
+      },
+      "purpose": "Estudo visual conceitual 3; não representa produto, composição, ingrediente, oferta ou disponibilidade.",
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-goodz-visual-three",
+        "sha256": "6252f0b3920d74fea05296489697fd955300de5c6a1f76eca99666d23b9f2c7a"
+      }
+    },
+    {
+      "path": "public/brand/goodz-urban-wall.webp",
+      "type": "image/webp",
+      "size_bytes": 212084,
+      "sha256": "f733057e4c1180840d9d8a016ee6ed4e052d632ca1d0feeda5e5dd1ce17bb68f",
+      "origin": "GOODZ Urban Digital Asset Pack v1.0; arquivo conceitual selecionado e autorizado pelo proprietário.",
+      "license": "Autorização expressa do proprietário para exibição institucional destes bytes no site GOODZ em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-goodz-urban-wall",
+        "sha256": "6252f0b3920d74fea05296489697fd955300de5c6a1f76eca99666d23b9f2c7a"
+      },
+      "purpose": "Mural institucional conceitual; não representa produto, composição, ingrediente, oferta ou disponibilidade.",
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-goodz-urban-wall",
+        "sha256": "6252f0b3920d74fea05296489697fd955300de5c6a1f76eca99666d23b9f2c7a"
+      }
+    }
+  ]
 }

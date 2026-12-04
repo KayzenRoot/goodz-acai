@@ -1,5 +1,11 @@
+import { execFileSync } from 'node:child_process'
 import type { NextConfig } from 'next'
 import { validateBootstrapRelease } from './src/content/release'
+
+execFileSync('python', ['scripts/validate_source_pack.py'], {
+  cwd: process.cwd(),
+  stdio: 'inherit',
+})
 
 validateBootstrapRelease()
 

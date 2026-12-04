@@ -189,9 +189,40 @@ export type PublicationAllowlist = z.infer<typeof PublicationAllowlistSchema>
 export const InstitutionalAssetManifestSchema = z
   .object({
     schema_version: z.literal(1),
-    entries: z.tuple([]),
+    entries: z
+      .array(
+        z
+          .object({
+            path: z.string().regex(/^public\/brand\/[a-z0-9][a-z0-9-]{0,63}\.webp$/u),
+            type: z.literal('image/webp'),
+            size_bytes: z.number().int().positive().max(750_000),
+            sha256: PublicationRecordSha256Schema,
+            origin: PublicationMetadataTextSchema,
+            license: PublicationMetadataTextSchema,
+            metadata_review: MetadataReviewReferenceSchema,
+            purpose: PublicationMetadataTextSchema,
+            authorization: PublicationAuthorizationReferenceSchema,
+          })
+          .strict(),
+      )
+      .max(32),
   })
   .strict()
+  .superRefine((manifest, context) => {
+    const paths = new Set<string>()
+    const hashes = new Set<string>()
+    for (const [index, entry] of manifest.entries.entries()) {
+      if (paths.has(entry.path) || hashes.has(entry.sha256)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['entries', index],
+          message: 'duplicate institutional asset',
+        })
+      }
+      paths.add(entry.path)
+      hashes.add(entry.sha256)
+    }
+  })
 
 const NominalVolumeSchema = z.union([
   z.literal(300),

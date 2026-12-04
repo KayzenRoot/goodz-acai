@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import os
 import tempfile
 import unittest
@@ -9,12 +10,21 @@ from unittest.mock import patch
 import audit_static_export as audit
 
 
+def synthetic_webp() -> bytes:
+    image = b"\x2f" + (0).to_bytes(4, "little")
+    chunk = b"VP8L" + len(image).to_bytes(4, "little") + image + b"\x00"
+    body = b"WEBP" + chunk
+    return b"RIFF" + len(body).to_bytes(4, "little") + body
+
+
 class StaticExportAuditTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary_directory = tempfile.TemporaryDirectory()
         self.root = Path(self.temporary_directory.name)
         self.original_export_root = audit.EXPORT_ROOT
         self.original_link_check = audit._entry_is_link_or_reparse
+        self.original_institutional_assets = audit.INSTITUTIONAL_ASSET_EXPORTS
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {}
         self.build_id = "a" * 40
         self.environment = patch.dict(os.environ, {"SOURCE_COMMIT": self.build_id})
         self.environment.start()
@@ -50,6 +60,7 @@ class StaticExportAuditTests(unittest.TestCase):
     def tearDown(self) -> None:
         audit.EXPORT_ROOT = self.original_export_root
         audit._entry_is_link_or_reparse = self.original_link_check
+        audit.INSTITUTIONAL_ASSET_EXPORTS = self.original_institutional_assets
         self.environment.stop()
         self.temporary_directory.cleanup()
 
@@ -57,6 +68,12 @@ class StaticExportAuditTests(unittest.TestCase):
         path = self.root / Path(*name.split("/"))
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
+        return path
+
+    def _write_binary(self, name: str, content: bytes) -> Path:
+        path = self.root / Path(*name.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
         return path
 
     def _write_html(self, name: str, body: str = "Technical fixture") -> None:
@@ -249,6 +266,67 @@ class StaticExportAuditTests(unittest.TestCase):
         )
 
         self.assertTrue(any("unexpected file" in error for error in self._errors()))
+
+    def test_accepts_only_a_manifested_local_webp_image(self) -> None:
+        content = synthetic_webp()
+        relative = "brand/synthetic.webp"
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {
+            relative: {"size_bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}
+        }
+        self._write_binary(relative, content)
+        self._write_html(
+            "index.html",
+            '<main id="main-content"><img alt="Arte conceitual" class="visual" '
+            'data-nimg="1" decoding="async" height="1" loading="lazy" '
+            'src="/brand/synthetic.webp" style="color:transparent" width="1"></main>',
+        )
+        page = self.root / "index.html"
+        html = page.read_text(encoding="utf-8")
+        page.write_text(
+            html.replace(
+                "<title>Synthetic technical page</title>",
+                '<link rel="preload" as="image" href="/brand/synthetic.webp">'
+                "<title>Synthetic technical page</title>",
+            ),
+            encoding="utf-8",
+        )
+
+        errors, manifest = audit.inspect_export(self.root)
+
+        self.assertEqual(errors, [])
+        self.assertIn(relative, {path for path, _, _ in manifest})
+
+    def test_rejects_unmanifested_or_hash_mismatched_webp(self) -> None:
+        relative = "brand/synthetic.webp"
+        content = synthetic_webp()
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {
+            relative: {"size_bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}
+        }
+        self._write_binary(relative, content + b"\x00")
+        self.assertTrue(any("does not match its approved bytes" in error for error in self._errors()))
+
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {}
+        self._write_binary("brand/unmanifested.webp", content)
+        self.assertTrue(any("unexpected file" in error for error in self._errors()))
+
+    def test_rejects_external_and_unnamed_image_destinations(self) -> None:
+        content = synthetic_webp()
+        relative = "brand/synthetic.webp"
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {
+            relative: {"size_bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}
+        }
+        self._write_binary(relative, content)
+        for markup in (
+            '<img alt="External" class="visual" data-nimg="1" decoding="async" '
+            'height="1" loading="lazy" src="https://example.invalid/image.webp" width="1">',
+            '<img class="visual" data-nimg="1" decoding="async" height="1" loading="lazy" '
+            'src="/brand/synthetic.webp" width="1">',
+            '<img alt="Styled" class="visual" data-nimg="1" decoding="async" height="1" '
+            'loading="lazy" src="/brand/synthetic.webp" style="background:url(https://example.invalid)" width="1">',
+        ):
+            with self.subTest(markup=markup):
+                self._write_html("index.html", markup)
+                self.assertTrue(self._errors())
 
     def test_rejects_symbolic_links(self) -> None:
         candidate = self.root / "_next" / "static" / "chunks" / "linked.js"

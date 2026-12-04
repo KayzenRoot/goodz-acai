@@ -62,7 +62,7 @@ export function SiteMobileNavigation() {
         onKeyDown={closeOnEscape}
         ref={panelRef}
       >
-        <ul className="m-0 flex list-none flex-col p-0 text-sm font-semibold">
+        <ul className="m-0 grid list-none grid-cols-2 gap-x-5 p-0 text-sm font-semibold">
           <li>
             <a
               className="inline-flex min-h-11 w-full items-center text-cream underline-offset-8 hover:underline"
@@ -75,10 +75,28 @@ export function SiteMobileNavigation() {
           <li>
             <a
               className="inline-flex min-h-11 w-full items-center text-cream underline-offset-8 hover:underline"
-              href="#pre-lancamento"
+              href="#destaques"
               onClick={() => setIsOpen(false)}
             >
-              Pré-lançamento
+              Destaques
+            </a>
+          </li>
+          <li>
+            <a
+              className="inline-flex min-h-11 w-full items-center text-cream underline-offset-8 hover:underline"
+              href="#sobre-goodz"
+              onClick={() => setIsOpen(false)}
+            >
+              Sobre a GOODZ
+            </a>
+          </li>
+          <li>
+            <a
+              className="inline-flex min-h-11 w-full items-center text-cream underline-offset-8 hover:underline"
+              href="#como-pedir"
+              onClick={() => setIsOpen(false)}
+            >
+              Como pedir
             </a>
           </li>
         </ul>

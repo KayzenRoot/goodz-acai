@@ -36,6 +36,7 @@ GUARD_DISTINCTIVE_PATTERNS = tuple(
 
 LOCAL_BUILD_ID = "web-imp-002-local"
 FIXTURE_MARKERS_PATH = ROOT / "tests" / "export-fixture-markers.json"
+INSTITUTIONAL_MANIFEST_PATH = ROOT / publication_guard.INSTITUTIONAL_MANIFEST_PATH
 try:
     FIXTURE_MARKERS = json.loads(FIXTURE_MARKERS_PATH.read_text(encoding="utf-8"))
 except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
@@ -80,6 +81,33 @@ TEST_FIXTURE_MARKERS = tuple(sorted(set(_flatten_marker_values(FIXTURE_MARKERS))
 TEST_ONLY_SENTINELS = (FIXTURE_MARKERS["sentinel"],)
 if len(TEST_FIXTURE_MARKERS) < 10:
     raise RuntimeError("test-only export marker inventory is unexpectedly small")
+
+
+def _institutional_asset_exports() -> dict[str, dict[str, object]]:
+    try:
+        payload = json.loads(INSTITUTIONAL_MANIFEST_PATH.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise RuntimeError("institutional asset manifest is unavailable") from error
+    if not isinstance(payload, dict) or set(payload) != {"schema_version", "entries"} or payload.get("schema_version") != 1:
+        raise RuntimeError("institutional asset manifest is invalid")
+    entries = payload.get("entries")
+    if not isinstance(entries, list):
+        raise RuntimeError("institutional asset entries are invalid")
+    result: dict[str, dict[str, object]] = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
+            raise RuntimeError("institutional asset entry is invalid")
+        source_path = entry["path"]
+        if not source_path.startswith("public/brand/") or not source_path.endswith(".webp"):
+            raise RuntimeError("institutional asset path is outside the approved namespace")
+        export_path = source_path.removeprefix("public/")
+        if export_path in result:
+            raise RuntimeError("institutional asset path is duplicated")
+        result[export_path] = entry
+    return result
+
+
+INSTITUTIONAL_ASSET_EXPORTS = _institutional_asset_exports()
 CHUNK_NAME = re.compile(r"\A[a-z0-9][a-z0-9_-]{0,127}\.(?:js|css)\Z")
 COMMIT_SHA = re.compile(r"\A[a-fA-F0-9]{40}\Z")
 SOURCE_MAP_REFERENCE = re.compile(r"sourceMappingURL\s*=", re.IGNORECASE)
@@ -158,6 +186,10 @@ ALLOWED_HTML_TAGS = frozenset(
         "h2",
         "span",
         "a",
+        "img",
+        "article",
+        "h3",
+        "br",
     }
 )
 ALLOWED_HTML_ATTRIBUTES = {
@@ -182,6 +214,12 @@ ALLOWED_HTML_ATTRIBUTES = {
     "h2": frozenset({"class", "id"}),
     "span": frozenset({"aria-hidden", "class"}),
     "a": frozenset({"class", "href"}),
+    "img": frozenset(
+        {"alt", "class", "data-nimg", "decoding", "height", "loading", "src", "style", "width"}
+    ),
+    "article": frozenset({"class"}),
+    "h3": frozenset({"class", "id"}),
+    "br": frozenset(),
 }
 URL_ATTRIBUTES = frozenset(
     {"href", "src", "srcset", "action", "formaction", "data", "poster", "xlink:href"}
@@ -204,6 +242,7 @@ def _fixed_files(
     build_id: str, route_files: frozenset[str] = ROUTE_LAYOUTS[0][0]
 ) -> frozenset[str]:
     files = set(ROOT_FILES | ROUTE_FILES | route_files)
+    files.update(INSTITUTIONAL_ASSET_EXPORTS)
     files.update(
         f"_next/static/{build_id}/{name}" for name in STATIC_MANIFEST_FILES
     )
@@ -213,7 +252,7 @@ def _fixed_files(
 def _expected_directories(
     build_id: str, route_directories: frozenset[str] = ROUTE_LAYOUTS[0][1]
 ) -> frozenset[str]:
-    return frozenset(
+    directories = (
         ROOT_DIRS
         | STATIC_DIRS
         | {
@@ -222,6 +261,9 @@ def _expected_directories(
         }
         | route_directories
     )
+    if INSTITUTIONAL_ASSET_EXPORTS:
+        directories = directories | {"brand"}
+    return frozenset(directories)
 
 
 def _closed_layouts(build_id: str) -> tuple[tuple[frozenset[str], frozenset[str]], ...]:
@@ -293,6 +335,7 @@ class ExportHtmlAudit(HTMLParser):
         self.local_fragments: list[str] = []
         self.label_references: list[str] = []
         self.control_references: list[tuple[str, bool]] = []
+        self.referenced_assets: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         normalized_tag = tag.lower()
@@ -308,6 +351,10 @@ class ExportHtmlAudit(HTMLParser):
 
         attributes = {name.lower(): value or "" for name, value in attrs}
         if any(name not in (allowed_attributes or ()) for name in names):
+            self.errors.add("HTML contains an unapproved attribute")
+        if "style" in attributes and not (
+            normalized_tag == "img" and attributes["style"] == "color:transparent"
+        ):
             self.errors.add("HTML contains an unapproved attribute")
         if "tabindex" in attributes and not (
             normalized_tag == "main"
@@ -347,6 +394,16 @@ class ExportHtmlAudit(HTMLParser):
                 self.errors.add("HTML contains an invalid accessible control reference")
             else:
                 self.control_references.append((controlled_id, expanded == "true"))
+
+        if normalized_tag == "img":
+            if "alt" not in attributes or not re.fullmatch(r"[1-9][0-9]{0,4}", attributes.get("width", "")) or not re.fullmatch(
+                r"[1-9][0-9]{0,4}", attributes.get("height", "")
+            ):
+                self.errors.add("HTML image is missing bounded alternative text or dimensions")
+            if attributes.get("data-nimg") != "1" or attributes.get("decoding") not in {"async", "sync", "auto"}:
+                self.errors.add("HTML image does not match the approved static image contract")
+            if attributes.get("loading") not in {"lazy", "eager"}:
+                self.errors.add("HTML image has an unapproved loading mode")
 
         if "aria-labelledby" in attributes:
             labels = attributes["aria-labelledby"].split()
@@ -397,6 +454,14 @@ class ExportHtmlAudit(HTMLParser):
             if value == "/" and self.page_name in {"404.html", "_not-found.html"}:
                 return True
             return False
+        if tag == "img" and attribute == "src":
+            if not value.startswith("/") or value.startswith("//"):
+                return False
+            path = parsed.path[1:]
+            if path not in self.exported_files or path not in INSTITUTIONAL_ASSET_EXPORTS or not path.endswith(".webp"):
+                return False
+            self.referenced_assets.add(path)
+            return True
         if tag not in {"link", "script"} or attribute not in {"href", "src"}:
             return False
         if not value.startswith("/") or value.startswith("//"):
@@ -417,6 +482,10 @@ class ExportHtmlAudit(HTMLParser):
                     or (relation == {"modulepreload"} and not attributes.get("as"))
                 ):
                     return False
+            elif path in INSTITUTIONAL_ASSET_EXPORTS and relation == {"preload"}:
+                if attributes.get("as", "").lower() != "image":
+                    return False
+                return True
             else:
                 return False
         elif not path.endswith(".js"):
@@ -546,12 +615,29 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
 
     exported_files = frozenset(actual_files)
     referenced_chunks: set[str] = set()
+    referenced_assets: set[str] = set()
     for relative in sorted(actual_files):
         path = root / PurePosixPath(relative)
         try:
             content = path.read_bytes()
+        except OSError:
+            errors.append("export files must be readable")
+            continue
+
+        if relative in INSTITUTIONAL_ASSET_EXPORTS:
+            entry = INSTITUTIONAL_ASSET_EXPORTS[relative]
+            if len(content) != entry.get("size_bytes") or hashlib.sha256(content).hexdigest() != entry.get("sha256"):
+                errors.append("exported institutional asset does not match its approved bytes")
+            errors.extend(
+                f"exported institutional asset failed structural validation: {detail}"
+                for detail in publication_guard.validate_webp(content)
+            )
+            manifest.append((relative, len(content), hashlib.sha256(content).hexdigest()))
+            continue
+
+        try:
             text = content.decode("utf-8")
-        except (OSError, UnicodeDecodeError):
+        except UnicodeDecodeError:
             errors.append("export files must be readable UTF-8 text")
             continue
 
@@ -596,6 +682,7 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
             referenced_chunks.update(
                 path for path in html_audit.referenced_files if _is_expected_chunk(path)
             )
+            referenced_assets.update(html_audit.referenced_assets)
             directives = [value for group in html_audit.robots for value in group]
             if (
                 not html_audit.robots
@@ -612,6 +699,8 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
 
     if referenced_chunks != chunk_files:
         errors.append("export contains unreferenced or missing static chunks")
+    if referenced_assets != set(INSTITUTIONAL_ASSET_EXPORTS):
+        errors.append("export contains unreferenced or missing institutional assets")
 
     return sorted(set(errors)), manifest
 

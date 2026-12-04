@@ -224,10 +224,10 @@ test('home is an institutional pre-launch shell with no commercial controls', as
   await expect(
     page.getByRole('heading', { level: 1, name: /Bateu vontade\? Vai de GOODZ\./ }),
   ).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2, name: 'Pré-lançamento' })).toBeVisible()
+  await expect(page.locator('.urban-hero__caption')).toContainText('pré-lançamento')
   await expect(page.getByText('PRE_LAUNCH', { exact: true })).toHaveCount(0)
   await expect(
-    page.getByText('Site em pré-lançamento. Informações comerciais ainda não estão disponíveis.'),
+    page.getByText('A identidade GOODZ em construção. As informações comerciais ainda não estão disponíveis.'),
   ).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
@@ -240,9 +240,26 @@ test('home is an institutional pre-launch shell with no commercial controls', as
   await expect(page.getByRole('main')).toBeVisible()
   await expect(page.getByRole('contentinfo')).toBeVisible()
   await expect(page.getByRole('button')).toHaveCount(0)
-  await expect(page.locator('#inicio a, #inicio button')).toHaveCount(0)
+  await expect(page.locator('#inicio a')).toHaveAttribute('href', '#destaques')
+  await expect(page.locator('#inicio button')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Sobre o lançamento' })).toHaveCount(0)
-  await expect(page.locator('form, img, picture, video, svg, iframe')).toHaveCount(0)
+  await expect(page.locator('form, picture, video, svg, iframe')).toHaveCount(0)
+  const images = page.locator('main img')
+  await expect(images).toHaveCount(5)
+  for (const image of await images.all()) {
+    await image.scrollIntoViewIfNeeded()
+    const details = await image.evaluate((element) => {
+      const imageElement = element as HTMLImageElement
+      return {
+        src: imageElement.getAttribute('src'),
+        alt: imageElement.getAttribute('alt'),
+        naturalWidth: imageElement.naturalWidth,
+      }
+    })
+    expect(details.src).toMatch(/^\/brand\/[a-z0-9-]+\.webp$/u)
+    expect(details.alt?.length).toBeGreaterThan(10)
+    await expect.poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  }
 
   const destinations = await page.getByRole('link').evaluateAll((links) =>
     links.map((link) => link.getAttribute('href')),
@@ -250,17 +267,22 @@ test('home is an institutional pre-launch shell with no commercial controls', as
   expect(destinations).toEqual([
     '#main-content',
     '#inicio',
-    '#pre-lancamento',
+    '#destaques',
+    '#sobre-goodz',
+    '#como-pedir',
+    '#destaques',
     '#inicio',
-    '#pre-lancamento',
+    '#destaques',
+    '#sobre-goodz',
+    '#como-pedir',
   ])
   const launchNavigationLink = page
     .getByRole('navigation', { name: 'Navegação do rodapé' })
-    .getByRole('link', { name: 'Pré-lançamento' })
+    .getByRole('link', { name: 'Como pedir' })
   await launchNavigationLink.focus()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/#pre-lancamento$/)
-  await expect(page.getByRole('heading', { name: 'Pré-lançamento' })).toBeInViewport()
+  await expect(page).toHaveURL(/#como-pedir$/)
+  await expect(page.getByRole('heading', { name: 'Como pedir' })).toBeInViewport()
   const unresolvedAnchors = await page.locator('a[href^="#"]').evaluateAll((links) =>
     links
       .map((link) => link.getAttribute('href')?.slice(1))
@@ -314,14 +336,7 @@ test('layout reflows across the required viewports without horizontal overflow',
     }))
     expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    const launchTitleLines = await page
-      .getByRole('heading', { level: 2, name: 'Pré-lançamento' })
-      .evaluate((heading) => {
-        const range = document.createRange()
-        range.selectNodeContents(heading)
-        return range.getClientRects().length
-      })
-    expect(launchTitleLines, `launch title stays on one line at ${width}px`).toBe(1)
+    await expect(page.locator('.urban-hero__caption')).toBeVisible()
     const navigationGroups = await page
       .locator('.site-header nav:visible, .site-footer nav:visible')
       .evaluateAll((navigations) =>
@@ -343,14 +358,17 @@ test('layout reflows across the required viewports without horizontal overflow',
       )
     expect(navigationGroups).toHaveLength(width < 768 ? 1 : 2)
     for (const [index, group] of navigationGroups.entries()) {
-      expect(group.links, `navigation link count ${index} at ${width}px`).toHaveLength(2)
+      expect(group.links, `navigation link count ${index} at ${width}px`).toHaveLength(4)
       for (const link of group.links) {
         expect(link.height, `navigation target height at ${width}px`).toBeGreaterThanOrEqual(44)
       }
-      expect(
-        Math.abs(group.links[0].top - group.links[1].top),
-        `navigation remains on one row at ${width}px`,
-      ).toBeLessThanOrEqual(1)
+      if (width >= 768) {
+        const linkRows = group.links.map((link) => link.top)
+        expect(
+          Math.max(...linkRows) - Math.min(...linkRows),
+          `desktop navigation remains on one row at ${width}px`,
+        ).toBeLessThanOrEqual(1)
+      }
       if (width >= 640) {
         expect(
           Math.abs(group.centerOffset),
@@ -408,9 +426,7 @@ test('mobile navigation opens by keyboard, skips hidden links and closes with fo
   await page.keyboard.press('Tab')
   await expect(trigger).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(
-    page.getByRole('navigation', { name: 'Navegação do rodapé' }).getByRole('link', { name: 'Início' }),
-  ).toBeFocused()
+  await expect(page.locator('#inicio a')).toBeFocused()
 
   await page.keyboard.press('Shift+Tab')
   await expect(trigger).toBeFocused()
@@ -421,7 +437,7 @@ test('mobile navigation opens by keyboard, skips hidden links and closes with fo
   const linkHeights = await navigation.getByRole('link').evaluateAll((links) =>
     links.map((link) => link.getBoundingClientRect().height),
   )
-  expect(linkHeights).toHaveLength(2)
+  expect(linkHeights).toHaveLength(4)
   for (const height of linkHeights) expect(height).toBeGreaterThanOrEqual(44)
 
   await page.keyboard.press('Tab')
@@ -449,13 +465,13 @@ test('mobile navigation closes after a section is selected', async ({
 
   const trigger = page.getByRole('button', { name: 'Abrir navegação' })
   const navigation = page.locator('#mobile-navigation')
-  const destination = page.getByRole('heading', { level: 2, name: 'Pré-lançamento' })
+  const destination = page.getByRole('heading', { level: 2, name: 'Como pedir' })
 
   await trigger.click()
-  await navigation.getByRole('link', { name: 'Pré-lançamento' }).focus()
+  await navigation.getByRole('link', { name: 'Como pedir' }).focus()
   await page.keyboard.press('Enter')
 
-  await expect(page).toHaveURL(/#pre-lancamento$/)
+  await expect(page).toHaveURL(/#como-pedir$/)
   await expect(navigation).toBeHidden()
   await expect(page.getByRole('button', { name: 'Abrir navegação' })).toHaveAttribute(
     'aria-expanded',
@@ -590,11 +606,11 @@ test('institutional navigation works by keyboard and honors reduced motion', asy
   })
 
   await page.mouse.move(0, 0)
-  await institutionalNavigation.getByRole('link', { name: 'Pré-lançamento' }).click()
-  await expect(page).toHaveURL(/#pre-lancamento$/)
+  await institutionalNavigation.getByRole('link', { name: 'Como pedir' }).click()
+  await expect(page).toHaveURL(/#como-pedir$/)
   const launchActive = await readNavigationDecorations()
-  expect(launchActive.map(({ line }) => line)).toEqual(['none', 'underline'])
-  expect(launchActive[1].color).toBe('rgb(223, 255, 81)')
+  expect(launchActive.map(({ line }) => line)).toEqual(['none', 'none', 'none', 'underline'])
+  expect(launchActive[3].color).toBe('rgb(223, 255, 81)')
   const reducedMotion = await page.evaluate(() => ({
     scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
     duration: getComputedStyle(document.documentElement).getPropertyValue('--motion-duration').trim(),
@@ -679,6 +695,12 @@ test('Home and 404 links and controls have visible contrasting keyboard focus at
 
       for (const expectedControl of expectedControls) {
         await page.keyboard.press('Tab')
+        await page.waitForFunction(() => {
+          const active = document.activeElement
+          if (!active) return false
+          const bounds = active.getBoundingClientRect()
+          return bounds.top >= 0 && bounds.bottom <= window.innerHeight
+        })
         const observation = await inspectFocusedControl(page)
         expect(observation.href).toBe(expectedControl.tag === 'A' ? expectedControl.href : null)
         expectVisibleFocus(observation)

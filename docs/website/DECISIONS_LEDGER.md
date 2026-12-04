@@ -32,3 +32,57 @@ Canais escolhidos não comprovam cadastro, URL, horário nem operação. Privati
 ## Registro canônico de publicação de assets
 
 Registros estruturados de revisão de metadados, autorização e revogação só podem ser mantidos neste ledger. A allowlist inicia vazia. A CI valida sintaxe, âncoras, hashes e consistência; esses campos e estados escritos não autenticam autorização humana. Antes de integrar qualquer publicação, auditor independente do executor e aceite explícito do proprietário devem ser conferidos no head efetivo. Um status `REVOKED` conflitante bloqueia a entrada; registros fora deste ledger ou ocultos em comentários/fences falham fechados.
+
+## Autorização visual institucional — 04/12/2026
+
+Por autorização explícita do proprietário para construir a página visual GOODZ Urban, os cinco arquivos WebP listados no manifesto institucional podem ser exibidos no site como artes conceituais. A autorização se limita a esses caminhos e bytes, ao site GOODZ e ao modo PRE_LAUNCH; não aprova catálogo, produto real, composição, ingredientes, preços, disponibilidade, canais operacionais, promoção ou venda. Esta anotação registra o escopo autorizado e não declara licença de terceiros além do poder de autorização do proprietário.
+
+## asset-metadata-review-goodz-urban-hero
+```json
+{"schema_version":1,"record_type":"metadata_review","record_id":"goodz-urban-hero","asset_path":"public/brand/goodz-urban-hero.webp","asset_sha256":"3b7e977b08702ef9761bec0ec4b076aa644806c18bccb862f5db8994aff285ed","status":"REVIEWED"}
+```
+
+## asset-publication-authorization-goodz-urban-hero
+```json
+{"schema_version":1,"record_type":"publication_authorization","record_id":"goodz-urban-hero","asset_path":"public/brand/goodz-urban-hero.webp","asset_sha256":"3b7e977b08702ef9761bec0ec4b076aa644806c18bccb862f5db8994aff285ed","status":"APPROVED"}
+```
+
+## asset-metadata-review-goodz-visual-one
+```json
+{"schema_version":1,"record_type":"metadata_review","record_id":"goodz-visual-one","asset_path":"public/brand/goodz-visual-one.webp","asset_sha256":"7b6578fa21f279ee837e4f15c45c5e22e21993e3b23018a122f0243a0b56934a","status":"REVIEWED"}
+```
+
+## asset-publication-authorization-goodz-visual-one
+```json
+{"schema_version":1,"record_type":"publication_authorization","record_id":"goodz-visual-one","asset_path":"public/brand/goodz-visual-one.webp","asset_sha256":"7b6578fa21f279ee837e4f15c45c5e22e21993e3b23018a122f0243a0b56934a","status":"APPROVED"}
+```
+
+## asset-metadata-review-goodz-visual-two
+```json
+{"schema_version":1,"record_type":"metadata_review","record_id":"goodz-visual-two","asset_path":"public/brand/goodz-visual-two.webp","asset_sha256":"13544e6fdcce3c43b5ff66ed5b1d290cbf128128a7bf057b1a2a708165f55a03","status":"REVIEWED"}
+```
+
+## asset-publication-authorization-goodz-visual-two
+```json
+{"schema_version":1,"record_type":"publication_authorization","record_id":"goodz-visual-two","asset_path":"public/brand/goodz-visual-two.webp","asset_sha256":"13544e6fdcce3c43b5ff66ed5b1d290cbf128128a7bf057b1a2a708165f55a03","status":"APPROVED"}
+```
+
+## asset-metadata-review-goodz-visual-three
+```json
+{"schema_version":1,"record_type":"metadata_review","record_id":"goodz-visual-three","asset_path":"public/brand/goodz-visual-three.webp","asset_sha256":"ebfe75ad8b7b88feb991f41a02a0ce9fd4b5a2bf07ab4c21a189d460b3e498f1","status":"REVIEWED"}
+```
+
+## asset-publication-authorization-goodz-visual-three
+```json
+{"schema_version":1,"record_type":"publication_authorization","record_id":"goodz-visual-three","asset_path":"public/brand/goodz-visual-three.webp","asset_sha256":"ebfe75ad8b7b88feb991f41a02a0ce9fd4b5a2bf07ab4c21a189d460b3e498f1","status":"APPROVED"}
+```
+
+## asset-metadata-review-goodz-urban-wall
+```json
+{"schema_version":1,"record_type":"metadata_review","record_id":"goodz-urban-wall","asset_path":"public/brand/goodz-urban-wall.webp","asset_sha256":"f733057e4c1180840d9d8a016ee6ed4e052d632ca1d0feeda5e5dd1ce17bb68f","status":"REVIEWED"}
+```
+
+## asset-publication-authorization-goodz-urban-wall
+```json
+{"schema_version":1,"record_type":"publication_authorization","record_id":"goodz-urban-wall","asset_path":"public/brand/goodz-urban-wall.webp","asset_sha256":"f733057e4c1180840d9d8a016ee6ed4e052d632ca1d0feeda5e5dd1ce17bb68f","status":"APPROVED"}
+```

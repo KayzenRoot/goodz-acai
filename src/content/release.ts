@@ -54,7 +54,7 @@ export const trustedAuthorizationSnapshot = freezeConfiguration(parsedAuthorizat
 
 export function validateBootstrapRelease(): { state: 'PRE_LAUNCH'; label: string } {
   if (!InstitutionalAssetManifestSchema.safeParse(institutionalAssetManifestJson).success) {
-    throw new Error('Institutional asset manifest must be empty and versioned')
+    throw new Error('Institutional asset manifest is invalid or unsupported')
   }
   return assertNonCommercialBootstrap(
     bootstrapRelease,
