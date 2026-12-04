@@ -17,7 +17,7 @@ export default function HomePage() {
           className="mx-auto max-w-7xl px-5 pb-12 sm:px-8 sm:pb-16"
           id="pre-lancamento"
         >
-          <div className="grid items-center gap-4 rounded-3xl bg-cream px-6 py-9 text-deep-plum sm:px-10 sm:py-12 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-9">
+          <div className="grid items-center gap-4 rounded-3xl bg-cream px-6 py-9 text-deep-plum sm:px-10 sm:py-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-9">
             <h2 className="m-0 text-2xl font-black tracking-tight sm:text-4xl" id="launch-title">
               Pré-lançamento
             </h2>

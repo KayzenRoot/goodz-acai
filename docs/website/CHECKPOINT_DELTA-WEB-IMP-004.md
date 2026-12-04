@@ -26,7 +26,7 @@ Risco reclassificado para ELEVATED porque o auditor fechado agora aceita um padr
 
 ## Correção do hero PRE_LAUNCH
 
-No complemento de 04/12/2026, removi o link “Sobre o lançamento”: mesmo apontando para um aviso factual, ele funcionava como CTA e contrariava a restrição de PRE_LAUNCH. As âncoras de navegação institucional permanecem. Também removi o gradiente radial CSS não previsto no Visual Lock; o hero usa somente a superfície Deep Plum tokenizada, sem simular os grafismos cuja licença e autorização de publicação seguem pendentes. O E2E agora exige ausência de links e controles no hero, ausência do CTA e ausência de imagem de fundo, e percorre a âncora do aviso pela navegação institucional. Testes e CI deste complemento são registrados no Evidence Bundle do novo head.
+No complemento de 04/12/2026, removi o link “Sobre o lançamento”: mesmo apontando para um aviso factual, ele funcionava como CTA e contrariava a restrição de PRE_LAUNCH. As âncoras de navegação institucional permanecem. Também removi o gradiente radial CSS não previsto no Visual Lock; o hero usa somente a superfície Deep Plum tokenizada, sem simular os grafismos cuja licença e autorização de publicação seguem pendentes. O aviso mantém uma coluna até 1023 px e passa a duas colunas em 1024 px, evitando que seu título quebre na faixa tablet. O E2E exige ausência de links e controles no hero, ausência do CTA e de imagem de fundo, título de lançamento em uma linha nos viewports testados e navegação para o aviso pelas âncoras institucionais. Testes e CI deste complemento são registrados no Evidence Bundle do novo head.
 
 ## Matriz visual por seção
 

@@ -314,6 +314,14 @@ test('layout reflows across the required viewports without horizontal overflow',
     }))
     expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const launchTitleLines = await page
+      .getByRole('heading', { level: 2, name: 'Pré-lançamento' })
+      .evaluate((heading) => {
+        const range = document.createRange()
+        range.selectNodeContents(heading)
+        return range.getClientRects().length
+      })
+    expect(launchTitleLines, `launch title stays on one line at ${width}px`).toBe(1)
     const navigationGroups = await page
       .locator('.site-header nav:visible, .site-footer nav:visible')
       .evaluateAll((navigations) =>
