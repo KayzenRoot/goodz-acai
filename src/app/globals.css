@@ -63,8 +63,8 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-:root:not(:has(:is(#destaques, #sobre-goodz, #como-pedir):target)) .site-header nav a[href='#inicio'],
-body:has(#destaques:target) .site-header nav a[href='#destaques'],
+:root:not(:has(:is(#destaques, #categorias, #sobre-goodz, #como-pedir):target)) .site-header nav a[href='#inicio'],
+body:has(:is(#destaques, #categorias):target) .site-header nav a[href='#categorias'],
 body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'],
 body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
   text-decoration-color: var(--brand-lime);

@@ -267,6 +267,22 @@ class StaticExportAuditTests(unittest.TestCase):
 
         self.assertTrue(any("unexpected file" in error for error in self._errors()))
 
+    def test_accepts_only_a_manifested_local_svg_wordmark(self) -> None:
+        relative = "brand/goodz-wordmark.svg"
+        content = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><path d="M0 0 L2 2"/></svg>'
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {
+            relative: {"size_bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}
+        }
+        self._write_binary(relative, content)
+        self._write_html(
+            "index.html",
+            '<main id="main-content"><img alt="GOODZ AÇAÍ" data-nimg="1" decoding="async" loading="eager" '
+            'src="/brand/goodz-wordmark.svg" style="color:transparent" width="2" height="2"></main>',
+        )
+        self.assertEqual(self._errors(), [])
+        self._write_binary(relative, content.replace(b"<path", b"<script").replace(b"d=", b"data="))
+        self.assertTrue(any("structural validation" in error for error in self._errors()))
+
     def test_accepts_only_a_manifested_local_webp_image(self) -> None:
         content = synthetic_webp()
         relative = "brand/synthetic.webp"

@@ -115,13 +115,13 @@ export default function HomePage() {
         <section aria-labelledby="categories-title" className="category-reference py-9 sm:py-12" id="categorias">
           <div className="category-reference__heading mb-5 flex flex-col gap-2 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="m-0 text-xs font-black uppercase tracking-[0.16em] text-lime">Referência visual</p>
+              <p className="m-0 text-xs font-black uppercase tracking-[0.16em] text-lime">Pré-lançamento</p>
               <h2 className="m-0 mt-2 text-3xl font-black italic text-cream sm:text-4xl" id="categories-title">
-                Categorias em preparação
+                Cardápio em preparação
               </h2>
             </div>
             <p className="m-0 max-w-lg text-sm leading-relaxed text-cream/85 sm:text-base">
-              Rótulos da referência, sem navegação ou conteúdo comercial publicado.
+              O cardápio será divulgado quando os produtos estiverem aprovados.
             </p>
           </div>
           <ul className="category-list m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 lg:grid-cols-5">

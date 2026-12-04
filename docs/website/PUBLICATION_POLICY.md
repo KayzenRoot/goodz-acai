@@ -14,7 +14,7 @@ O guard usa uma lista explícita de documentos públicos existentes, arquivos de
 | Software futuro | `src/` com `.py`, `.js`, `.jsx`, `.ts`, `.tsx` ou `.css`; paths aceitos não autorizam um incremento sem Work Order aplicável |
 | Configuração futura | Nomes exatos conhecidos para package, lockfiles, TypeScript, Next.js, CSS, lint, teste e toolchain Python |
 | CI | Apenas `.github/workflows/docs-quality.yml`, Actions fixadas por SHA, permissões mínimas e sem credenciais persistentes |
-| Assets públicos | SVG comercial em `public/**/*.svg` na allowlist; WebP institucional somente em `public/brand/*.webp` no manifesto institucional separado, com tipo real validado e limites abaixo |
+| Assets públicos | SVG comercial em `public/**/*.svg` na allowlist; WebP institucional em `public/brand/*.webp` e marca institucional em `public/brand/goodz-wordmark.svg`, pelo manifesto separado e com tipo real validado |
 
 Qualquer outro path, extensão, arquivo binário, nome ambíguo, symlink ou submodule é rejeitado. Conteúdo é validado por UTF-8, limites de tamanho, padrões de segredo/dados privados, verificação de links e controles específicos do tipo. Uma extensão permitida nunca é suficiente para aprovar o conteúdo. Não são aceitos arquivos de ambiente, arquivos comerciais, originais, planilhas, documentos, archives, fontes binárias, imagens raster fora dos WebP institucionais manifestados ou formatos ainda sem validador estrutural.
 
@@ -44,6 +44,8 @@ Assets da allowlist comercial continuam limitados a SVG UTF-8 de até 256.000 by
 O manifesto institucional separado admite somente WebP estático em `public/brand/`, até 750.000 bytes, 2.400 pixels por dimensão e 4.000.000 pixels totais. O contêiner RIFF, tamanho, chunks, frame único, metadados proibidos, dimensões e coerência de alpha são verificados pelo guard; o navegador Chromium decodifica os arquivos em E2E. Apenas VP8, VP8L e a sequência de alpha suportada são aceitos; animação, EXIF/XMP/ICC, chunks desconhecidos, imagens disfarçadas e extensões ambíguas falham. Cada byte deve corresponder a entrada exata e registros de revisão/autorização no `DECISIONS_LEDGER.md`. Fontes e outros formatos raster continuam bloqueados.
 
 Os valores SVG também obedecem gramática fechada: cores hexadecimais ou `none`, números decimais limitados, geometrias e transformações enumeradas. Percentuais, notação exponencial, CSS arbitrário, valores textuais livres e atributos não reconhecidos são rejeitados.
+
+O único SVG institucional admitido pelo contrato é `public/brand/goodz-wordmark.svg`. Ele usa o mesmo limite e o mesmo parser SVG, além da verificação de hash, metadados e autorização do manifesto institucional. O tipo suportado, isoladamente, não autoriza incluir o arquivo.
 
 A aprovação visual do pacote, pranchas, referência JPEG, masters, fotografias e fontes não substitui licença, autorização de publicação por Work Order ou allowlist. Mantenha os arquivos de origem fora do repositório público até a publicação específica ser aprovada.
 

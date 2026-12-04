@@ -23,6 +23,7 @@ from typing import Iterable, Mapping
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWLIST_PATH = "docs/website/PUBLICATION_ALLOWLIST.json"
 INSTITUTIONAL_MANIFEST_PATH = "docs/website/INSTITUTIONAL_ASSET_MANIFEST.json"
+INSTITUTIONAL_WORDMARK_PATH = "public/brand/goodz-wordmark.svg"
 WORKFLOW_PATH = ".github/workflows/docs-quality.yml"
 MAX_TEXT_BYTES = 1_000_000
 MAX_SVG_BYTES = 256_000
@@ -1213,7 +1214,7 @@ def validate_institutional_manifest(
     public_paths: set[str],
     files: Mapping[str, bytes] | None = None,
 ) -> list[str]:
-    """Validate owner-approved visual WebP assets separately from commercial assets."""
+    """Validate institutional visuals separately from commercial assets."""
     assets = {
         path for path in public_paths if path.casefold().startswith("public/brand/")
     }
@@ -1265,17 +1266,23 @@ def validate_institutional_manifest(
             not isinstance(path, str)
             or not _safe_path(path)
             or classify_path(path) != "asset"
-            or not re.fullmatch(r"public/brand/[a-z0-9][a-z0-9-]{0,63}\.webp", path)
+            or (
+                path != INSTITUTIONAL_WORDMARK_PATH
+                and not re.fullmatch(r"public/brand/[a-z0-9][a-z0-9-]{0,63}\.webp", path)
+            )
         ):
             errors.append("institutional manifest path is unsafe or unsupported")
             continue
         if path in entry_paths:
             errors.append(_file_error(path, "duplicate institutional manifest path"))
         entry_paths.add(path)
-        if entry.get("type") != "image/webp":
+        wordmark = path == INSTITUTIONAL_WORDMARK_PATH
+        asset_type = "image/svg+xml" if wordmark else "image/webp"
+        max_bytes = MAX_SVG_BYTES if wordmark else MAX_WEBP_BYTES
+        if entry.get("type") != asset_type:
             errors.append(_file_error(path, "unsupported institutional asset type"))
         size = entry.get("size_bytes")
-        if isinstance(size, bool) or not isinstance(size, int) or size <= 0 or size > MAX_WEBP_BYTES:
+        if isinstance(size, bool) or not isinstance(size, int) or size <= 0 or size > max_bytes:
             errors.append(_file_error(path, "institutional asset size metadata is invalid"))
         digest = entry.get("sha256")
         if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
@@ -1294,7 +1301,8 @@ def validate_institutional_manifest(
             actual_digest = hashlib.sha256(asset).hexdigest()
             if digest and digest != actual_digest:
                 errors.append(_file_error(path, "institutional asset SHA-256 does not match metadata"))
-            errors.extend(_file_error(path, detail) for detail in validate_webp(asset))
+            validator = validate_svg if wordmark else validate_webp
+            errors.extend(_file_error(path, detail) for detail in validator(asset))
         for field in ("origin", "license", "purpose"):
             value = entry.get(field)
             if (

@@ -98,7 +98,9 @@ def _institutional_asset_exports() -> dict[str, dict[str, object]]:
         if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
             raise RuntimeError("institutional asset entry is invalid")
         source_path = entry["path"]
-        if not source_path.startswith("public/brand/") or not source_path.endswith(".webp"):
+        if source_path != publication_guard.INSTITUTIONAL_WORDMARK_PATH and not re.fullmatch(
+            r"public/brand/[a-z0-9][a-z0-9-]{0,63}\.webp", source_path
+        ):
             raise RuntimeError("institutional asset path is outside the approved namespace")
         export_path = source_path.removeprefix("public/")
         if export_path in result:
@@ -458,7 +460,7 @@ class ExportHtmlAudit(HTMLParser):
             if not value.startswith("/") or value.startswith("//"):
                 return False
             path = parsed.path[1:]
-            if path not in self.exported_files or path not in INSTITUTIONAL_ASSET_EXPORTS or not path.endswith(".webp"):
+            if path not in self.exported_files or path not in INSTITUTIONAL_ASSET_EXPORTS:
                 return False
             self.referenced_assets.add(path)
             return True
@@ -628,9 +630,14 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
             entry = INSTITUTIONAL_ASSET_EXPORTS[relative]
             if len(content) != entry.get("size_bytes") or hashlib.sha256(content).hexdigest() != entry.get("sha256"):
                 errors.append("exported institutional asset does not match its approved bytes")
+            validator = (
+                publication_guard.validate_svg
+                if "public/" + relative == publication_guard.INSTITUTIONAL_WORDMARK_PATH
+                else publication_guard.validate_webp
+            )
             errors.extend(
                 f"exported institutional asset failed structural validation: {detail}"
-                for detail in publication_guard.validate_webp(content)
+                for detail in validator(content)
             )
             manifest.append((relative, len(content), hashlib.sha256(content).hexdigest()))
             continue
@@ -708,7 +715,9 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", default="out")
-    parser.add_argument("--manifest", type=Path)
+    evidence = parser.add_mutually_exclusive_group()
+    evidence.add_argument("--manifest", type=Path)
+    evidence.add_argument("--verify-manifest", type=Path, help="compare audited bytes with an existing release manifest")
     args = parser.parse_args()
 
     root = Path(args.directory)
@@ -717,6 +726,10 @@ def main() -> int:
 
     if args.manifest is not None and not _read_manifest_target(args.manifest):
         parser.error("manifest output must be a regular file outside the repository")
+    if args.verify_manifest is not None and (
+        not _read_manifest_target(args.verify_manifest) or not args.verify_manifest.is_file()
+    ):
+        parser.error("expected manifest must be an existing regular file outside the repository")
 
     errors, manifest = inspect_export(root)
     if errors:
@@ -728,7 +741,18 @@ def main() -> int:
     lines.extend(f"{path}\t{size}\t{digest}" for path, size, digest in manifest)
     manifest_text = "\n".join(lines) + "\n"
 
-    if args.manifest is None:
+    if args.verify_manifest is not None:
+        expected = manifest_text.encode("utf-8")
+        try:
+            with args.verify_manifest.open("rb") as manifest_file:
+                matches = manifest_file.read(len(expected) + 1) == expected
+        except OSError:
+            matches = False
+        if not matches:
+            print("STATIC_EXPORT_AUDIT: FAIL release manifest does not match audited bytes", file=sys.stderr)
+            return 1
+        print(f"STATIC_EXPORT_AUDIT: verified manifest sha256={hashlib.sha256(expected).hexdigest()}")
+    elif args.manifest is None:
         sys.stdout.write(manifest_text)
     else:
         try:

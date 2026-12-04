@@ -407,6 +407,16 @@ describe('institutional asset manifest', () => {
     expect(InstitutionalAssetManifestSchema.safeParse({ schema_version: 1, entries: [institutionalEntry] }).success).toBe(true)
   })
 
+  it('admits only the named SVG wordmark within the SVG size limit', () => {
+    const wordmark = { ...institutionalEntry, path: 'public/brand/goodz-wordmark.svg', type: 'image/svg+xml' }
+    const parse = (entry: unknown) =>
+      InstitutionalAssetManifestSchema.safeParse({ schema_version: 1, entries: [entry] }).success
+    expect(parse(wordmark)).toBe(true)
+    expect(parse({ ...wordmark, path: 'public/brand/other.svg' })).toBe(false)
+    expect(parse({ ...wordmark, type: 'image/webp' })).toBe(false)
+    expect(parse({ ...wordmark, size_bytes: 256_001 })).toBe(false)
+  })
+
   it.each([
     { schema_version: 2, entries: [] },
     { schema_version: true, entries: [] },

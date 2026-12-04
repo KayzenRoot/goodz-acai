@@ -75,10 +75,10 @@ export function SiteMobileNavigation() {
           <li>
             <a
               className="inline-flex min-h-11 w-full items-center text-cream underline-offset-8 hover:underline"
-              href="#destaques"
+              href="#categorias"
               onClick={() => setIsOpen(false)}
             >
-              Destaques
+              Cardápio
             </a>
           </li>
           <li>

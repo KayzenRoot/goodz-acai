@@ -267,15 +267,17 @@ test('home is an institutional pre-launch shell with no commercial controls', as
   expect(destinations).toEqual([
     '#main-content',
     '#inicio',
-    '#destaques',
+    '#categorias',
     '#sobre-goodz',
     '#como-pedir',
     '#destaques',
     '#inicio',
-    '#destaques',
+    '#categorias',
     '#sobre-goodz',
     '#como-pedir',
   ])
+  await expect(page.getByRole('heading', { name: 'Cardápio em preparação' })).toBeVisible()
+  await expect(page.locator('#categorias a, #categorias button')).toHaveCount(0)
   const launchNavigationLink = page
     .getByRole('navigation', { name: 'Navegação do rodapé' })
     .getByRole('link', { name: 'Como pedir' })
@@ -616,7 +618,7 @@ test('institutional navigation works by keyboard and honors reduced motion', asy
   })
 
   for (const [index, name, href] of [
-    [1, 'Destaques', '#destaques'],
+    [1, 'Cardápio', '#categorias'],
     [2, 'Sobre a GOODZ', '#sobre-goodz'],
     [3, 'Como pedir', '#como-pedir'],
   ] as const) {

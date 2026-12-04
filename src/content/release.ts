@@ -52,10 +52,16 @@ export const bootstrapRelease = freezeConfiguration(parsedRelease.data)
 export const trustedChannelPolicy = freezeConfiguration(parsedChannelPolicy.data)
 export const trustedAuthorizationSnapshot = freezeConfiguration(parsedAuthorizationSnapshot.data)
 
+const parsedInstitutionalAssets = InstitutionalAssetManifestSchema.safeParse(institutionalAssetManifestJson)
+if (!parsedInstitutionalAssets.success) {
+  throw new Error('Institutional asset manifest is invalid or unsupported')
+}
+
+export const bootstrapWordmarkUrl = parsedInstitutionalAssets.data.entries.some(
+  ({ path, type }) => path === 'public/brand/goodz-wordmark.svg' && type === 'image/svg+xml',
+) ? '/brand/goodz-wordmark.svg' : null
+
 export function validateBootstrapRelease(): { state: 'PRE_LAUNCH'; label: string } {
-  if (!InstitutionalAssetManifestSchema.safeParse(institutionalAssetManifestJson).success) {
-    throw new Error('Institutional asset manifest is invalid or unsupported')
-  }
   return assertNonCommercialBootstrap(
     bootstrapRelease,
     trustedAuthorizationSnapshot,
