@@ -24,6 +24,10 @@ Base autorizada: `b2212387ff50b47eaf390a18cb4fe55bbe0fddff`; árvore `c5e23b6b94
 
 Risco reclassificado para ELEVATED porque o auditor fechado agora aceita um padrão interativo limitado. A alteração não toca o Publication Guard, workflow, allowlist, contratos, conteúdo comercial ou dependências. O botão CSS mede 44×44 px; o `nav` mantém os links fora da ordem de foco quando fechado e Escape fecha o menu e devolve foco ao botão. Testes negativos cobrem tipo de botão, nome, estado, atributo adicional, referência ausente/incorreta, alvo que não é `nav` e incompatibilidade entre estado e `hidden`. Regressão local: Publication Guard PASS, 158 testes Python PASS, 108 Vitest PASS, 10 Playwright PASS, lint/typecheck/build/export audit PASS. Manifestos A/B e CI remoto serão anexados ao Evidence Bundle após o novo head.
 
+## Correção do hero PRE_LAUNCH
+
+No complemento de 04/12/2026, removi o link “Sobre o lançamento”: mesmo apontando para um aviso factual, ele funcionava como CTA e contrariava a restrição de PRE_LAUNCH. As âncoras de navegação institucional permanecem. Também removi o gradiente radial CSS não previsto no Visual Lock; o hero usa somente a superfície Deep Plum tokenizada, sem simular os grafismos cuja licença e autorização de publicação seguem pendentes. O E2E agora exige ausência de links e controles no hero, ausência do CTA e ausência de imagem de fundo, e percorre a âncora do aviso pela navegação institucional. Testes e CI deste complemento são registrados no Evidence Bundle do novo head.
+
 ## Matriz visual por seção
 
 | Seção/estado da referência | Observado no shell PRE_LAUNCH | Omissão e justificativa |

@@ -240,6 +240,8 @@ test('home is an institutional pre-launch shell with no commercial controls', as
   await expect(page.getByRole('main')).toBeVisible()
   await expect(page.getByRole('contentinfo')).toBeVisible()
   await expect(page.getByRole('button')).toHaveCount(0)
+  await expect(page.locator('#inicio a, #inicio button')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Sobre o lançamento' })).toHaveCount(0)
   await expect(page.locator('form, img, picture, video, svg, iframe')).toHaveCount(0)
 
   const destinations = await page.getByRole('link').evaluateAll((links) =>
@@ -249,13 +251,13 @@ test('home is an institutional pre-launch shell with no commercial controls', as
     '#main-content',
     '#inicio',
     '#pre-lancamento',
-    '#pre-lancamento',
     '#inicio',
     '#pre-lancamento',
   ])
-  const launchLink = page.getByRole('link', { name: 'Sobre o lançamento' })
-  await expect(launchLink).toHaveAttribute('href', '#pre-lancamento')
-  await launchLink.focus()
+  const launchNavigationLink = page
+    .getByRole('navigation', { name: 'Navegação do rodapé' })
+    .getByRole('link', { name: 'Pré-lançamento' })
+  await launchNavigationLink.focus()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#pre-lancamento$/)
   await expect(page.getByRole('heading', { name: 'Pré-lançamento' })).toBeInViewport()
@@ -274,13 +276,15 @@ test('home is an institutional pre-launch shell with no commercial controls', as
   )
   expect(unresolvedLabels).toEqual([])
 
-  const heroStyles = await page.locator('#inicio').evaluate((element) =>
-    getComputedStyle(element).backgroundColor,
-  )
+  const heroStyles = await page.locator('#inicio').evaluate((element) => {
+    const styles = getComputedStyle(element)
+    return { backgroundColor: styles.backgroundColor, backgroundImage: styles.backgroundImage }
+  })
   const contentPadding = await page.locator('#inicio > div').evaluate((element) =>
     getComputedStyle(element).paddingInlineStart,
   )
-  expect(heroStyles).not.toBe('rgba(0, 0, 0, 0)')
+  expect(heroStyles.backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+  expect(heroStyles.backgroundImage).toBe('none')
   expect(Number.parseFloat(contentPadding)).toBeGreaterThan(0)
   expectQuiet(diagnostics)
 })
@@ -396,7 +400,9 @@ test('mobile navigation opens by keyboard, skips hidden links and closes with fo
   await page.keyboard.press('Tab')
   await expect(trigger).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: 'Sobre o lançamento' })).toBeFocused()
+  await expect(
+    page.getByRole('navigation', { name: 'Navegação do rodapé' }).getByRole('link', { name: 'Início' }),
+  ).toBeFocused()
 
   await page.keyboard.press('Shift+Tab')
   await expect(trigger).toBeFocused()

@@ -10,12 +10,6 @@ export default function HomePage() {
               <span className="block">Bateu vontade?</span>{' '}
               <span className="block">Vai de <span className="text-lime">GOODZ.</span></span>
             </h1>
-            <a
-              className="inline-flex min-h-12 max-w-full items-center rounded-full bg-lime px-6 py-3 text-base font-bold text-deep-plum hover:underline"
-              href="#pre-lancamento"
-            >
-              Sobre o lançamento
-            </a>
           </div>
         </section>
         <section

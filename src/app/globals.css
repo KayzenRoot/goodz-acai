@@ -79,11 +79,6 @@ button:focus-visible {
 
 .urban-hero {
   background-color: var(--brand-deep-plum);
-  background-image: radial-gradient(
-    ellipse at 80% 26%,
-    var(--brand-berry-purple),
-    transparent 72%
-  );
   padding-block: clamp(3.5rem, 7vw, 6.5rem);
 }
 
