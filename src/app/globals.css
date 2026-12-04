@@ -281,7 +281,7 @@ body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'] {
 }
 
 .about-panel__image-wrap {
-  aspect-ratio: 1;
+  aspect-ratio: 2;
 }
 
 .about-panel__points {
@@ -316,12 +316,6 @@ body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'] {
   max-width: 1400px;
   background-image: linear-gradient(125deg, var(--brand-berry-purple), transparent 24%),
     linear-gradient(305deg, var(--brand-berry-purple), transparent 24%);
-}
-
-@media (min-width: 40rem) {
-  .about-panel__image-wrap {
-    aspect-ratio: 2;
-  }
 }
 
 @media (48rem <= width < 64rem) {
@@ -382,7 +376,13 @@ body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'] {
   }
 
   .visual-card {
-    padding: 0.375rem;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .about-panel__image {
+    object-fit: contain;
   }
 }
 

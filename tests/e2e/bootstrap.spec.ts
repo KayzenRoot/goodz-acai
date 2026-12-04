@@ -414,6 +414,13 @@ test('layout reflows across the required viewports without horizontal overflow',
       })
       expect(mobileHero.imageTop).toBeGreaterThanOrEqual(mobileHero.contentBottom - 1)
       expect(mobileHero.imageHeight).toBeGreaterThan(0)
+      await expect(page.getByRole('img', { name: /Arte mural conceitual/u })).toHaveCSS('object-fit', 'contain')
+      const studyHeadings = page.locator('#destaques').getByRole('heading', { level: 3 })
+      const studyRows = await studyHeadings.evaluateAll((headings) =>
+        headings.map((heading) => heading.getBoundingClientRect().top),
+      )
+      expect(studyRows).toHaveLength(3)
+      expect(Math.max(...studyRows) - Math.min(...studyRows)).toBeLessThanOrEqual(1)
       const triggerBounds = await mobileTrigger.boundingBox()
       expect(triggerBounds?.width).toBeGreaterThanOrEqual(44)
       expect(triggerBounds?.height).toBeGreaterThanOrEqual(44)

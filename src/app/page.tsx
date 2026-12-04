@@ -4,15 +4,15 @@ import { SiteShell } from '../components/site-shell'
 const visualStudies = [
   {
     src: '/brand/goodz-visual-one.webp',
-    alt: 'Estudo conceitual GOODZ com um copo ilustrativo em tons de roxo e creme.',
+    alt: 'Copo ilustrativo GOODZ com camadas claras e roxas e cobertura dourada.',
   },
   {
     src: '/brand/goodz-visual-two.webp',
-    alt: 'Estudo conceitual GOODZ com um copo ilustrativo em tons de roxo e creme.',
+    alt: 'Copo ilustrativo GOODZ com camadas claras e roxas e cobertura escura.',
   },
   {
     src: '/brand/goodz-visual-three.webp',
-    alt: 'Estudo conceitual GOODZ com um copo ilustrativo em tons de roxo e creme.',
+    alt: 'Copo ilustrativo GOODZ com frutas em tons de amarelo e vermelho no topo.',
   },
 ] as const
 
@@ -53,7 +53,7 @@ export default function HomePage() {
             <h2 className="m-0 mt-2 text-3xl font-black italic leading-none sm:text-4xl" id="highlights-title">
               Destaques visuais
             </h2>
-            <p className="m-0 mt-4 text-sm leading-relaxed sm:text-base">
+            <p className="m-0 mt-2 text-sm leading-relaxed sm:mt-4 sm:text-base">
               Estudos conceituais. Não representam produtos ou ofertas disponíveis.
             </p>
           </div>
@@ -70,8 +70,8 @@ export default function HomePage() {
                   width={510}
                 />
               </div>
-              <div className="px-1 py-2 text-center sm:px-2 sm:py-3 lg:text-left">
-                <h3 className="m-0 text-[0.65rem] font-black sm:text-sm lg:text-base">Estudo {index + 1}</h3>
+              <div className="px-1 pt-1.5 pb-1 text-center sm:px-2 sm:py-3 lg:text-left">
+                <h3 className="m-0 text-xs font-black sm:text-sm lg:text-base">Estudo {index + 1}</h3>
               </div>
             </article>
           ))}
