@@ -75,10 +75,10 @@ export function SiteMobileNavigation() {
           <li>
             <a
               className="inline-flex min-h-11 w-full items-center text-cream underline-offset-8 hover:underline"
-              href="#categorias"
+              href="#destaques"
               onClick={() => setIsOpen(false)}
             >
-              Cardápio
+              Destaques visuais
             </a>
           </li>
           <li>
@@ -88,15 +88,6 @@ export function SiteMobileNavigation() {
               onClick={() => setIsOpen(false)}
             >
               Sobre a GOODZ
-            </a>
-          </li>
-          <li>
-            <a
-              className="inline-flex min-h-11 w-full items-center text-cream underline-offset-8 hover:underline"
-              href="#como-pedir"
-              onClick={() => setIsOpen(false)}
-            >
-              Como pedir
             </a>
           </li>
         </ul>

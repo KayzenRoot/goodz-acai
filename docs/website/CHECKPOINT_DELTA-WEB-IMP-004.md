@@ -22,41 +22,44 @@ Base autorizada: `b2212387ff50b47eaf390a18cb4fe55bbe0fddff`; árvore `c5e23b6b94
 
 ## Complemento visual — navegação móvel
 
-Risco reclassificado para ELEVATED porque o auditor fechado agora aceita um padrão interativo limitado. A alteração não toca o Publication Guard, workflow, allowlist, contratos, conteúdo comercial ou dependências. O botão CSS mede 44×44 px; o `nav` mantém os links fora da ordem de foco quando fechado e Escape fecha o menu e devolve foco ao botão. Testes negativos cobrem tipo de botão, nome, estado, atributo adicional, referência ausente/incorreta, alvo que não é `nav` e incompatibilidade entre estado e `hidden`. Regressão local: Publication Guard PASS, 158 testes Python PASS, 108 Vitest PASS, 10 Playwright PASS, lint/typecheck/build/export audit PASS. Manifestos A/B e CI remoto serão anexados ao Evidence Bundle após o novo head.
+Risco reclassificado para ELEVATED porque o auditor fechado agora aceita um padrão interativo limitado. O botão CSS mede 44×44 px; o `nav` mantém os links fora da ordem de foco quando fechado e Escape fecha o menu e devolve foco ao botão. Testes negativos cobrem tipo de botão, nome, estado, atributo adicional, referência ausente/incorreta, alvo que não é `nav` e incompatibilidade entre estado e `hidden`. Os números de testes deste registro são históricos; os resultados do head final são registrados na atualização abaixo.
 
 ## Correção do hero PRE_LAUNCH
 
-No complemento de 04/12/2026, removi o link “Sobre o lançamento”: mesmo apontando para um aviso factual, ele funcionava como CTA e contrariava a restrição de PRE_LAUNCH. As âncoras de navegação institucional permanecem. Também removi o gradiente radial CSS não previsto no Visual Lock; o hero usa somente a superfície Deep Plum tokenizada, sem simular os grafismos cuja licença e autorização de publicação seguem pendentes. O aviso mantém uma coluna até 1023 px e passa a duas colunas em 1024 px, evitando que seu título quebre na faixa tablet. O E2E exige ausência de links e controles no hero, ausência do CTA e de imagem de fundo, título de lançamento em uma linha nos viewports testados e navegação para o aviso pelas âncoras institucionais. Testes e CI deste complemento são registrados no Evidence Bundle do novo head.
+No complemento de 04/12/2026, removi o link “Sobre o lançamento” e o gradiente radial CSS. O hero mantém o slogan canônico, aviso factual, legenda PRE_LAUNCH e a imagem conceitual autorizada `goodz-urban-hero.webp`; não há CTA. O aviso mantém uma coluna até 1023 px e passa a duas colunas em 1024 px. O E2E exige ausência de links/controles no hero e confere título, aviso e âncoras locais.
+
+## Complemento de fronteira comercial e assets autorizados
+
+A revisão removeu as seções “Cardápio em preparação” e “Como pedir”, seus textos de etapas e todos os links correspondentes. Elas sugeriam uma jornada comercial, apesar dos avisos PRE_LAUNCH. Cabeçalho, navegação móvel e rodapé apontam apenas para Início, Destaques visuais e Sobre a GOODZ. O E2E passou a exigir a ausência dos rótulos de cardápio/pedido e destinos locais válidos.
+
+O proprietário autorizou expressamente os cinco WebP conceituais do manifesto, o wordmark SVG e as quatro faces Lato WOFF2 identificadas pelos hashes nesta resposta, para uso institucional em PRE_LAUNCH. O aviso OFL 1.1 acompanha as fontes. Esses dez arquivos são os únicos assets usados; não representam itens comerciais homologados. A allowlist comercial permanece vazia.
 
 ## Matriz visual por seção
 
 | Seção/estado da referência | Observado no shell PRE_LAUNCH | Omissão e justificativa |
 |---|---|---|
-| Cabeçalho desktop: logo, navegação, canais externos | Cabeçalho Berry com GOODZ AÇAÍ em texto e âncoras locais | Logo depende de liberação específica; canais e destinos comerciais estão fora de PRE_LAUNCH e não autorizados. |
-| Cabeçalho mobile: logo e menu hambúrguer | Marca textual com botão CSS de 44×44 px e disclosure de âncoras locais; `aria-expanded` sincronizado, links ocultos quando fechado e Escape fecha com retorno de foco ao botão | Não publica ícone ou asset. A navegação usa um componente cliente mínimo; o header e o restante do shell permanecem server-side. Auditor de export aceita somente botão `type=button`, nome, estado e referência válidos a uma `nav` local. |
-| Hero: composição urbana, produto, grafismos e CTA | Superfície Berry, slogan canônico e nome em texto | Hero/fundo não publicados por pendência de licença, conteúdo/homologação e allowlist; sem recriar arte ou usar a referência como fundo. CTA omitido por ser não comercial. |
-| Destaques do cardápio e categorias | Seção Cream com estado PRE_LAUNCH e aviso factual | Produtos, variantes, categorias, ícones e conteúdo comercial omitidos; não há publicação de catálogo nesta ordem. |
-| Sobre GOODZ e mural | Sem seção editorial/mural | Mural é candidato; cenário e conteúdo exigem revisão, além da licença e autorização do asset. |
-| Como pedir e canais | Sem fluxo ou destino | Pedido, WhatsApp, iFood e 99Food não são habilitados neste modo nem neste Work Order. |
-| Rodapé: logo, slogan, links e redes | Texto GOODZ AÇAÍ em Deep Plum | Logo, redes, contatos e destinos omitidos por falta de liberação/autorização. |
-| Tipografia | `system-ui` local | Lato indicado no Visual Lock, mas nenhum arquivo de fonte está no pacote; sem licença/arquivo oficial verificado não é servido nem remoto. |
+| Cabeçalho desktop | Wordmark SVG oficial e âncoras locais para Início, Destaques visuais e Sobre a GOODZ | Canais, redes e destinos comerciais omitidos. |
+| Cabeçalho mobile | Wordmark e disclosure acessível de âncoras locais; botão de 44×44 px, Escape fecha e devolve foco | Sem ícone externo ou destinos comerciais; componente cliente limitado à navegação. |
+| Hero | Imagem conceitual autorizada, slogan canônico e aviso factual PRE_LAUNCH, sem CTA | A composição não apresenta oferta, composição de produto ou disponibilidade. |
+| Destaques visuais | Três estudos conceituais WebP autorizados em cards Cream | Não são produtos, variantes, categorias nem ofertas. |
+| Categorias e cardápio | Omissos | Conteúdo comercial não homologado; a navegação não promete cardápio. |
+| Sobre GOODZ e mural | Mural conceitual autorizado com texto factual sobre estudos visuais | Sem história, alegação ou informação comercial. |
+| Pedido e canais | Omissos, sem seção ou destino | Nenhum fluxo de pedido é apresentado ou habilitado. |
+| Rodapé | Wordmark SVG, slogan canônico e âncoras institucionais locais | Redes, contatos e destinos comerciais omitidos. |
+| Tipografia | Quatro fontes Lato locais com aviso SIL OFL 1.1 preservado | Sem carregamento remoto. |
 
 ## Inventário dos assets necessários à fidelidade
 
-O pacote local e o JPEG correspondem aos bytes fixados no Work Order. CRC passou; 134/134 registros do manifesto raiz e 129/129 registros centrais foram conferidos; hashes dos itens relevantes abaixo corresponderam ao manifesto local. Os valores SHA-256 individuais dos assets são evidência privada e ficam omitidos deste delta/PR conforme a fronteira de publicação. O status documental `APPROVED VISUAL REFERENCE` não comprova licença, autorização de publicação, homologação ou entrada na allowlist.
+O pacote local e o JPEG correspondem aos bytes fixados no Work Order. CRC passou; 134/134 registros do manifesto raiz e 129/129 registros centrais foram conferidos. Os hashes dos dez assets publicados são mantidos no manifesto versionado e conferidos pelo validador efetivo do build. A licença SIL OFL 1.1 e seu aviso acompanham as fontes. A autorização não homologa produtos nem destinos comerciais.
 
 | Slot | Formato, origem e metadados confirmados | Hash e licença | Validação/autorização necessária | Adequação ao PRE_LAUNCH |
 |---|---|---|---|---|
-| VL-A02 — logo master | SVG/PNG a partir do kit oficial de identidade; PNGs mestres de 2400×1600; variações positiva/negativa, símbolo e favicon. Status `MASTER_PUBLICATION_PENDING`. | Hashes internos verificados; valores omitidos. Licença/origem de publicação pendentes. | Confirmar direito de reprodução/distribuição web e variante exata; validar dimensões, cores/transparência e segurança SVG; autorização explícita do proprietário e entrada individual em allowlist mediante ordem própria. | Marca institucional pode caber no modo após liberação; não foi usada. |
-| VL-A03 — títulos | Direção Lato Black Italic 900 e Lato Black 900. Pacote contém especificação, não fonte binária. Origem web oficial/formato ainda não determinado. | Não há hash de arquivo de fonte no pacote; licença/redistribuição pendente. | Obter arquivos oficiais e licença, registrar hashes, weights/estilo/charset, testar render e fallback nos browsers, autorizar publicação individualmente; não usar fonte remota. | Tipografia final pode ser institucional, mas está bloqueada; `system-ui` segue como fallback. |
-| VL-A04 — corpo | Direção Lato 400/700. Pacote contém especificação, não fonte binária. | Não há hash de fonte; licença/redistribuição pendente. | Mesmos gates de VL-A03, incluindo leitura, cobertura de glifos e avaliação de layout. | Sem publicação até autorização; fallback local permanece. |
-| VL-A05 — hero produto | PNG 1672×941; WebP 1440×810 e 960×540. Status `CANDIDATE_NOT_PUBLIC`; imagem é representação gerada, não foto de produto homologado. | Hashes internos verificados; valores omitidos. Não foi encontrada evidência suficiente de licença/autorização de publicação. | Validar origem e direitos, conteúdo da representação, metadados, dimensões/crop e render; aprovação do asset específico, licença, allowlist e aceite visual. Não inferir produto real/homologação. | Só após autorização e aprovação de conteúdo; não usado no shell. |
-| VL-A06 — fundo do hero | Composição urbana integrada ao hero; não é arquivo separado nem tem hash independente. A composição não deve duplicar a coroa. | Vincula-se ao hash interno do composto VL-A05; valor omitido. Licença/autorização seguem pendentes. | Validar composição, contraste, crop, redução responsiva e segurança como parte do composto; aprovação e allowlist específicas. | Nenhum fundo foi publicado; sem simulação CSS ou recriação. |
-| VL-A07 — grafismos | SVG: 7 masters `MASTER_PUBLICATION_PENDING` e 5 candidatos `CANDIDATE_NOT_PUBLIC`; dimensões não registradas no manifesto central. Origem declarada nos pacotes de grafismos. | Hashes internos verificados; valores omitidos. Licenças/autorizações individuais pendentes. | Sanitizar e revisar cada SVG (scripts/eventos, recursos externos, referências, CSS, viewBox e tamanho), origem/licença, contraste/decoratividade e autorização/allowlist por arquivo. | Elementos decorativos somente após autorização; nada foi usado. |
-| VL-A09 — mural | PNG/WebP: 1536×1024, 1200×600 e 768×384. Status `CANDIDATE_NOT_PUBLIC`; origem declarada no pacote de mural. | Hashes internos verificados; valores omitidos. Direitos e uso editorial pendentes. | Confirmar licença/origem, validar crop/tamanho/responsivo/contraste, aprovar o cenário e conteúdo sem alegações factuais, autorizar o arquivo e allowlist. | Não usado: o cenário conceitual precisa de revisão de conteúdo e não é necessário à mensagem factual do pré-lançamento. |
-| VL-A10 — ícones | 24 SVG; status `CANDIDATE_NOT_PUBLIC`; dimensões não registradas no manifesto central. Origem declarada no pacote de iconografia. | Hashes internos verificados; valores omitidos. Licença e publicação pendentes. | Sanitizar cada arquivo; validar desenho, contraste, área de toque, nomes acessíveis ou tratamento decorativo; autorizar individualmente e incluir na allowlist via ordem própria. | Ícones de catálogo/pedido/canais não são adequados ao shell não comercial; nenhum foi usado. |
+| Wordmark GOODZ | SVG `public/brand/goodz-wordmark.svg`, derivado do master institucional conforme o registro de origem do manifesto | Hash, origem, revisão e autorização no `INSTITUTIONAL_ASSET_MANIFEST.json`; uso web institucional autorizado pelo proprietário | Validador estrutural existente e auditoria do export; integrado ao cabeçalho e rodapé | Publicado como marca institucional, não como selo de produto. |
+| Lato corpo e títulos | WOFF2 Regular, Bold, Black e Black Italic da distribuição web Lato2OFLWeb; `public/fonts/OFL.txt` acompanha os arquivos | Hashes e origem no manifesto; SIL OFL 1.1 preservada | Validador institucional e auditoria de export; arquivos locais, sem fonte externa | Tipografia local usada no shell. |
+| Cinco WebP institucionais | Hero, três estudos visuais e mural (`public/brand/*.webp`) | Hashes, revisão e autorização individual no manifesto; autorização do proprietário para estes bytes | Validador WebP, dimensões, auditor de export e revisão visual; sem gerar variações | Usados somente como arte conceitual. Não atestam produto ou oferta. |
+| Demais candidatos do pacote | Grafismos, ícones e outros formatos não listados entre os dez arquivos autorizados | Licença/publicação não comprovadas para este uso | Exigem decisão, revisão, validação, autorização específica e alteração de escopo antes de qualquer uso | Não importados nem usados. |
 
-**Gate de publicação comum:** a allowlist continua vazia. Alterar allowlist, guard, formatos ou manifesto é fora desta correção; cada uso requer autorização específica e Work Order próprio. Validação de hash não substitui licença, homologação ou aprovação de conteúdo.
+**Gate de publicação comum:** a allowlist de produtos/canais comerciais continua vazia. Os dez assets institucionais autorizados constam no manifesto não comercial e são validados separadamente pelo fluxo institucional. Alterar o Publication Guard, introduzir outros formatos ou publicar qualquer outro asset permanece fora do escopo. Hash não substitui autorização, nem transforma arte conceitual em conteúdo comercial.
 
 ## Matriz de teclado, foco, contraste e reflow
 
@@ -74,19 +77,19 @@ O pacote local e o JPEG correspondem aos bytes fixados no Work Order. CRC passou
 
 ## Evidência final e critérios
 
-O Evidence Bundle atualizado na [PR draft #10](https://github.com/KayzenRoot/goodz-acai/pull/10) registra o head, testes e exit codes, A/B, CI remoto e 20 capturas sanitizadas. Cada captura inclui nome lógico, seção/estado, rota/status, viewport, DPR, browser, fontes, modo, commit de origem, bytes e SHA-256; os bytes permanecem fora do Git e da PR. A versão anterior do manifesto de capturas, do head 62df, não é usada como evidência do head corrigido.
+O comentário de evidências anterior na [PR #10](https://github.com/KayzenRoot/goodz-acai/pull/10) e as 20 capturas do head 62df são históricos e não comprovam o candidato atual. Um Evidence Bundle vinculado ao novo head será publicado após validação local e CI; as capturas e seus bytes permanecem fora do Git público.
 
 - AC01 — PASS mantido: base e árvore autorizadas, 52/52 fingerprints, Work Order íntegro e preflight anterior documentado.
 - AC02 — PASS após execução dos testes: tokens oficiais; anel de foco medido; fallback local; nenhuma dependência nova.
 - AC03 — PASS automatizado para semântica, foco/teclado, retorno 404 e reflow; BLOCKED para zoom real e leitor de tela manuais.
-- AC04 — PASS preservado: PRE_LAUNCH fail-closed, sem assets, fixtures, comércio ou destino externo; 404 real; matriz de lançamento 24/24.
-- AC05 — BLOCKED: diferenças visuais e omissões registradas; V04 aguarda direitos/licenças, autorização de assets específicos e aceite visual do proprietário.
-- AC06 — PASS após execução dos checks e CI do head corrigido; nenhum advisory HIGH/CRITICAL conhecido; builds A/B idênticos dentro de cada plataforma.
-- AC07 — PASS apenas para escopo do executor: mesma branch/PR draft, Checkpoint Delta PROPOSED, sem alteração de guard/allowlist, merge, deploy, promoção ou WEB-IMP-005. Reauditoria independente pendente.
+- AC04 — PENDENTE no novo head: PRE_LAUNCH fail-closed; somente dez assets institucionais autorizados; sem fixtures, produtos, categorias, pedidos, canais ou destinos externos; confirmar no export final e na matriz 24/24.
+- AC05 — BLOCKED para fechamento visual: o shell usa os assets institucionais autorizados e registra suas omissões, porém catálogo/canais da referência permanecem omitidos por falta de conteúdo homologado; aceite visual do proprietário e comparação final no head candidato são pendentes.
+- AC06 — PENDENTE: lint, typecheck, unit, export, E2E, audit, guard, builds A/B e CI precisam ser ligados ao novo head antes do fechamento.
+- AC07 — PENDENTE para o novo head: mesma branch/PR #10, fora de draft conforme autorização explícita do proprietário, Checkpoint Delta PROPOSED, sem alteração do guard ou allowlist comercial, sem merge, deploy, promoção ou WEB-IMP-005. Reauditoria independente pendente.
 
 ## Riscos e parada
 
-Riscos restantes: leitor de tela e zoom real sem validação manual; V04 bloqueado por licença/autorizações de assets e aceite do render; auditor de export permanece heurístico e exige revisão independente; `noindex` não é controle de acesso; diferenças MIT/Apache entre inventários Windows/Ubuntu por um registro permanecem para reconciliação independente. Hashes locais comprovam integridade dos bytes, não permissões.
+Riscos restantes: leitor de tela e zoom real sem validação manual; V04 bloqueado por ausência de conteúdo comercial homologado para representar a referência e aceite visual do proprietário; auditor de export é estrutural e exige revisão independente; `noindex` não é controle de acesso; diferenças MIT/Apache entre inventários Windows/Ubuntu por um registro permanecem para reconciliação independente. Hashes comprovam integridade dos bytes, não aprovação comercial.
 
 ## Rollback
 

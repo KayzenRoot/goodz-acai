@@ -16,24 +16,6 @@ const visualStudies = [
   },
 ] as const
 
-const launchSteps = [
-  {
-    number: '1',
-    title: 'Conheça',
-    description: 'O conteúdo do cardápio será apresentado após validação.',
-  },
-  {
-    number: '2',
-    title: 'Escolha',
-    description: 'Composições, volumes e disponibilidade ainda não foram publicados.',
-  },
-  {
-    number: '3',
-    title: 'Acompanhe',
-    description: 'Os canais oficiais serão divulgados quando estiverem ativos.',
-  },
-] as const
-
 export default function HomePage() {
   return (
     <SiteShell>
@@ -100,22 +82,6 @@ export default function HomePage() {
           ))}
         </section>
 
-        <section aria-labelledby="categories-title" className="category-reference py-9 sm:py-12" id="categorias">
-          <div className="category-reference__heading mb-5 flex flex-col gap-2 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="m-0 text-xs font-black uppercase tracking-[0.16em] text-lime">Pré-lançamento</p>
-              <h2 className="m-0 mt-2 text-3xl font-black italic text-cream sm:text-4xl" id="categories-title">
-                Cardápio em preparação
-              </h2>
-            </div>
-          </div>
-          <div className="rounded-3xl border border-cream/20 bg-berry/30 px-5 py-6 text-center text-cream sm:px-8 sm:py-8">
-            <p className="m-0 text-sm font-bold leading-relaxed sm:text-base">
-              As informações sobre categorias e produtos ainda não estão disponíveis nesta prévia.
-            </p>
-          </div>
-        </section>
-
         <section aria-labelledby="about-title" className="about-panel grid rounded-3xl bg-cream text-deep-plum" id="sobre-goodz">
           <div className="about-panel__image-wrap overflow-hidden rounded-2xl bg-berry">
             <Image
@@ -140,31 +106,6 @@ export default function HomePage() {
             <li><span aria-hidden="true" className="about-panel__point-mark">◈</span><span>Identidade visual</span></li>
             <li><span aria-hidden="true" className="about-panel__point-mark">↗</span><span>Arte conceitual</span></li>
             <li><span aria-hidden="true" className="about-panel__point-mark">✳</span><span>Pré-lançamento</span></li>
-          </ul>
-        </section>
-
-        <section aria-labelledby="steps-title" className="order-preview py-8 sm:py-10" id="como-pedir">
-          <div className="order-preview__heading mb-5 grid gap-2 lg:mb-0">
-            <div>
-              <p className="m-0 text-xs font-black uppercase tracking-[0.16em] text-lime">Quando estiver disponível</p>
-              <h2 className="m-0 mt-2 text-3xl font-black italic text-cream sm:text-4xl" id="steps-title">
-                Como pedir
-              </h2>
-            </div>
-            <p className="m-0 max-w-2xl text-sm leading-relaxed text-cream/85 sm:text-base">
-              Etapas ilustrativas. Nenhum pedido ou canal de compra está ativo neste pré-lançamento.
-            </p>
-          </div>
-          <ul className="order-preview__steps m-0 grid list-none gap-3 p-0 md:grid-cols-3">
-            {launchSteps.map((step) => (
-              <li className="order-step flex items-start gap-3 rounded-2xl p-3 text-cream" key={step.number}>
-                <span className="order-step__number inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-lime font-black text-deep-plum">{step.number}</span>
-                <div>
-                  <h3 className="m-0 text-lg font-black sm:text-xl">{step.title}</h3>
-                  <p className="m-0 mt-2 text-sm leading-relaxed text-cream/85">{step.description}</p>
-                </div>
-              </li>
-            ))}
           </ul>
         </section>
 

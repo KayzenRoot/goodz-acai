@@ -6,9 +6,8 @@ type SiteFooterProps = {
 
 const footerLinks = [
   { href: '#inicio', label: 'Início' },
-  { href: '#categorias', label: 'Cardápio' },
+  { href: '#destaques', label: 'Destaques visuais' },
   { href: '#sobre-goodz', label: 'Sobre a GOODZ' },
-  { href: '#como-pedir', label: 'Como pedir' },
 ] as const
 
 export function SiteFooter({ minimalNavigation = false }: SiteFooterProps) {

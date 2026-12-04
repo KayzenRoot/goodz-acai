@@ -266,29 +266,22 @@ test('home is an institutional pre-launch shell with no commercial controls', as
   expect(destinations).toEqual([
     '#main-content',
     '#inicio',
-    '#categorias',
+    '#destaques',
     '#sobre-goodz',
-    '#como-pedir',
     '#inicio',
-    '#categorias',
+    '#destaques',
     '#sobre-goodz',
-    '#como-pedir',
   ])
-  await expect(page.getByRole('heading', { name: 'Cardápio em preparação' })).toBeVisible()
-  await expect(page.locator('#categorias')).toContainText(
-    'As informações sobre categorias e produtos ainda não estão disponíveis nesta prévia.',
-  )
-  await expect(page.locator('#categorias')).not.toContainText(
-    /Açaís|Copos especiais|Adicionais|Bebidas|Combos/u,
-  )
-  await expect(page.locator('#categorias a, #categorias button')).toHaveCount(0)
-  const launchNavigationLink = page
+  await expect(page.getByRole('link', { name: /Cardápio|Como pedir|Fazer pedido/u })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: /Cardápio|Como pedir/u })).toHaveCount(0)
+  await expect(page.getByText(/categorias e produtos ainda não estão disponíveis/u)).toHaveCount(0)
+  const visualNavigationLink = page
     .getByRole('navigation', { name: 'Navegação do rodapé' })
-    .getByRole('link', { name: 'Como pedir' })
-  await launchNavigationLink.focus()
+    .getByRole('link', { name: 'Destaques visuais' })
+  await visualNavigationLink.focus()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/#como-pedir$/)
-  await expect(page.getByRole('heading', { name: 'Como pedir' })).toBeInViewport()
+  await expect(page).toHaveURL(/#destaques$/)
+  await expect(page.getByRole('heading', { name: 'Destaques visuais' })).toBeInViewport()
   const unresolvedAnchors = await page.locator('a[href^="#"]').evaluateAll((links) =>
     links
       .map((link) => link.getAttribute('href')?.slice(1))
@@ -315,6 +308,21 @@ test('home is an institutional pre-launch shell with no commercial controls', as
   expect(heroStyles.backgroundImage).toBe('none')
   expect(Number.parseFloat(contentPadding)).toBeGreaterThan(0)
   expectQuiet(diagnostics)
+})
+
+test('PRE_LAUNCH omits catalogue, ordering and channel destinations', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.getByRole('link', { name: /Cardápio|Como pedir|Fazer pedido|WhatsApp|iFood|99Food/u })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: /Cardápio|Como pedir/u })).toHaveCount(0)
+  await expect(page.locator('#main-content')).not.toContainText(
+    /categoria|produto disponível|composição|alergênicos|SKU|volume|preço|pedido|canal de compra/iu,
+  )
+
+  const destinations = await page.locator('#main-content a').evaluateAll((links) =>
+    links.map((link) => link.getAttribute('href')),
+  )
+  expect(destinations).toEqual([])
 })
 
 test('layout reflows across the required viewports without horizontal overflow', async ({
@@ -502,13 +510,13 @@ test('mobile navigation closes after a section is selected', async ({
 
   const trigger = page.getByRole('button', { name: 'Abrir navegação' })
   const navigation = page.locator('#mobile-navigation')
-  const destination = page.getByRole('heading', { level: 2, name: 'Como pedir' })
+  const destination = page.getByRole('heading', { level: 2, name: 'A GOODZ AÇAÍ' })
 
   await trigger.click()
-  await navigation.getByRole('link', { name: 'Como pedir' }).focus()
+  await navigation.getByRole('link', { name: 'Sobre a GOODZ' }).focus()
   await page.keyboard.press('Enter')
 
-  await expect(page).toHaveURL(/#como-pedir$/)
+  await expect(page).toHaveURL(/#sobre-goodz$/)
   await expect(navigation).toBeHidden()
   await expect(page.getByRole('button', { name: 'Abrir navegação' })).toHaveAttribute(
     'aria-expanded',
@@ -643,9 +651,8 @@ test('institutional navigation works by keyboard and honors reduced motion', asy
   })
 
   for (const [index, name, href] of [
-    [1, 'Cardápio', '#categorias'],
+    [1, 'Destaques visuais', '#destaques'],
     [2, 'Sobre a GOODZ', '#sobre-goodz'],
-    [3, 'Como pedir', '#como-pedir'],
   ] as const) {
     await institutionalNavigation.getByRole('link', { name }).click()
     await page.mouse.move(0, 0)

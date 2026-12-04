@@ -96,10 +96,9 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-:root:not(:has(:is(#destaques, #categorias, #sobre-goodz, #como-pedir):target)) .site-header nav a[href='#inicio'],
-body:has(:is(#destaques, #categorias):target) .site-header nav a[href='#categorias'],
-body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'],
-body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
+:root:not(:has(:is(#destaques, #sobre-goodz):target)) .site-header nav a[href='#inicio'],
+body:has(#destaques:target) .site-header nav a[href='#destaques'],
+body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'] {
   text-decoration-color: var(--brand-lime);
   text-decoration-line: underline;
   text-decoration-thickness: 2px;
@@ -273,22 +272,6 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
   transform: scale(1.035);
 }
 
-@media (min-width: 64rem) {
-  .category-reference {
-    display: grid;
-    grid-template-columns: minmax(11rem, 0.8fr) minmax(0, 3fr);
-    align-items: center;
-    gap: 1.25rem;
-    padding-block: 1.5rem;
-  }
-
-  .category-reference__heading {
-    margin: 0;
-    align-items: flex-start;
-    flex-direction: column;
-  }
-}
-
 .about-panel {
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   align-items: center;
@@ -328,14 +311,6 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
   line-height: 1;
 }
 
-.order-step {
-  background: color-mix(in srgb, var(--brand-berry-purple) 28%, var(--brand-deep-plum));
-}
-
-.order-step__number {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-lime) 18%, transparent);
-}
-
 .site-footer {
   margin-inline: auto;
   max-width: 1400px;
@@ -361,12 +336,6 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
     padding-top: 0;
   }
 
-  .order-preview {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 3.2fr);
-    align-items: center;
-    gap: 1.25rem;
-  }
 }
 
 @media (max-width: 767px) {

@@ -31,18 +31,13 @@ export function SiteHeader({ minimalNavigation = false }: SiteHeaderProps) {
                 </a>
               </li>
               <li>
-                <a className="inline-flex min-h-11 items-center whitespace-nowrap text-cream underline-offset-8 hover:underline" href="#categorias">
-                  Cardápio
+                <a className="inline-flex min-h-11 items-center whitespace-nowrap text-cream underline-offset-8 hover:underline" href="#destaques">
+                  Destaques visuais
                 </a>
               </li>
               <li>
                 <a className="inline-flex min-h-11 items-center whitespace-nowrap text-cream underline-offset-8 hover:underline" href="#sobre-goodz">
                   Sobre a GOODZ
-                </a>
-              </li>
-              <li>
-                <a className="inline-flex min-h-11 items-center whitespace-nowrap text-cream underline-offset-8 hover:underline" href="#como-pedir">
-                  Como pedir
                 </a>
               </li>
             </ul>
