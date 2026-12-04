@@ -63,16 +63,9 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-.site-header nav a[href='#inicio'] {
-  text-decoration-color: var(--brand-lime);
-  text-decoration-line: underline;
-  text-decoration-thickness: 2px;
-}
-
-body:has(#como-pedir:target) .site-header nav a[href='#inicio'] {
-  text-decoration-line: none;
-}
-
+:root:not(:has(:is(#destaques, #sobre-goodz, #como-pedir):target)) .site-header nav a[href='#inicio'],
+body:has(#destaques:target) .site-header nav a[href='#destaques'],
+body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'],
 body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
   text-decoration-color: var(--brand-lime);
   text-decoration-line: underline;
@@ -119,6 +112,22 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
 
 .site-main {
   min-width: 0;
+}
+
+.urban-error {
+  display: grid;
+  min-height: clamp(24rem, 40vw, 34rem);
+  align-content: center;
+  justify-items: start;
+  gap: 1.25rem;
+  padding: clamp(1.5rem, 6vw, 5rem);
+  background: radial-gradient(ellipse at 90% 10%, var(--brand-berry-purple), transparent 72%),
+    var(--brand-deep-plum);
+}
+
+.urban-error__code {
+  font-size: clamp(5rem, 13vw, 10rem);
+  letter-spacing: -0.06em;
 }
 
 .urban-hero {

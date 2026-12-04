@@ -4,27 +4,25 @@ import { SiteShell } from '../components/site-shell'
 export default function NotFound() {
   return (
     <SiteShell minimalNavigation>
-      <main className="bg-berry text-cream" id="main-content" tabIndex={-1}>
-        <section className="mx-auto flex min-h-[30rem] max-w-7xl flex-col items-start justify-center gap-6 px-4 py-16 sm:min-h-[36rem] sm:px-6 sm:py-24">
-          <p className="m-0 text-sm font-bold uppercase tracking-[0.16em] text-lime">
-            GOODZ AÇAÍ
-          </p>
-          <h1 className="m-0 font-bold tracking-tight">
-            <span className="block text-8xl font-black italic leading-none tracking-tighter text-lime sm:text-9xl">
+      <main className="site-main mx-auto max-w-[1360px] px-3 py-5 sm:px-6 lg:px-8" id="main-content" tabIndex={-1}>
+        <section aria-labelledby="not-found-title" className="urban-error rounded-3xl text-cream">
+          <h1 className="m-0 font-black tracking-tight" id="not-found-title">
+            <span className="urban-error__code block italic leading-none text-lime">
               404
             </span>
-            <span className="mt-6 block text-4xl font-bold tracking-tight text-cream sm:text-6xl">
+            <span className="mt-4 block text-3xl leading-tight sm:text-5xl">
               Página não encontrada
             </span>
           </h1>
-          <p className="m-0 max-w-xl text-base leading-7 text-cream sm:text-lg">
-            O caminho solicitado não faz parte deste site.
+          <p className="m-0 max-w-lg text-base leading-relaxed text-cream sm:text-lg">
+            Confira o endereço ou volte à página inicial.
           </p>
           <Link
-            className="inline-flex min-h-12 items-center rounded-lg bg-lime px-4 py-3 font-semibold text-deep-plum underline-offset-4"
+            className="inline-flex min-h-12 items-center gap-3 rounded-full bg-lime px-6 py-3 font-bold text-deep-plum no-underline hover:bg-cream"
             href="/"
           >
             Voltar ao início
+            <span aria-hidden="true">→</span>
           </Link>
         </section>
       </main>
