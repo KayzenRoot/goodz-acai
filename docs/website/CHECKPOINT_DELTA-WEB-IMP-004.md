@@ -66,7 +66,7 @@ O pacote local e o JPEG correspondem aos bytes fixados no Work Order. CRC passou
 | Verificação | Esperado | Observado após correção |
 |---|---|---|
 | Link de salto — Home e 404 | Primeiro na ordem de Tab; alvo `main` recebe foco; Tab seguinte não retorna ao header | Playwright confere foco do destino e ausência de foco no header. |
-| Links Home — Início e Pré-lançamento | Todos focáveis, foco visível e âncora única válida | Percorridos com Tab e inspecionados por CSS computado e hit-test. |
+| Navegação Home — Início, Destaques visuais e Sobre a GOODZ | Links visíveis focáveis, foco visível e âncoras válidas; links do menu móvel fechado não entram na sequência | Percorridos com Tab; âncoras e estados do menu são cobertos pela suíte E2E. |
 | Links 404 — marca e Voltar ao início | Ordem de Tab coerente; retorno por Enter para `/` | Percorridos por teclado; navegação de retorno e Home conferidas. |
 | Anel em Berry | Cream externo ≥3:1 no fundo adjacente | Cream/Berry = 12,68:1; Deep Plum/Berry = 1,249:1 isoladamente (reprovado), por isso o indicador é duplo. |
 | Anel em Lime/Cream | Deep Plum interno ≥3:1 | Deep Plum/Lime = 15,57:1; Deep Plum/Cream = 15,83:1. Cream sozinho em Lime/Cream reprova. |
@@ -77,19 +77,19 @@ O pacote local e o JPEG correspondem aos bytes fixados no Work Order. CRC passou
 
 ## Evidência final e critérios
 
-O comentário de evidências anterior na [PR #10](https://github.com/KayzenRoot/goodz-acai/pull/10) e as 20 capturas do head 62df são históricos e não comprovam o candidato atual. Um Evidence Bundle vinculado ao novo head será publicado após validação local e CI; as capturas e seus bytes permanecem fora do Git público.
+O comentário de evidências anterior na [PR #10](https://github.com/KayzenRoot/goodz-acai/pull/10) e as 20 capturas do head 62df são históricos e não comprovam o candidato atual. O Evidence Bundle atualizado será anexado à PR com hashes dos manifestos e os resultados do CI do head final; capturas e seus bytes permanecem fora do Git público.
 
-- AC01 — PASS mantido: base e árvore autorizadas, 52/52 fingerprints, Work Order íntegro e preflight anterior documentado.
-- AC02 — PASS após execução dos testes: tokens oficiais; anel de foco medido; fallback local; nenhuma dependência nova.
-- AC03 — PASS automatizado para semântica, foco/teclado, retorno 404 e reflow; BLOCKED para zoom real e leitor de tela manuais.
-- AC04 — PENDENTE no novo head: PRE_LAUNCH fail-closed; somente dez assets institucionais autorizados; sem fixtures, produtos, categorias, pedidos, canais ou destinos externos; confirmar no export final e na matriz 24/24.
-- AC05 — BLOCKED para fechamento visual: o shell usa os assets institucionais autorizados e registra suas omissões, porém catálogo/canais da referência permanecem omitidos por falta de conteúdo homologado; aceite visual do proprietário e comparação final no head candidato são pendentes.
-- AC06 — PENDENTE: lint, typecheck, unit, export, E2E, audit, guard, builds A/B e CI precisam ser ligados ao novo head antes do fechamento.
-- AC07 — PENDENTE para o novo head: mesma branch/PR #10, fora de draft conforme autorização explícita do proprietário, Checkpoint Delta PROPOSED, sem alteração do guard ou allowlist comercial, sem merge, deploy, promoção ou WEB-IMP-005. Reauditoria independente pendente.
+- AC01 — PASS: base `b2212387ff50b47eaf390a18cb4fe55bbe0fddff`, árvore `c5e23b6b9418dd60f9eb20999933e32595d98cc9`, Context Lock 52/52, Work Order íntegro e preflight anterior preservado.
+- AC02 — PASS local: tokens oficiais, fallback tipográfico local, nenhuma dependência nova; contrastes medidos conforme a matriz acima.
+- AC03 — BLOCKED para fechamento completo: semântica, foco/teclado, 404 e reflow automatizados passaram; E2E cobre cinco larguras. Zoom real e leitor de tela não foram avaliados manualmente.
+- AC04 — PASS local: PRE_LAUNCH continua fail-closed, export fechado sem fixtures ou conteúdo comercial, e matriz automatizada preserva 24/24 combinações. O auditor do export e os hashes finais constarão no Evidence Bundle do head publicado.
+- AC05 — BLOCKED: o shell usa os dez assets institucionais autorizados e registra as omissões; catálogo e canais da referência seguem omitidos sem dados homologados. Comparação visual por viewport e aceite do proprietário ainda são gates de fechamento.
+- AC06 — BLOCKED até CI do head final: lint, typecheck, unit, E2E, audit, guard e builds A/B foram executados localmente no candidato anterior; a validação completa e os hashes vinculados ao head enviado serão registrados no Evidence Bundle da PR.
+- AC07 — PASS para os atos do executor: mesma branch e PR #10 aberta; está fora de draft conforme autorização expressa do proprietário; allowlist comercial vazia, Publication Guard preservado, Checkpoint Delta PROPOSED, sem site release, merge, deploy, promoção ou WEB-IMP-005. Assets institucionais foram publicados sob autorização expressa. Auditoria independente permanece pendente.
 
 ## Riscos e parada
 
-Riscos restantes: leitor de tela e zoom real sem validação manual; V04 bloqueado por ausência de conteúdo comercial homologado para representar a referência e aceite visual do proprietário; auditor de export é estrutural e exige revisão independente; `noindex` não é controle de acesso; diferenças MIT/Apache entre inventários Windows/Ubuntu por um registro permanecem para reconciliação independente. Hashes comprovam integridade dos bytes, não aprovação comercial.
+Riscos restantes: leitor de tela e zoom real sem validação manual; V04 bloqueado por ausência de conteúdo comercial homologado para representar a referência e aceite visual do proprietário; auditor de export é estrutural e exige revisão independente; `noindex` não é controle de acesso; divergência de um registro MIT/Apache entre inventários Windows/Ubuntu permanece para reconciliação. Hashes comprovam integridade dos bytes, não aprovação comercial.
 
 ## Rollback
 
