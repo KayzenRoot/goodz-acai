@@ -23,7 +23,6 @@ from typing import Iterable, Mapping
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWLIST_PATH = "docs/website/PUBLICATION_ALLOWLIST.json"
 INSTITUTIONAL_MANIFEST_PATH = "docs/website/INSTITUTIONAL_ASSET_MANIFEST.json"
-INSTITUTIONAL_RESERVED_NAMESPACES = ("public/brand/", "public/fonts/")
 WORKFLOW_PATH = ".github/workflows/docs-quality.yml"
 MAX_TEXT_BYTES = 1_000_000
 MAX_SVG_BYTES = 256_000
@@ -683,10 +682,8 @@ def validate_webp(data: bytes) -> list[str]:
 
 def _validate_plain_text(path: str, data: bytes, kind: str) -> tuple[str | None, list[str]]:
     errors: list[str] = []
-    if kind == "asset":
-        suffix = PurePosixPath(path).suffix.lower()
-        validator = validate_svg if suffix == ".svg" else validate_webp
-        return None, [_file_error(path, detail) for detail in validator(data)]
+    if kind == "asset" and PurePosixPath(path).suffix.lower() == ".webp":
+        return None, [_file_error(path, detail) for detail in validate_webp(data)]
     if len(data) > MAX_TEXT_BYTES:
         return None, [_file_error(path, "text exceeds the supported size limit")]
     if b"\x00" in data:
@@ -726,6 +723,8 @@ def _validate_plain_text(path: str, data: bytes, kind: str) -> tuple[str | None,
             tomllib.loads(text)
         except (ValueError, ModuleNotFoundError):
             errors.append(_file_error(path, "invalid TOML"))
+    elif kind == "asset":
+        errors.extend(_file_error(path, detail) for detail in validate_svg(data))
     return text, errors
 
 
@@ -1266,14 +1265,10 @@ def validate_institutional_manifest(
             not isinstance(path, str)
             or not _safe_path(path)
             or classify_path(path) != "asset"
-            or not path.startswith("public/brand/")
-            or PurePosixPath(path).suffix.lower() != ".webp"
+            or not re.fullmatch(r"public/brand/[a-z0-9][a-z0-9-]{0,63}\.webp", path)
         ):
             errors.append("institutional manifest path is unsafe or unsupported")
             continue
-        filename = path.rsplit("/", 1)[-1]
-        if filename.count(".") != 1 or filename.startswith("."):
-            errors.append(_file_error(path, "double or ambiguous institutional asset extension"))
         if path in entry_paths:
             errors.append(_file_error(path, "duplicate institutional manifest path"))
         entry_paths.add(path)
