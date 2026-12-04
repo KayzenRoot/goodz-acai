@@ -134,8 +134,8 @@ export default function HomePage() {
           </ul>
         </section>
 
-        <section aria-labelledby="about-title" className="about-panel grid overflow-hidden rounded-3xl bg-cream text-deep-plum md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)]" id="sobre-goodz">
-          <div className="about-panel__image-wrap min-h-64 overflow-hidden bg-berry md:min-h-[23rem]">
+        <section aria-labelledby="about-title" className="about-panel grid rounded-3xl bg-cream text-deep-plum" id="sobre-goodz">
+          <div className="about-panel__image-wrap overflow-hidden rounded-2xl bg-berry">
             <Image
               alt="Arte mural conceitual com a identidade visual GOODZ."
               className="about-panel__image block h-full w-full object-cover"
@@ -146,24 +146,23 @@ export default function HomePage() {
               width={1200}
             />
           </div>
-          <div className="about-panel__content flex flex-col justify-center p-6 sm:p-9 lg:p-12">
-            <p className="m-0 text-xs font-black uppercase tracking-[0.16em] text-berry">GOODZ AÇAÍ</p>
-            <h2 className="m-0 mt-3 text-3xl font-black italic sm:text-4xl" id="about-title">
-              Uma identidade urbana.
+          <div className="about-panel__content">
+            <h2 className="m-0 text-xl font-black leading-tight sm:text-3xl" id="about-title">
+              A GOODZ AÇAÍ
             </h2>
-            <p className="m-0 mt-5 max-w-xl text-base leading-relaxed sm:text-lg">
-              Esta apresentação visual reúne estudos da marca GOODZ Urban. O conteúdo institucional definitivo será publicado após validação.
+            <p className="m-0 mt-2 text-sm leading-relaxed sm:text-base">
+              A GOODZ Urban leva a energia da rua para a identidade da marca. Conheça os estudos visuais do pré-lançamento.
             </p>
-            <ul className="about-panel__points mt-6 grid list-none gap-3 p-0 sm:grid-cols-3">
-              <li><span aria-hidden="true" className="about-panel__point-mark">◈</span><span>Identidade visual</span></li>
-              <li><span aria-hidden="true" className="about-panel__point-mark">↗</span><span>Arte conceitual</span></li>
-              <li><span aria-hidden="true" className="about-panel__point-mark">✳</span><span>Pré-lançamento</span></li>
-            </ul>
           </div>
+          <ul className="about-panel__points m-0 grid list-none grid-cols-3 p-0">
+            <li><span aria-hidden="true" className="about-panel__point-mark">◈</span><span>Identidade visual</span></li>
+            <li><span aria-hidden="true" className="about-panel__point-mark">↗</span><span>Arte conceitual</span></li>
+            <li><span aria-hidden="true" className="about-panel__point-mark">✳</span><span>Pré-lançamento</span></li>
+          </ul>
         </section>
 
-        <section aria-labelledby="steps-title" className="order-preview py-10 sm:py-14" id="como-pedir">
-          <div className="order-preview__heading mb-6 grid gap-4 sm:mb-8 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:items-end">
+        <section aria-labelledby="steps-title" className="order-preview py-8 sm:py-10" id="como-pedir">
+          <div className="order-preview__heading mb-5 grid gap-2 lg:mb-0">
             <div>
               <p className="m-0 text-xs font-black uppercase tracking-[0.16em] text-lime">Quando estiver disponível</p>
               <h2 className="m-0 mt-2 text-3xl font-black italic text-cream sm:text-4xl" id="steps-title">
@@ -174,17 +173,17 @@ export default function HomePage() {
               Etapas ilustrativas. Nenhum pedido ou canal de compra está ativo neste pré-lançamento.
             </p>
           </div>
-          <div className="order-preview__steps grid gap-3 md:grid-cols-3 md:gap-5">
+          <ul className="order-preview__steps m-0 grid list-none gap-3 p-0 md:grid-cols-3">
             {launchSteps.map((step) => (
-              <article className="order-step flex items-start gap-4 rounded-2xl border border-cream/35 p-4 text-cream sm:p-5" key={step.number}>
-                <span aria-hidden="true" className="order-step__number inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-lime text-xl font-black text-deep-plum">{step.number}</span>
+              <li className="order-step flex items-start gap-3 rounded-2xl p-3 text-cream" key={step.number}>
+                <span className="order-step__number inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-lime font-black text-deep-plum">{step.number}</span>
                 <div>
                   <h3 className="m-0 text-lg font-black sm:text-xl">{step.title}</h3>
                   <p className="m-0 mt-2 text-sm leading-relaxed text-cream/85">{step.description}</p>
                 </div>
-              </article>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
       </main>

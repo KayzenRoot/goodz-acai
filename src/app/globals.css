@@ -285,21 +285,36 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
 }
 
 .about-panel {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  padding: clamp(0.75rem, 2vw, 1.5rem);
   box-shadow: 0 16px 40px rgb(12 3 16 / 20%);
 }
 
 .about-panel__image-wrap {
-  min-height: 18rem;
+  aspect-ratio: 1;
+}
+
+.about-panel__points {
+  grid-column: 1 / -1;
+  border-top: 1px solid color-mix(in srgb, var(--brand-berry-purple) 22%, transparent);
+  padding-top: 0.75rem;
 }
 
 .about-panel__points li {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  border-top: 1px solid color-mix(in srgb, var(--brand-berry-purple) 22%, transparent);
-  padding-top: 0.75rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-inline: 0.25rem;
   font-size: 0.8125rem;
   font-weight: 800;
+  text-align: center;
+}
+
+.about-panel__points li + li {
+  border-inline-start: 1px solid color-mix(in srgb, var(--brand-berry-purple) 22%, transparent);
 }
 
 .about-panel__point-mark {
@@ -309,7 +324,7 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
 }
 
 .order-step {
-  background: color-mix(in srgb, var(--brand-berry-purple) 44%, var(--brand-deep-plum));
+  background: color-mix(in srgb, var(--brand-berry-purple) 28%, var(--brand-deep-plum));
 }
 
 .order-step__number {
@@ -319,6 +334,34 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
 .site-footer {
   margin-inline: auto;
   max-width: 1400px;
+  background-image: linear-gradient(125deg, var(--brand-berry-purple), transparent 24%),
+    linear-gradient(305deg, var(--brand-berry-purple), transparent 24%);
+}
+
+@media (min-width: 40rem) {
+  .about-panel__image-wrap {
+    aspect-ratio: 2;
+  }
+}
+
+@media (min-width: 64rem) {
+  .about-panel {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.05fr) minmax(0, 1.2fr);
+  }
+
+  .about-panel__points {
+    grid-column: auto;
+    border-top: 0;
+    border-inline-start: 1px solid color-mix(in srgb, var(--brand-berry-purple) 22%, transparent);
+    padding-top: 0;
+  }
+
+  .order-preview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3.2fr);
+    align-items: center;
+    gap: 1.25rem;
+  }
 }
 
 @media (max-width: 767px) {
