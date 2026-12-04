@@ -49,6 +49,8 @@ O único SVG institucional admitido pelo contrato é `public/brand/goodz-wordmar
 
 O perfil Lato admite as quatro faces WOFF2 exatas já qualificadas em laboratório e o aviso original SIL OFL 1.1. O guard exige os cinco arquivos juntos, com paths, hashes fixos, manifesto e registros de autorização. Esse perfil não admite outros WOFF2. O auditor aceita referências aos quatro caminhos de fontes apenas em declarações CSS de fonte local e verifica o aviso de licença no export.
 
+O Next executa o guard com o Python do ambiente de CI ou do sistema, por caminho absoluto e fora do checkout. Em instalações locais fora do caminho padrão, configure `GOODZ_PYTHON` com o caminho absoluto do executável Python 3.12.
+
 A aprovação visual do pacote, pranchas, referência JPEG, masters, fotografias e fontes não substitui licença, autorização de publicação por Work Order ou allowlist. Mantenha os arquivos de origem fora do repositório público até a publicação específica ser aprovada.
 
 ## Verificação local e CI

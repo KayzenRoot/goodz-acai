@@ -726,6 +726,7 @@ test('Home and 404 links and controls have visible contrasting keyboard focus at
     for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(path)
+      await page.evaluate(async () => { await document.fonts.ready })
       const focusableElements = page.locator('a[href]:visible, button:visible')
       const expectedControls = await focusableElements.evaluateAll((elements) =>
         elements.map((element) => ({
@@ -736,12 +737,13 @@ test('Home and 404 links and controls have visible contrasting keyboard focus at
 
       for (const expectedControl of expectedControls) {
         await page.keyboard.press('Tab')
-        await page.waitForFunction(() => {
-          const active = document.activeElement
-          if (!active) return false
-          const bounds = active.getBoundingClientRect()
-          return bounds.top >= 0 && bounds.bottom <= window.innerHeight
-        })
+        await expect.poll(
+          async () => page.evaluate(() => {
+            const bounds = document.activeElement?.getBoundingClientRect()
+            return Boolean(bounds && bounds.top >= 0 && bounds.bottom <= window.innerHeight)
+          }),
+          { message: `Keyboard focus must be fully in view at ${path} ${width}px: ${expectedControl.href ?? expectedControl.tag}` },
+        ).toBe(true)
         const observation = await inspectFocusedControl(page)
         expect(observation.href).toBe(expectedControl.tag === 'A' ? expectedControl.href : null)
         expectVisibleFocus(observation)
