@@ -77,14 +77,14 @@ O pacote local e o JPEG correspondem aos bytes fixados no Work Order. CRC passou
 
 ## Evidência final e critérios
 
-O comentário de evidências anterior na [PR #10](https://github.com/KayzenRoot/goodz-acai/pull/10) e as 20 capturas do head 62df são históricos e não comprovam o candidato atual. O Evidence Bundle atualizado será anexado à PR com hashes dos manifestos e os resultados do CI do head final; capturas e seus bytes permanecem fora do Git público.
+O comentário de evidências anterior na [PR #10](https://github.com/KayzenRoot/goodz-acai/pull/10) e as 20 capturas do head 62df são históricos. O candidato técnico `d61c972bf5b163134742624d407ffbad79687d56` passou no [CI run 47412732984](https://github.com/KayzenRoot/goodz-acai/actions/runs/47412732984); o Evidence Bundle atualizado da PR registra o head final, os hashes dos manifestos e o run que validar esta revisão documental. Capturas e seus bytes permanecem fora do Git público.
 
 - AC01 — PASS: base `b2212387ff50b47eaf390a18cb4fe55bbe0fddff`, árvore `c5e23b6b9418dd60f9eb20999933e32595d98cc9`, Context Lock 52/52, Work Order íntegro e preflight anterior preservado.
 - AC02 — PASS local: tokens oficiais, fallback tipográfico local, nenhuma dependência nova; contrastes medidos conforme a matriz acima.
 - AC03 — BLOCKED para fechamento completo: semântica, foco/teclado, 404 e reflow automatizados passaram; E2E cobre cinco larguras. Zoom real e leitor de tela não foram avaliados manualmente.
 - AC04 — PASS local: PRE_LAUNCH continua fail-closed, export fechado sem fixtures ou conteúdo comercial, e matriz automatizada preserva 24/24 combinações. O auditor do export e os hashes finais constarão no Evidence Bundle do head publicado.
 - AC05 — BLOCKED: o shell usa os dez assets institucionais autorizados e registra as omissões; catálogo e canais da referência seguem omitidos sem dados homologados. Comparação visual por viewport e aceite do proprietário ainda são gates de fechamento.
-- AC06 — BLOCKED até CI do head final: lint, typecheck, unit, E2E, audit, guard e builds A/B foram executados localmente no candidato anterior; a validação completa e os hashes vinculados ao head enviado serão registrados no Evidence Bundle da PR.
+- AC06 — PASS para a implementação técnica no candidato `d61c972`: lint, typecheck, testes, export, E2E, auditoria, guard, builds A/B e OTS real passaram no CI run 47412732984. O commit desta atualização é documental; o Evidence Bundle da PR vincula os resultados e manifestos ao head final desta proposta.
 - AC07 — PASS para os atos do executor: mesma branch e PR #10 aberta; está fora de draft conforme autorização expressa do proprietário; allowlist comercial vazia, Publication Guard preservado, Checkpoint Delta PROPOSED, sem site release, merge, deploy, promoção ou WEB-IMP-005. Assets institucionais foram publicados sob autorização expressa. Auditoria independente permanece pendente.
 
 ## Riscos e parada
