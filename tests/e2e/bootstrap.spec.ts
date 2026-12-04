@@ -390,6 +390,16 @@ test('layout reflows across the required viewports without horizontal overflow',
     if (width < 768) {
       await expect(desktopNavigation).toBeHidden()
       await expect(mobileTrigger).toBeVisible()
+      const mobileHero = await page.locator('#inicio').evaluate((hero) => {
+        const content = hero.querySelector('.urban-hero__content')
+        const image = hero.querySelector('.urban-hero__image')
+        if (!content || !image) throw new Error('Hero content or image is missing')
+        const { bottom } = content.getBoundingClientRect()
+        const { top, height } = image.getBoundingClientRect()
+        return { contentBottom: bottom, imageTop: top, imageHeight: height }
+      })
+      expect(mobileHero.imageTop).toBeGreaterThanOrEqual(mobileHero.contentBottom - 1)
+      expect(mobileHero.imageHeight).toBeGreaterThan(0)
       const triggerBounds = await mobileTrigger.boundingBox()
       expect(triggerBounds?.width).toBeGreaterThanOrEqual(44)
       expect(triggerBounds?.height).toBeGreaterThanOrEqual(44)

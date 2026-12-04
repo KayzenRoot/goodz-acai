@@ -172,6 +172,20 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
   text-wrap: balance;
 }
 
+.urban-hero__title .text-lime {
+  position: relative;
+}
+
+.urban-hero__title .text-lime::after {
+  position: absolute;
+  inset: auto 7% -0.13em 9%;
+  height: 0.12em;
+  border-radius: 65% 55% 40% 35%;
+  background: currentColor;
+  transform: rotate(-4deg);
+  content: '';
+}
+
 .urban-hero__notice {
   color: var(--brand-cream);
   text-shadow: 0 1px 10px rgb(20 5 26 / 45%);
@@ -230,8 +244,9 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
   display: flex;
   min-height: 5.25rem;
   align-items: center;
+  flex-direction: column;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.35rem;
   border: 1px solid color-mix(in srgb, var(--brand-cream) 70%, transparent);
   border-radius: var(--radius-16);
   color: var(--brand-cream);
@@ -251,6 +266,22 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
 .category-tile__symbol {
   font-size: 1.35rem;
   line-height: 1;
+}
+
+@media (min-width: 64rem) {
+  .category-reference {
+    display: grid;
+    grid-template-columns: minmax(11rem, 0.8fr) minmax(0, 3fr);
+    align-items: center;
+    gap: 1.25rem;
+    padding-block: 1.5rem;
+  }
+
+  .category-reference__heading {
+    margin: 0;
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 
 .about-panel {
@@ -292,27 +323,38 @@ body:has(#como-pedir:target) .site-header nav a[href='#como-pedir'] {
 
 @media (max-width: 767px) {
   .urban-hero {
-    min-height: 32rem;
-    align-items: flex-start;
+    min-height: 0;
+    flex-direction: column;
+    align-items: stretch;
+    background: radial-gradient(ellipse at 70% 25%, var(--brand-berry-purple), var(--brand-deep-plum) 72%);
   }
 
-  .urban-hero::before {
-    background: linear-gradient(90deg, rgb(20 5 26 / 92%) 0%, rgb(37 16 46 / 70%) 60%, rgb(37 16 46 / 35%) 100%);
+  .urban-hero::before,
+  .urban-hero::after,
+  .urban-hero__accent {
+    display: none;
   }
 
   .urban-hero__image {
-    object-position: 62% center;
+    position: static;
+    order: 1;
+    height: auto;
+    aspect-ratio: 1.4;
+    object-position: 68% center;
   }
 
   .urban-hero__content {
-    padding-top: 3rem;
+    padding-block: 2rem 1.25rem;
   }
 
   .category-tile {
-    min-height: 4.5rem;
-    gap: 0.5rem;
+    min-height: 4.25rem;
     font-size: 0.75rem;
     padding: 0.625rem;
+  }
+
+  .category-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .visual-showcase {
