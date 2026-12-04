@@ -36,6 +36,7 @@ GUARD_DISTINCTIVE_PATTERNS = tuple(
 
 LOCAL_BUILD_ID = "web-imp-002-local"
 FIXTURE_MARKERS_PATH = ROOT / "tests" / "export-fixture-markers.json"
+INSTITUTIONAL_MANIFEST_PATH = ROOT / publication_guard.INSTITUTIONAL_MANIFEST_PATH
 try:
     FIXTURE_MARKERS = json.loads(FIXTURE_MARKERS_PATH.read_text(encoding="utf-8"))
 except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
@@ -80,6 +81,33 @@ TEST_FIXTURE_MARKERS = tuple(sorted(set(_flatten_marker_values(FIXTURE_MARKERS))
 TEST_ONLY_SENTINELS = (FIXTURE_MARKERS["sentinel"],)
 if len(TEST_FIXTURE_MARKERS) < 10:
     raise RuntimeError("test-only export marker inventory is unexpectedly small")
+
+
+def _institutional_asset_exports() -> dict[str, dict[str, object]]:
+    try:
+        payload = json.loads(INSTITUTIONAL_MANIFEST_PATH.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise RuntimeError("institutional asset manifest is unavailable") from error
+    if not isinstance(payload, dict) or set(payload) != {"schema_version", "entries"} or payload.get("schema_version") != 1:
+        raise RuntimeError("institutional asset manifest is invalid")
+    entries = payload.get("entries")
+    if not isinstance(entries, list):
+        raise RuntimeError("institutional asset entries are invalid")
+    result: dict[str, dict[str, object]] = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
+            raise RuntimeError("institutional asset entry is invalid")
+        source_path = entry["path"]
+        if publication_guard.institutional_asset_type(source_path) is None:
+            raise RuntimeError("institutional asset path is outside the approved namespace")
+        export_path = source_path.removeprefix("public/")
+        if export_path in result:
+            raise RuntimeError("institutional asset path is duplicated")
+        result[export_path] = entry
+    return result
+
+
+INSTITUTIONAL_ASSET_EXPORTS = _institutional_asset_exports()
 CHUNK_NAME = re.compile(r"\A[a-z0-9][a-z0-9_-]{0,127}\.(?:js|css)\Z")
 COMMIT_SHA = re.compile(r"\A[a-fA-F0-9]{40}\Z")
 SOURCE_MAP_REFERENCE = re.compile(r"sourceMappingURL\s*=", re.IGNORECASE)
@@ -88,6 +116,17 @@ INLINE_JS_SECRET_ASSIGNMENT = re.compile(
     r"\s*[:=]\s*(?:\"[^\"\\]{12,}\"|'[^'\\]{12,}'|`[^`\\]{12,}`)"
 )
 CSS_RESOURCE_SYNTAX = re.compile(r"@import\b|url\s*\(", re.IGNORECASE)
+CSS_FONT_FACE = re.compile(r"@font-face\s*\{([^{}]*)\}", re.IGNORECASE)
+CSS_WOFF2_SOURCE = re.compile(
+    r"""url\(\s*(["']?)(/fonts/LatoLatin-(?:Regular|Bold|Black|BlackItalic)\.woff2)\1\s*\)"""
+    r"""\s*format\(\s*(["']?)woff2\3\s*\)"""
+)
+CSS_LATO_STYLES = {
+    "fonts/LatoLatin-Regular.woff2": ("400", "normal"),
+    "fonts/LatoLatin-Bold.woff2": ("700", "normal"),
+    "fonts/LatoLatin-Black.woff2": ("900", "normal"),
+    "fonts/LatoLatin-BlackItalic.woff2": ("900", "italic"),
+}
 WINDOWS_LOCAL_PATH = re.compile(
     r"(?:^|[\"'=\s(,;])[A-Z]:[\\/](?=[^\\/\s\"'])", re.IGNORECASE
 )
@@ -136,7 +175,33 @@ ROUTE_LAYOUTS = (
 ROOT_DIRS = frozenset({"_next", "_not-found"})
 STATIC_DIRS = frozenset({"_next/static", "_next/static/chunks"})
 ALLOWED_HTML_TAGS = frozenset(
-    {"html", "head", "body", "meta", "link", "script", "title", "div", "main", "section", "p", "h1", "a"}
+    {
+        "html",
+        "head",
+        "body",
+        "meta",
+        "link",
+        "script",
+        "title",
+        "div",
+        "header",
+        "nav",
+        "main",
+        "section",
+        "footer",
+        "button",
+        "ul",
+        "li",
+        "p",
+        "h1",
+        "h2",
+        "span",
+        "a",
+        "img",
+        "article",
+        "h3",
+        "br",
+    }
 )
 ALLOWED_HTML_ATTRIBUTES = {
     "html": frozenset({"lang"}),
@@ -146,17 +211,33 @@ ALLOWED_HTML_ATTRIBUTES = {
     "link": frozenset({"rel", "href", "as", "data-precedence", "fetchpriority"}),
     "script": frozenset({"async", "id", "nomodule", "src"}),
     "title": frozenset(),
-    "div": frozenset({"hidden"}),
-    "main": frozenset({"class"}),
-    "section": frozenset({"class"}),
+    "div": frozenset({"hidden", "class"}),
+    "header": frozenset({"class"}),
+    "nav": frozenset({"aria-label", "class", "hidden", "id"}),
+    "button": frozenset({"aria-controls", "aria-expanded", "aria-label", "class", "type"}),
+    "main": frozenset({"class", "id", "tabindex"}),
+    "section": frozenset({"class", "id", "aria-labelledby"}),
+    "footer": frozenset({"class"}),
+    "ul": frozenset({"class"}),
+    "li": frozenset({"class"}),
     "p": frozenset({"class"}),
-    "h1": frozenset({"class"}),
+    "h1": frozenset({"class", "id"}),
+    "h2": frozenset({"class", "id"}),
+    "span": frozenset({"aria-hidden", "class"}),
     "a": frozenset({"class", "href"}),
+    "img": frozenset(
+        {"alt", "class", "data-nimg", "decoding", "height", "loading", "src", "style", "width"}
+    ),
+    "article": frozenset({"class"}),
+    "h3": frozenset({"class", "id"}),
+    "br": frozenset(),
 }
 URL_ATTRIBUTES = frozenset(
     {"href", "src", "srcset", "action", "formaction", "data", "poster", "xlink:href"}
 )
 CHUNK_URL_PREFIX = "_next/static/chunks/"
+HTML_ID = re.compile(r"\A[A-Za-z_][A-Za-z0-9_:.-]{0,127}\Z")
+HTML_FRAGMENT = re.compile(r"\A#[A-Za-z][A-Za-z0-9_-]{0,63}\Z")
 
 
 def _expected_build_id() -> str | None:
@@ -172,6 +253,7 @@ def _fixed_files(
     build_id: str, route_files: frozenset[str] = ROUTE_LAYOUTS[0][0]
 ) -> frozenset[str]:
     files = set(ROOT_FILES | ROUTE_FILES | route_files)
+    files.update(INSTITUTIONAL_ASSET_EXPORTS)
     files.update(
         f"_next/static/{build_id}/{name}" for name in STATIC_MANIFEST_FILES
     )
@@ -181,7 +263,7 @@ def _fixed_files(
 def _expected_directories(
     build_id: str, route_directories: frozenset[str] = ROUTE_LAYOUTS[0][1]
 ) -> frozenset[str]:
-    return frozenset(
+    directories = (
         ROOT_DIRS
         | STATIC_DIRS
         | {
@@ -190,6 +272,8 @@ def _expected_directories(
         }
         | route_directories
     )
+    directories = directories | {path.split("/", 1)[0] for path in INSTITUTIONAL_ASSET_EXPORTS}
+    return frozenset(directories)
 
 
 def _closed_layouts(build_id: str) -> tuple[tuple[frozenset[str], frozenset[str]], ...]:
@@ -255,6 +339,13 @@ class ExportHtmlAudit(HTMLParser):
         self.has_canonical = False
         self.tags: set[str] = set()
         self.referenced_files: set[str] = set()
+        self.ids: list[str] = []
+        self.id_tags: dict[str, str] = {}
+        self.hidden_ids: set[str] = set()
+        self.local_fragments: list[str] = []
+        self.label_references: list[str] = []
+        self.control_references: list[tuple[str, bool]] = []
+        self.referenced_assets: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         normalized_tag = tag.lower()
@@ -271,6 +362,65 @@ class ExportHtmlAudit(HTMLParser):
         attributes = {name.lower(): value or "" for name, value in attrs}
         if any(name not in (allowed_attributes or ()) for name in names):
             self.errors.add("HTML contains an unapproved attribute")
+        if "style" in attributes and not (
+            normalized_tag == "img" and attributes["style"] == "color:transparent"
+        ):
+            self.errors.add("HTML contains an unapproved attribute")
+        if "tabindex" in attributes and not (
+            normalized_tag == "main"
+            and attributes.get("id") == "main-content"
+            and attributes["tabindex"] == "-1"
+        ):
+            self.errors.add("HTML contains an unapproved focus target")
+
+        if "id" in attributes:
+            element_id = attributes["id"]
+            if not HTML_ID.fullmatch(element_id):
+                self.errors.add("HTML contains an invalid fragment target")
+            else:
+                self.ids.append(element_id)
+                self.id_tags[element_id] = normalized_tag
+                if normalized_tag == "nav" and "hidden" in attributes:
+                    self.hidden_ids.add(element_id)
+
+        if normalized_tag == "nav" and "hidden" in attributes:
+            if attributes["hidden"] not in {"", "hidden"}:
+                self.errors.add("HTML contains an invalid hidden state")
+
+        if normalized_tag == "span" and "aria-hidden" in attributes:
+            if attributes["aria-hidden"] != "true":
+                self.errors.add("HTML contains an invalid decorative accessibility state")
+
+        if normalized_tag == "button":
+            if attributes.get("type") != "button":
+                self.errors.add("HTML contains an unapproved button type")
+            if not attributes.get("aria-label", "").strip():
+                self.errors.add("HTML contains an unnamed disclosure button")
+            expanded = attributes.get("aria-expanded", "")
+            if expanded not in {"true", "false"}:
+                self.errors.add("HTML contains an invalid disclosure state")
+            controlled_id = attributes.get("aria-controls", "")
+            if not HTML_ID.fullmatch(controlled_id):
+                self.errors.add("HTML contains an invalid accessible control reference")
+            else:
+                self.control_references.append((controlled_id, expanded == "true"))
+
+        if normalized_tag == "img":
+            if "alt" not in attributes or not re.fullmatch(r"[1-9][0-9]{0,4}", attributes.get("width", "")) or not re.fullmatch(
+                r"[1-9][0-9]{0,4}", attributes.get("height", "")
+            ):
+                self.errors.add("HTML image is missing bounded alternative text or dimensions")
+            if attributes.get("data-nimg") != "1" or attributes.get("decoding") not in {"async", "sync", "auto"}:
+                self.errors.add("HTML image does not match the approved static image contract")
+            if attributes.get("loading") not in {"lazy", "eager"}:
+                self.errors.add("HTML image has an unapproved loading mode")
+
+        if "aria-labelledby" in attributes:
+            labels = attributes["aria-labelledby"].split()
+            if not labels or any(not HTML_ID.fullmatch(label) for label in labels):
+                self.errors.add("HTML contains an invalid accessible label reference")
+            else:
+                self.label_references.extend(labels)
 
         if normalized_tag == "meta" and attributes.get("name", "").lower() == "robots":
             directives = [
@@ -283,10 +433,7 @@ class ExportHtmlAudit(HTMLParser):
         if normalized_tag == "link" and "canonical" in attributes.get("rel", "").lower().split():
             self.has_canonical = True
 
-        if normalized_tag == "a" and (
-            "href" not in attributes
-            or self.page_name not in {"404.html", "_not-found.html"}
-        ):
+        if normalized_tag == "a" and "href" not in attributes:
             self.errors.add("HTML contains an unapproved destination")
         if normalized_tag == "link" and not attributes.get("href"):
             self.errors.add("HTML contains an unapproved destination")
@@ -309,9 +456,22 @@ class ExportHtmlAudit(HTMLParser):
         except ValueError:
             return False
         if parsed.scheme or parsed.netloc or parsed.query or parsed.fragment:
+            if tag == "a" and attribute == "href" and HTML_FRAGMENT.fullmatch(value):
+                self.local_fragments.append(value[1:])
+                return True
             return False
         if tag == "a" and attribute == "href":
-            return value == "/"
+            if value == "/" and self.page_name in {"404.html", "_not-found.html"}:
+                return True
+            return False
+        if tag == "img" and attribute == "src":
+            if not value.startswith("/") or value.startswith("//"):
+                return False
+            path = parsed.path[1:]
+            if path not in self.exported_files or path not in INSTITUTIONAL_ASSET_EXPORTS or not path.startswith("brand/"):
+                return False
+            self.referenced_assets.add(path)
+            return True
         if tag not in {"link", "script"} or attribute not in {"href", "src"}:
             return False
         if not value.startswith("/") or value.startswith("//"):
@@ -332,6 +492,10 @@ class ExportHtmlAudit(HTMLParser):
                     or (relation == {"modulepreload"} and not attributes.get("as"))
                 ):
                     return False
+            elif path in INSTITUTIONAL_ASSET_EXPORTS and path.startswith("brand/") and relation == {"preload"}:
+                if attributes.get("as", "").lower() != "image":
+                    return False
+                return True
             else:
                 return False
         elif not path.endswith(".js"):
@@ -391,6 +555,39 @@ def _read_manifest_target(path: Path) -> bool:
     if path.exists() and (path.is_symlink() or not path.is_file()):
         return False
     return True
+
+
+def _audit_css_assets(text: str) -> tuple[set[str], bool]:
+    assets: set[str] = set()
+    invalid = False
+
+    def remove_font_resource(match: re.Match[str]) -> str:
+        nonlocal invalid
+        declarations = [value.partition(":") for value in match[1].split(";") if value.strip()]
+        descriptors = {name.strip(): value.strip() for name, _, value in declarations}
+        source = CSS_WOFF2_SOURCE.fullmatch(descriptors.get("src", ""))
+        if source is None:
+            return match[0]
+        path = source[2].removeprefix("/")
+        weight, style = CSS_LATO_STYLES[path]
+        if (
+            path not in INSTITUTIONAL_ASSET_EXPORTS
+            or path in assets
+            or len(declarations) != 5
+            or descriptors != {
+                "font-family": "Lato",
+                "src": source[0],
+                "font-weight": weight,
+                "font-style": style,
+                "font-display": "swap",
+            }
+        ):
+            invalid = True
+        assets.add(path)
+        return ""
+
+    remainder = CSS_FONT_FACE.sub(remove_font_resource, text)
+    return assets, invalid or bool(CSS_RESOURCE_SYNTAX.search(remainder))
 
 
 def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
@@ -461,12 +658,29 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
 
     exported_files = frozenset(actual_files)
     referenced_chunks: set[str] = set()
+    referenced_assets: set[str] = set()
     for relative in sorted(actual_files):
         path = root / PurePosixPath(relative)
         try:
             content = path.read_bytes()
+        except OSError:
+            errors.append("export files must be readable")
+            continue
+
+        if relative in INSTITUTIONAL_ASSET_EXPORTS:
+            entry = INSTITUTIONAL_ASSET_EXPORTS[relative]
+            if len(content) != entry.get("size_bytes") or hashlib.sha256(content).hexdigest() != entry.get("sha256"):
+                errors.append("exported institutional asset does not match its approved bytes")
+            errors.extend(
+                f"exported institutional asset failed structural validation: {detail}"
+                for detail in publication_guard.validate_institutional_asset_bytes("public/" + relative, content)
+            )
+            manifest.append((relative, len(content), hashlib.sha256(content).hexdigest()))
+            continue
+
+        try:
             text = content.decode("utf-8")
-        except (OSError, UnicodeDecodeError):
+        except UnicodeDecodeError:
             errors.append("export files must be readable UTF-8 text")
             continue
 
@@ -490,11 +704,28 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
             except (AssertionError, ValueError):
                 errors.append("HTML could not be parsed safely")
             errors.extend(html_audit.errors)
+            if len(html_audit.ids) != len(set(html_audit.ids)):
+                errors.append("HTML contains ambiguous duplicate fragment targets")
+            if any(target not in html_audit.ids for target in html_audit.local_fragments):
+                errors.append("HTML contains an unapproved URL destination")
+            if any(target not in html_audit.ids for target in html_audit.label_references):
+                errors.append("HTML contains an unresolved accessible label reference")
+            controlled_ids = [target for target, _ in html_audit.control_references]
+            if len(controlled_ids) != len(set(controlled_ids)):
+                errors.append("HTML contains ambiguous accessible control references")
+            for target, expanded in html_audit.control_references:
+                if target not in html_audit.ids:
+                    errors.append("HTML contains an unresolved accessible control reference")
+                elif html_audit.id_tags.get(target) != "nav":
+                    errors.append("HTML accessible controls must reference navigation")
+                elif expanded == (target in html_audit.hidden_ids):
+                    errors.append("HTML disclosure state does not match its controlled navigation")
             if not {"html", "head", "body", "title"}.issubset(html_audit.tags):
                 errors.append("HTML is missing required document structure")
             referenced_chunks.update(
                 path for path in html_audit.referenced_files if _is_expected_chunk(path)
             )
+            referenced_assets.update(html_audit.referenced_assets)
             directives = [value for group in html_audit.robots for value in group]
             if (
                 not html_audit.robots
@@ -504,13 +735,19 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
                 errors.append("HTML robots directives are missing or contradictory")
             if html_audit.has_canonical:
                 errors.append("HTML canonical metadata is not allowed")
-        elif suffix == ".css" and CSS_RESOURCE_SYNTAX.search(text):
-            errors.append("CSS contains an unapproved resource reference")
+        elif suffix == ".css":
+            css_assets, invalid = _audit_css_assets(text)
+            referenced_assets.update(css_assets)
+            if invalid:
+                errors.append("CSS contains an unapproved resource reference")
 
         manifest.append((relative, len(content), hashlib.sha256(content).hexdigest()))
 
     if referenced_chunks != chunk_files:
         errors.append("export contains unreferenced or missing static chunks")
+    license_notice = publication_guard.LATO_LICENSE_PATH.removeprefix("public/")
+    if referenced_assets != set(INSTITUTIONAL_ASSET_EXPORTS) - {license_notice}:
+        errors.append("export contains unreferenced or missing institutional assets")
 
     return sorted(set(errors)), manifest
 
@@ -518,7 +755,9 @@ def inspect_export(root: Path) -> tuple[list[str], list[tuple[str, int, str]]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", default="out")
-    parser.add_argument("--manifest", type=Path)
+    evidence = parser.add_mutually_exclusive_group()
+    evidence.add_argument("--manifest", type=Path)
+    evidence.add_argument("--verify-manifest", type=Path, help="compare audited bytes with an existing release manifest")
     args = parser.parse_args()
 
     root = Path(args.directory)
@@ -527,6 +766,10 @@ def main() -> int:
 
     if args.manifest is not None and not _read_manifest_target(args.manifest):
         parser.error("manifest output must be a regular file outside the repository")
+    if args.verify_manifest is not None and (
+        not _read_manifest_target(args.verify_manifest) or not args.verify_manifest.is_file()
+    ):
+        parser.error("expected manifest must be an existing regular file outside the repository")
 
     errors, manifest = inspect_export(root)
     if errors:
@@ -538,7 +781,18 @@ def main() -> int:
     lines.extend(f"{path}\t{size}\t{digest}" for path, size, digest in manifest)
     manifest_text = "\n".join(lines) + "\n"
 
-    if args.manifest is None:
+    if args.verify_manifest is not None:
+        expected = manifest_text.encode("utf-8")
+        try:
+            with args.verify_manifest.open("rb") as manifest_file:
+                matches = manifest_file.read(len(expected) + 1) == expected
+        except OSError:
+            matches = False
+        if not matches:
+            print("STATIC_EXPORT_AUDIT: FAIL release manifest does not match audited bytes", file=sys.stderr)
+            return 1
+        print(f"STATIC_EXPORT_AUDIT: verified manifest sha256={hashlib.sha256(expected).hexdigest()}")
+    elif args.manifest is None:
         sys.stdout.write(manifest_text)
     else:
         try:

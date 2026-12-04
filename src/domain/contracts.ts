@@ -186,6 +186,50 @@ export const PublicationAllowlistSchema = z
   })
 export type PublicationAllowlist = z.infer<typeof PublicationAllowlistSchema>
 
+export const InstitutionalAssetManifestSchema = z
+  .object({
+    schema_version: z.literal(1),
+    entries: z
+      .array(
+        z
+          .object({
+            path: z.string().regex(/^public\/(?:brand\/(?:goodz-wordmark\.svg|[a-z0-9][a-z0-9-]{0,63}\.webp)|fonts\/(?:OFL\.txt|LatoLatin-(?:Regular|Bold|Black|BlackItalic)\.woff2))$/u),
+            type: z.enum(['image/webp', 'image/svg+xml', 'font/woff2', 'text/plain']),
+            size_bytes: z.number().int().positive().max(750_000),
+            sha256: PublicationRecordSha256Schema,
+            origin: PublicationMetadataTextSchema,
+            license: PublicationMetadataTextSchema,
+            metadata_review: MetadataReviewReferenceSchema,
+            purpose: PublicationMetadataTextSchema,
+            authorization: PublicationAuthorizationReferenceSchema,
+          })
+          .strict()
+          .refine(({ path, type, size_bytes }) => {
+            if (path.endsWith('.svg')) return type === 'image/svg+xml' && size_bytes <= 256_000
+            if (path.endsWith('.woff2')) return type === 'font/woff2' && size_bytes <= 64_000
+            if (path.endsWith('.txt')) return type === 'text/plain' && size_bytes <= 64_000
+            return type === 'image/webp'
+          }),
+      )
+      .max(32),
+  })
+  .strict()
+  .superRefine((manifest, context) => {
+    const paths = new Set<string>()
+    const hashes = new Set<string>()
+    for (const [index, entry] of manifest.entries.entries()) {
+      if (paths.has(entry.path) || hashes.has(entry.sha256)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['entries', index],
+          message: 'duplicate institutional asset',
+        })
+      }
+      paths.add(entry.path)
+      hashes.add(entry.sha256)
+    }
+  })
+
 const NominalVolumeSchema = z.union([
   z.literal(300),
   z.literal(500),

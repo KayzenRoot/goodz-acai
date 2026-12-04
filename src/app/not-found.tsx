@@ -1,25 +1,31 @@
 import Link from 'next/link'
+import { SiteShell } from '../components/site-shell'
 
 export default function NotFound() {
   return (
-    <main className="min-h-screen bg-page px-6 py-12 text-ink sm:px-10">
-      <section className="mx-auto flex min-h-[calc(100vh-6rem)] max-w-3xl flex-col justify-center gap-6 rounded-2xl border border-line bg-panel p-8 shadow-sm sm:p-12">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-muted">
-          Ambiente técnico
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          Página não encontrada
-        </h1>
-        <p className="max-w-xl text-base leading-7 text-muted">
-          O caminho solicitado não faz parte deste ambiente de desenvolvimento.
-        </p>
-        <Link
-          className="w-fit rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink underline underline-offset-4"
-          href="/"
-        >
-          Voltar ao início
-        </Link>
-      </section>
-    </main>
+    <SiteShell minimalNavigation>
+      <main className="site-main mx-auto max-w-[1360px] px-3 py-5 sm:px-6 lg:px-8" id="main-content" tabIndex={-1}>
+        <section aria-labelledby="not-found-title" className="urban-error rounded-3xl text-cream">
+          <h1 className="m-0 font-black tracking-tight" id="not-found-title">
+            <span className="urban-error__code block italic leading-none text-lime">
+              404
+            </span>
+            <span className="mt-4 block text-3xl leading-tight sm:text-5xl">
+              Página não encontrada
+            </span>
+          </h1>
+          <p className="m-0 max-w-lg text-base leading-relaxed text-cream sm:text-lg">
+            Confira o endereço ou volte à página inicial.
+          </p>
+          <Link
+            className="inline-flex min-h-12 items-center gap-3 rounded-full bg-lime px-6 py-3 font-bold text-deep-plum no-underline hover:bg-cream"
+            href="/"
+          >
+            Voltar ao início
+            <span aria-hidden="true">→</span>
+          </Link>
+        </section>
+      </main>
+    </SiteShell>
   )
 }

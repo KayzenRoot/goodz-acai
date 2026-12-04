@@ -14,9 +14,9 @@ O guard usa uma lista explícita de documentos públicos existentes, arquivos de
 | Software futuro | `src/` com `.py`, `.js`, `.jsx`, `.ts`, `.tsx` ou `.css`; paths aceitos não autorizam um incremento sem Work Order aplicável |
 | Configuração futura | Nomes exatos conhecidos para package, lockfiles, TypeScript, Next.js, CSS, lint, teste e toolchain Python |
 | CI | Apenas `.github/workflows/docs-quality.yml`, Actions fixadas por SHA, permissões mínimas e sem credenciais persistentes |
-| Assets públicos | Apenas `public/**/*.svg` listado no manifesto, tipo real validado e dentro dos limites abaixo |
+| Assets públicos | SVG comercial pela allowlist. O manifesto institucional cobre WebP em `public/brand/`, a marca em `public/brand/goodz-wordmark.svg` e a distribuição Lato exata em `public/fonts/` |
 
-Qualquer outro path, extensão, arquivo binário, nome ambíguo, symlink ou submodule é rejeitado. Conteúdo é validado por UTF-8, limites de tamanho, padrões de segredo/dados privados, verificação de links e controles específicos do tipo. Uma extensão permitida nunca é suficiente para aprovar o conteúdo. Não são aceitos arquivos de ambiente, arquivos comerciais, originais, planilhas, documentos, archives, fontes binárias, imagens raster ou formatos ainda sem validador estrutural.
+Qualquer outro path, extensão, arquivo binário, nome ambíguo, symlink ou submodule é rejeitado. Conteúdo é validado por UTF-8, limites de tamanho, padrões de segredo/dados privados, verificação de links e controles específicos do tipo. Uma extensão permitida nunca é suficiente para aprovar o conteúdo. O perfil Lato definido abaixo é a única exceção para fontes binárias; arquivos de ambiente, dados comerciais, originais, planilhas, documentos e archives permanecem vedados.
 
 `tests/export-fixture-markers.json` é a única configuração JSON versionada permitida em `tests/`: contém marcadores sintéticos compartilhados pelos testes e pelo auditor do export. Nenhum outro JSON em `tests/` é aceito; fixtures e conteúdos sintéticos adicionais são montados em memória ou em temporários durante os testes.
 
@@ -39,9 +39,17 @@ Todos os registros de revisão e autorização ficam exclusivamente em `docs/web
 
 O registro referenciado deve conter a âncora e a declaração do mesmo path e hash. Entradas duplicadas, incompletas, órfãs, com bytes diferentes, hash repetido, tipo disfarçado ou campo desconhecido falham. O guard valida consistência e integridade do registro, mas o texto e o hash não autenticam a autorização humana. Antes do merge de qualquer asset, um auditor independente do executor e o proprietário devem conferir a autorização e o diff no head efetivo. Se o proprietário for autor da PR, seu aceite explícito é separado da review formal; nenhuma conta adicional ou aprovação automática é exigida por esta política. Qualquer novo commit invalida essa conferência e exige revalidação no head atualizado.
 
-O único tipo atualmente suportado é SVG UTF-8 de até 256.000 bytes. O parser XML aceita somente `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline` e `polygon`, e atributos de apresentação explicitamente listados no guard. DTD, entidades, scripts, `foreignObject`, handlers de evento, estilos, referências externas, `url(...)`, namespaces adicionais e texto são rejeitados. Outros formatos continuam bloqueados até um Work Order implementar e testar seu validador real.
+Assets da allowlist comercial continuam limitados a SVG UTF-8 de até 256.000 bytes. O parser XML aceita somente `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline` e `polygon`, e atributos de apresentação explicitamente listados no guard. DTD, entidades, scripts, `foreignObject`, handlers de evento, estilos, referências externas, `url(...)`, namespaces adicionais e texto são rejeitados.
+
+O manifesto institucional separado admite WebP estático em `public/brand/`, até 750.000 bytes, 2.400 pixels por dimensão e 4.000.000 pixels totais. O contêiner RIFF, tamanho, chunks, frame único, metadados proibidos, dimensões e coerência de alpha são verificados pelo guard; o navegador Chromium decodifica os arquivos em E2E. Apenas VP8, VP8L e a sequência de alpha suportada são aceitos; animação, EXIF/XMP/ICC, chunks desconhecidos, imagens disfarçadas e extensões ambíguas falham. Cada byte deve corresponder a entrada exata e registros de revisão/autorização no `DECISIONS_LEDGER.md`.
 
 Os valores SVG também obedecem gramática fechada: cores hexadecimais ou `none`, números decimais limitados, geometrias e transformações enumeradas. Percentuais, notação exponencial, CSS arbitrário, valores textuais livres e atributos não reconhecidos são rejeitados.
+
+O único SVG institucional admitido pelo contrato é `public/brand/goodz-wordmark.svg`. Ele usa o mesmo limite e o mesmo parser SVG, além da verificação de hash, metadados e autorização do manifesto institucional. O tipo suportado, isoladamente, não autoriza incluir o arquivo.
+
+O perfil Lato admite as quatro faces WOFF2 exatas já qualificadas em laboratório e o aviso original SIL OFL 1.1. O guard exige os cinco arquivos juntos, com paths, hashes fixos, manifesto e registros de autorização. Esse perfil não admite outros WOFF2. O auditor aceita referências aos quatro caminhos de fontes apenas em declarações CSS de fonte local e verifica o aviso de licença no export.
+
+O Next executa o guard com o Python do ambiente de CI ou do sistema, por caminho absoluto e fora do checkout. Em instalações locais fora do caminho padrão, configure `GOODZ_PYTHON` com o caminho absoluto do executável Python 3.12.
 
 A aprovação visual do pacote, pranchas, referência JPEG, masters, fotografias e fontes não substitui licença, autorização de publicação por Work Order ou allowlist. Mantenha os arquivos de origem fora do repositório público até a publicação específica ser aprovada.
 

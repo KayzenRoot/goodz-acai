@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import os
 import tempfile
 import unittest
@@ -9,12 +10,21 @@ from unittest.mock import patch
 import audit_static_export as audit
 
 
+def synthetic_webp() -> bytes:
+    image = b"\x2f" + (0).to_bytes(4, "little")
+    chunk = b"VP8L" + len(image).to_bytes(4, "little") + image + b"\x00"
+    body = b"WEBP" + chunk
+    return b"RIFF" + len(body).to_bytes(4, "little") + body
+
+
 class StaticExportAuditTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary_directory = tempfile.TemporaryDirectory()
         self.root = Path(self.temporary_directory.name)
         self.original_export_root = audit.EXPORT_ROOT
         self.original_link_check = audit._entry_is_link_or_reparse
+        self.original_institutional_assets = audit.INSTITUTIONAL_ASSET_EXPORTS
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {}
         self.build_id = "a" * 40
         self.environment = patch.dict(os.environ, {"SOURCE_COMMIT": self.build_id})
         self.environment.start()
@@ -50,6 +60,7 @@ class StaticExportAuditTests(unittest.TestCase):
     def tearDown(self) -> None:
         audit.EXPORT_ROOT = self.original_export_root
         audit._entry_is_link_or_reparse = self.original_link_check
+        audit.INSTITUTIONAL_ASSET_EXPORTS = self.original_institutional_assets
         self.environment.stop()
         self.temporary_directory.cleanup()
 
@@ -57,6 +68,12 @@ class StaticExportAuditTests(unittest.TestCase):
         path = self.root / Path(*name.split("/"))
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
+        return path
+
+    def _write_binary(self, name: str, content: bytes) -> Path:
+        path = self.root / Path(*name.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
         return path
 
     def _write_html(self, name: str, body: str = "Technical fixture") -> None:
@@ -80,6 +97,108 @@ class StaticExportAuditTests(unittest.TestCase):
 
         self.assertEqual(errors, [])
         self.assertEqual(len(manifest), 16)
+
+    def test_accepts_semantic_shell_and_unique_local_navigation_targets(self) -> None:
+        self._write_html(
+            "index.html",
+            '<a href="#main-content">Skip</a>'
+            '<header><nav aria-label="Institutional navigation"><ul><li>Home</li></ul></nav></header>'
+            '<main id="main-content"><section id="launch" aria-labelledby="launch-title">'
+            '<h2 id="launch-title"><span class="accent">Launch</span></h2>'
+            '</section></main><footer></footer>',
+        )
+
+        self.assertEqual(self._errors(), [])
+
+    def test_accepts_closed_accessible_mobile_navigation_disclosure(self) -> None:
+        self._write_html(
+            "index.html",
+            '<button type="button" aria-label="Abrir navegação" '
+            'aria-expanded="false" aria-controls="mobile-navigation">'
+            '<span aria-hidden="true" class="site-menu-icon"></span></button>'
+            '<nav id="mobile-navigation" aria-label="Navegação institucional" hidden>'
+            '<a href="#inicio">Início</a></nav><section id="inicio"></section>',
+        )
+
+        self.assertEqual(self._errors(), [])
+
+    def test_rejects_malformed_mobile_navigation_disclosure_controls(self) -> None:
+        button_prefix = '<nav id="mobile-navigation" aria-label="Navegação institucional" hidden></nav>'
+        malformed_buttons = (
+            '<button type="submit" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="mobile-navigation"></button>',
+            '<button type="button" aria-expanded="false" aria-controls="mobile-navigation"></button>',
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="maybe" '
+            'aria-controls="mobile-navigation"></button>',
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="bad id"></button>',
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="mobile-navigation" onclick="openMenu()"></button>',
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="mobile-navigation"><span aria-hidden="false"></span></button>',
+        )
+
+        for button in malformed_buttons:
+            with self.subTest(button=button):
+                self._write_html("index.html", button + button_prefix)
+                self.assertNotEqual(self._errors(), [])
+
+    def test_rejects_unresolved_wrong_type_and_mismatched_disclosure_targets(self) -> None:
+        invalid_controls = (
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="missing-navigation"></button>',
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="target"></button><section id="target" hidden></section>',
+            '<button type="button" aria-label="Abrir navegação" aria-expanded="false" '
+            'aria-controls="target"></button><nav id="target" '
+            'aria-label="Navegação institucional"></nav>',
+            '<button type="button" aria-label="Fechar navegação" aria-expanded="true" '
+            'aria-controls="target"></button><nav id="target" '
+            'aria-label="Navegação institucional" hidden></nav>',
+        )
+
+        for markup in invalid_controls:
+            with self.subTest(markup=markup):
+                self._write_html("index.html", markup)
+                self.assertNotEqual(self._errors(), [])
+
+    def test_allows_only_programmatic_focus_on_the_main_content_target(self) -> None:
+        self._write_html(
+            "index.html",
+            '<a href="#main-content">Skip</a><main id="main-content" tabindex="-1">Main</main>',
+        )
+        self.assertEqual(self._errors(), [])
+
+        for markup in (
+            '<main id="main-content" tabindex="0">Main</main>',
+            '<main id="other" tabindex="-1">Main</main>',
+            '<nav tabindex="-1">Navigation</nav>',
+        ):
+            with self.subTest(markup=markup):
+                self._write_html("index.html", markup)
+                self.assertTrue(
+                    any("unapproved focus target" in error for error in self._errors())
+                )
+
+    def test_rejects_missing_or_ambiguous_local_navigation_targets(self) -> None:
+        self._write_html("index.html", '<a href="#missing">Skip</a>')
+        self.assertTrue(any("unapproved URL destination" in error for error in self._errors()))
+
+        self._write_html(
+            "index.html",
+            '<a href="#section">Skip</a><section id="section"></section><p id="section">Duplicate</p>',
+        )
+        self.assertTrue(
+            any("ambiguous duplicate fragment targets" in error for error in self._errors())
+        )
+
+        self._write_html(
+            "index.html",
+            '<section aria-labelledby="missing-title"></section>',
+        )
+        self.assertTrue(
+            any("unresolved accessible label reference" in error for error in self._errors())
+        )
 
     def test_accepts_linux_flattened_not_found_payload(self) -> None:
         windows_payload = self.root / "_not-found" / "__next._not-found" / "__PAGE__.txt"
@@ -148,6 +267,101 @@ class StaticExportAuditTests(unittest.TestCase):
 
         self.assertTrue(any("unexpected file" in error for error in self._errors()))
 
+    def test_accepts_only_a_manifested_local_svg_wordmark(self) -> None:
+        relative = "brand/goodz-wordmark.svg"
+        content = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><path d="M0 0 L2 2"/></svg>'
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {
+            relative: {"size_bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}
+        }
+        self._write_binary(relative, content)
+        self._write_html(
+            "index.html",
+            '<main id="main-content"><img alt="GOODZ AÇAÍ" data-nimg="1" decoding="async" loading="eager" '
+            'src="/brand/goodz-wordmark.svg" style="color:transparent" width="2" height="2"></main>',
+        )
+        self.assertEqual(self._errors(), [])
+        self._write_binary(relative, content.replace(b"<path", b"<script").replace(b"d=", b"data="))
+        self.assertTrue(any("structural validation" in error for error in self._errors()))
+
+    def test_css_references_only_manifested_local_lato_sources(self) -> None:
+        path = "fonts/LatoLatin-Regular.woff2"
+        face = (
+            '@font-face{font-family:Lato;src:url(/fonts/LatoLatin-Regular.woff2)format("woff2");'
+            'font-weight:400;font-style:normal;font-display:swap}'
+        )
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {path: {}}
+        self.assertEqual(audit._audit_css_assets(face), ({path}, False))
+        for css in (
+            face + "div{background:url(https://example.invalid/source)}",
+            face.replace("Regular", "Bold"),
+            face.replace('format("woff2")', 'format("woff")'),
+            face.replace("font-family:Lato", "font-family:url(/unexpected)"),
+            '@import "/fonts/LatoLatin-Regular.woff2";' + face,
+        ):
+            with self.subTest(css=css):
+                self.assertTrue(audit._audit_css_assets(css)[1])
+
+    def test_accepts_only_a_manifested_local_webp_image(self) -> None:
+        content = synthetic_webp()
+        relative = "brand/synthetic.webp"
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {
+            relative: {"size_bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}
+        }
+        self._write_binary(relative, content)
+        self._write_html(
+            "index.html",
+            '<main id="main-content"><img alt="Arte conceitual" class="visual" '
+            'data-nimg="1" decoding="async" height="1" loading="lazy" '
+            'src="/brand/synthetic.webp" style="color:transparent" width="1"></main>',
+        )
+        page = self.root / "index.html"
+        html = page.read_text(encoding="utf-8")
+        page.write_text(
+            html.replace(
+                "<title>Synthetic technical page</title>",
+                '<link rel="preload" as="image" href="/brand/synthetic.webp">'
+                "<title>Synthetic technical page</title>",
+            ),
+            encoding="utf-8",
+        )
+
+        errors, manifest = audit.inspect_export(self.root)
+
+        self.assertEqual(errors, [])
+        self.assertIn(relative, {path for path, _, _ in manifest})
+
+    def test_rejects_unmanifested_or_hash_mismatched_webp(self) -> None:
+        relative = "brand/synthetic.webp"
+        content = synthetic_webp()
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {
+            relative: {"size_bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}
+        }
+        self._write_binary(relative, content + b"\x00")
+        self.assertTrue(any("does not match its approved bytes" in error for error in self._errors()))
+
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {}
+        self._write_binary("brand/unmanifested.webp", content)
+        self.assertTrue(any("unexpected file" in error for error in self._errors()))
+
+    def test_rejects_external_and_unnamed_image_destinations(self) -> None:
+        content = synthetic_webp()
+        relative = "brand/synthetic.webp"
+        audit.INSTITUTIONAL_ASSET_EXPORTS = {
+            relative: {"size_bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}
+        }
+        self._write_binary(relative, content)
+        for markup in (
+            '<img alt="External" class="visual" data-nimg="1" decoding="async" '
+            'height="1" loading="lazy" src="https://example.invalid/image.webp" width="1">',
+            '<img class="visual" data-nimg="1" decoding="async" height="1" loading="lazy" '
+            'src="/brand/synthetic.webp" width="1">',
+            '<img alt="Styled" class="visual" data-nimg="1" decoding="async" height="1" '
+            'loading="lazy" src="/brand/synthetic.webp" style="background:url(https://example.invalid)" width="1">',
+        ):
+            with self.subTest(markup=markup):
+                self._write_html("index.html", markup)
+                self.assertTrue(self._errors())
+
     def test_rejects_symbolic_links(self) -> None:
         candidate = self.root / "_next" / "static" / "chunks" / "linked.js"
         target = self.root / "_next" / "static" / "chunks" / "runtime-fixture.js"
@@ -199,7 +413,7 @@ class StaticExportAuditTests(unittest.TestCase):
     def test_rejects_homepage_cta_destination(self) -> None:
         self._write_html("index.html", '<a href="/">Order now</a>')
 
-        self.assertTrue(any("unapproved destination" in error for error in self._errors()))
+        self.assertTrue(any("unapproved URL destination" in error for error in self._errors()))
 
     def test_rejects_resource_element_with_path_type_mismatch(self) -> None:
         page = self.root / "index.html"

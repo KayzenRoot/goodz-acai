@@ -28,4 +28,18 @@ Estado: APPROVED VISUAL REFERENCE pelo proprietário em 28/11/2026; PUBLICATION 
 
 IDs VL-A13/14 acrescentados para rastreabilidade documental, sem renumerar os anteriores. O manifesto interno identifica caminhos, origem, dimensão e hashes reais. Priorizar WebP e SVG autorizados; nenhum arquivo de fonte binária incluído. Lato é aproximação aprovada, não identificação exata da fonte do JPEG. Baloo 2 permanece referência do manual. Fontes devem ser obtidas de origem oficial com licença e hash no preflight; não importar fontes deste pacote.
 
-Não copiar o ZIP, pranchas, arquivos de evidência, masters não liberados ou fixtures ao artefato público. Importar somente arquivos selecionados por allowlist após WEB-IMP-001 e autorização do Work Order correspondente. Nenhum dado privado ou acesso ao arquivo empresarial no CI. Imagens são representações geradas, não fotos reais de produto homologado ou loja existente. A aparência aceita não autoriza receitas, preços, ingredientes, oferta ou operação. Revisar conteúdo editorial e mapeamento de slots com as fontes empresariais; novos desvios visuais relevantes exigem aceite.
+## WebP conceituais autorizados para a página institucional
+
+Em 04/12/2026, o proprietário autorizou a exibição dos cinco arquivos abaixo, preservados byte a byte do pacote original, exclusivamente na página GOODZ Urban em PRE_LAUNCH. `INSTITUTIONAL_ASSET_MANIFEST.json` contém size/hash e referências hash-bound aos registros do `DECISIONS_LEDGER.md`; o validador aceita somente esses caminhos registrados. As imagens são conceituais e não homologam produto, composição, ingredientes, oferta ou disponibilidade. A allowlist comercial permanece vazia.
+
+| Arquivo público | Bytes | SHA-256 | Dimensões | Uso |
+|---|---:|---|---:|---|
+| `public/brand/goodz-urban-hero.webp` | 212632 | `3b7e977b08702ef9761bec0ec4b076aa644806c18bccb862f5db8994aff285ed` | 1440×810 | Hero conceitual |
+| `public/brand/goodz-visual-one.webp` | 53142 | `7b6578fa21f279ee837e4f15c45c5e22e21993e3b23018a122f0243a0b56934a` | 510×510 | Estudo visual 1 |
+| `public/brand/goodz-visual-two.webp` | 54610 | `13544e6fdcce3c43b5ff66ed5b1d290cbf128128a7bf057b1a2a708165f55a03` | 510×510 | Estudo visual 2 |
+| `public/brand/goodz-visual-three.webp` | 52932 | `ebfe75ad8b7b88feb991f41a02a0ce9fd4b5a2bf07ab4c21a189d460b3e498f1` | 510×510 | Estudo visual 3 |
+| `public/brand/goodz-urban-wall.webp` | 212084 | `f733057e4c1180840d9d8a016ee6ed4e052d632ca1d0feeda5e5dd1ce17bb68f` | 1200×600 | Mural conceitual |
+
+Esta autorização é restrita aos cinco hashes acima. Não libera o restante do pacote, logo mestre, fotos, ícones, fontes, dados de catálogo ou outros formatos.
+
+Não copiar o ZIP, pranchas, arquivos de evidência, masters não liberados ou fixtures ao artefato público. Publicar cada asset somente pelo manifesto institucional ou, quando comercial, pela allowlist comercial, sempre com autorização do Work Order correspondente. Nenhum dado privado ou acesso ao arquivo empresarial no CI. As imagens são representações conceituais, não fotos de produtos homologados ou de loja existente. A aparência aceita não autoriza receitas, preços, ingredientes, oferta ou operação. Revisar conteúdo editorial e mapeamento de slots com as fontes empresariais; novos desvios visuais relevantes exigem aceite.

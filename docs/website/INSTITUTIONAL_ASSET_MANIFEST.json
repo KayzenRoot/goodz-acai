@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "path": "public/brand/goodz-urban-hero.webp",
+      "type": "image/webp",
+      "size_bytes": 212632,
+      "sha256": "3b7e977b08702ef9761bec0ec4b076aa644806c18bccb862f5db8994aff285ed",
+      "origin": "GOODZ Urban Digital Asset Pack v1.0; arquivo conceitual selecionado e autorizado pelo proprietário.",
+      "license": "Autorização expressa do proprietário para exibição institucional destes bytes no site GOODZ em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-goodz-urban-hero",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      },
+      "purpose": "Hero urbano conceitual; não representa produto, composição, ingrediente, oferta ou disponibilidade.",
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-goodz-urban-hero",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      }
+    },
+    {
+      "path": "public/brand/goodz-visual-one.webp",
+      "type": "image/webp",
+      "size_bytes": 53142,
+      "sha256": "7b6578fa21f279ee837e4f15c45c5e22e21993e3b23018a122f0243a0b56934a",
+      "origin": "GOODZ Urban Digital Asset Pack v1.0; arquivo conceitual selecionado e autorizado pelo proprietário.",
+      "license": "Autorização expressa do proprietário para exibição institucional destes bytes no site GOODZ em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-goodz-visual-one",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      },
+      "purpose": "Estudo visual conceitual 1; não representa produto, composição, ingrediente, oferta ou disponibilidade.",
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-goodz-visual-one",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      }
+    },
+    {
+      "path": "public/brand/goodz-visual-two.webp",
+      "type": "image/webp",
+      "size_bytes": 54610,
+      "sha256": "13544e6fdcce3c43b5ff66ed5b1d290cbf128128a7bf057b1a2a708165f55a03",
+      "origin": "GOODZ Urban Digital Asset Pack v1.0; arquivo conceitual selecionado e autorizado pelo proprietário.",
+      "license": "Autorização expressa do proprietário para exibição institucional destes bytes no site GOODZ em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-goodz-visual-two",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      },
+      "purpose": "Estudo visual conceitual 2; não representa produto, composição, ingrediente, oferta ou disponibilidade.",
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-goodz-visual-two",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      }
+    },
+    {
+      "path": "public/brand/goodz-visual-three.webp",
+      "type": "image/webp",
+      "size_bytes": 52932,
+      "sha256": "ebfe75ad8b7b88feb991f41a02a0ce9fd4b5a2bf07ab4c21a189d460b3e498f1",
+      "origin": "GOODZ Urban Digital Asset Pack v1.0; arquivo conceitual selecionado e autorizado pelo proprietário.",
+      "license": "Autorização expressa do proprietário para exibição institucional destes bytes no site GOODZ em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-goodz-visual-three",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      },
+      "purpose": "Estudo visual conceitual 3; não representa produto, composição, ingrediente, oferta ou disponibilidade.",
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-goodz-visual-three",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      }
+    },
+    {
+      "path": "public/brand/goodz-urban-wall.webp",
+      "type": "image/webp",
+      "size_bytes": 212084,
+      "sha256": "f733057e4c1180840d9d8a016ee6ed4e052d632ca1d0feeda5e5dd1ce17bb68f",
+      "origin": "GOODZ Urban Digital Asset Pack v1.0; arquivo conceitual selecionado e autorizado pelo proprietário.",
+      "license": "Autorização expressa do proprietário para exibição institucional destes bytes no site GOODZ em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-goodz-urban-wall",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      },
+      "purpose": "Mural institucional conceitual; não representa produto, composição, ingrediente, oferta ou disponibilidade.",
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-goodz-urban-wall",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      }
+    },
+    {
+      "path": "public/brand/goodz-wordmark.svg",
+      "type": "image/svg+xml",
+      "size_bytes": 18189,
+      "sha256": "987d30b0ef9232fa111250f4e86e431c2c54a3bd0a887ec52ce9b44b857547ab",
+      "origin": "Derivativo geométrico do master empilhado negativo do GOODZ Urban Digital Asset Pack v1.0.",
+      "license": "Autorização expressa do titular para exibição institucional em PRE_LAUNCH.",
+      "purpose": "Assinatura visual institucional.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-goodz-wordmark",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      },
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-goodz-wordmark",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      }
+    },
+    {
+      "path": "public/fonts/LatoLatin-Regular.woff2",
+      "type": "font/woff2",
+      "size_bytes": 43760,
+      "sha256": "ddd4ef7f97f4361b60841d59753218a57134b0f99f5b46a9612234f1c2733ab0",
+      "origin": "Distribuição web oficial Lato2OFLWeb.",
+      "license": "SIL Open Font License 1.1, aviso original preservado.",
+      "purpose": "Tipografia institucional Lato em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-latolatin-regular",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      },
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-latolatin-regular",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      }
+    },
+    {
+      "path": "public/fonts/LatoLatin-Bold.woff2",
+      "type": "font/woff2",
+      "size_bytes": 44380,
+      "sha256": "276401632a998400be8a5895038f4f72d3760d3c3d6aaf3cf445d109cb9d1540",
+      "origin": "Distribuição web oficial Lato2OFLWeb.",
+      "license": "SIL Open Font License 1.1, aviso original preservado.",
+      "purpose": "Tipografia institucional Lato em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-latolatin-bold",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      },
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-latolatin-bold",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      }
+    },
+    {
+      "path": "public/fonts/LatoLatin-Black.woff2",
+      "type": "font/woff2",
+      "size_bytes": 43456,
+      "sha256": "e2c997abb38ede2240d957b57a3216882e8416b1f757f26b92128a8875e00e73",
+      "origin": "Distribuição web oficial Lato2OFLWeb.",
+      "license": "SIL Open Font License 1.1, aviso original preservado.",
+      "purpose": "Tipografia institucional Lato em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-latolatin-black",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      },
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-latolatin-black",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      }
+    },
+    {
+      "path": "public/fonts/LatoLatin-BlackItalic.woff2",
+      "type": "font/woff2",
+      "size_bytes": 44316,
+      "sha256": "cc2a117b21b3c376a97a1f7b0d6558f2e9becbe8c6b0a4fcb38437ce4b96e5bf",
+      "origin": "Distribuição web oficial Lato2OFLWeb.",
+      "license": "SIL Open Font License 1.1, aviso original preservado.",
+      "purpose": "Tipografia institucional Lato em PRE_LAUNCH.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-latolatin-blackitalic",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      },
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-latolatin-blackitalic",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      }
+    },
+    {
+      "path": "public/fonts/OFL.txt",
+      "type": "text/plain",
+      "size_bytes": 4494,
+      "sha256": "bac163b7ef3044511d80804165ff7ca3df6677da83ed32f21fa6c17041d6fa28",
+      "origin": "Distribuição web oficial Lato2OFLWeb.",
+      "license": "SIL Open Font License 1.1, aviso original preservado.",
+      "purpose": "Licença e atribuição da tipografia.",
+      "metadata_review": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-metadata-review-ofl",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      },
+      "authorization": {
+        "reference": "docs/website/DECISIONS_LEDGER.md#asset-publication-authorization-ofl",
+        "sha256": "41fc8073c5d39b2e0c8d1a5ce589917304ed24d74c3c1b5b851c40efe6f47bdb"
+      }
+    }
+  ]
+}

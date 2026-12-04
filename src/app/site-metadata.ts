@@ -14,7 +14,7 @@ export function parseSiteMetadata(input: unknown): SiteMetadata {
 }
 
 export const siteMetadata = parseSiteMetadata({
-  title: 'GOODZ DIGITAL — ambiente técnico',
+  title: 'GOODZ AÇAÍ — pré-lançamento',
   description:
-    'Ambiente de desenvolvimento técnico. Não apresenta catálogo nem operação comercial.',
+    'Site em pré-lançamento. Informações comerciais ainda não estão disponíveis.',
 })

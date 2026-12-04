@@ -22,9 +22,22 @@ from typing import Iterable, Mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWLIST_PATH = "docs/website/PUBLICATION_ALLOWLIST.json"
+INSTITUTIONAL_MANIFEST_PATH = "docs/website/INSTITUTIONAL_ASSET_MANIFEST.json"
+INSTITUTIONAL_WORDMARK_PATH = "public/brand/goodz-wordmark.svg"
+LATO_LICENSE_PATH = "public/fonts/OFL.txt"
+LATO_RELEASE_FILES = {
+    "public/fonts/LatoLatin-Regular.woff2": "ddd4ef7f97f4361b60841d59753218a57134b0f99f5b46a9612234f1c2733ab0",
+    "public/fonts/LatoLatin-Bold.woff2": "276401632a998400be8a5895038f4f72d3760d3c3d6aaf3cf445d109cb9d1540",
+    "public/fonts/LatoLatin-Black.woff2": "e2c997abb38ede2240d957b57a3216882e8416b1f757f26b92128a8875e00e73",
+    "public/fonts/LatoLatin-BlackItalic.woff2": "cc2a117b21b3c376a97a1f7b0d6558f2e9becbe8c6b0a4fcb38437ce4b96e5bf",
+    LATO_LICENSE_PATH: "bac163b7ef3044511d80804165ff7ca3df6677da83ed32f21fa6c17041d6fa28",
+}
 WORKFLOW_PATH = ".github/workflows/docs-quality.yml"
 MAX_TEXT_BYTES = 1_000_000
 MAX_SVG_BYTES = 256_000
+MAX_WEBP_BYTES = 750_000
+MAX_WEBP_DIMENSION = 2_400
+MAX_WEBP_PIXELS = 4_000_000
 
 REQUIRED_BASE = (
     "README.md",
@@ -159,7 +172,10 @@ ALLOWED_MARKDOWN = frozenset(
 )
 
 KNOWN_JSON = frozenset(
-    {"package.json", "tsconfig.json", ALLOWLIST_PATH, "tests/export-fixture-markers.json"}
+    {
+        "package.json", "tsconfig.json", ALLOWLIST_PATH,
+        INSTITUTIONAL_MANIFEST_PATH, "tests/export-fixture-markers.json",
+    }
 )
 KNOWN_YAML = frozenset({"pnpm-lock.yaml", "pnpm-workspace.yaml"})
 KNOWN_TOML = frozenset({"pyproject.toml", "ruff.toml"})
@@ -350,13 +366,15 @@ def classify_path(path: str) -> str | None:
         return "workflow"
     if path == "scripts/validate_source_pack.py":
         return "python"
+    if path in LATO_RELEASE_FILES:
+        return "asset"
     parts = path.split("/")
     suffix = PurePosixPath(path).suffix.lower()
     if len(parts) >= 2 and parts[0] == "src" and suffix in ALLOWED_SOURCE_SUFFIXES:
         return "source"
     if len(parts) >= 2 and parts[0] == "tests" and suffix in ALLOWED_SOURCE_SUFFIXES:
         return "source"
-    if len(parts) >= 2 and parts[0] == "public" and suffix == ".svg":
+    if len(parts) >= 2 and parts[0] == "public" and suffix in {".svg", ".webp"}:
         return "asset"
     return None
 
@@ -566,8 +584,119 @@ def validate_svg(data: bytes) -> list[str]:
     return sorted(set(errors))
 
 
+def validate_webp(data: bytes) -> list[str]:
+    """Accept only bounded, static WebP containers with a single image frame."""
+    errors: list[str] = []
+    if not data or len(data) > MAX_WEBP_BYTES:
+        return ["WebP size is outside the supported limit"]
+    if len(data) < 20 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+        return ["invalid WebP RIFF signature"]
+    if int.from_bytes(data[4:8], "little") != len(data) - 8:
+        return ["WebP RIFF length does not match the file"]
+
+    chunks: list[tuple[bytes, bytes]] = []
+    offset = 12
+    while offset < len(data):
+        if offset + 8 > len(data):
+            errors.append("WebP chunk header is truncated")
+            break
+        tag = data[offset : offset + 4]
+        chunk_size = int.from_bytes(data[offset + 4 : offset + 8], "little")
+        body_start = offset + 8
+        body_end = body_start + chunk_size
+        padded_end = body_end + (chunk_size & 1)
+        if body_end < body_start or padded_end > len(data):
+            errors.append("WebP chunk exceeds the container bounds")
+            break
+        if tag not in {b"VP8X", b"VP8 ", b"VP8L", b"ALPH"}:
+            errors.append("WebP contains a metadata, animation, or unsupported chunk")
+            break
+        if chunk_size & 1 and data[body_end] != 0:
+            errors.append("WebP chunk padding is not canonical")
+        chunks.append((tag, data[body_start:body_end]))
+        offset = padded_end
+    if errors:
+        return sorted(set(errors))
+    if offset != len(data) or not chunks:
+        return ["WebP chunk sequence is incomplete"]
+
+    tags = [tag for tag, _ in chunks]
+    extended = tags[0] == b"VP8X"
+    if tags.count(b"VP8X") != (1 if extended else 0):
+        errors.append("WebP extended header is misplaced or duplicated")
+    image_tags = [tag for tag in tags if tag in {b"VP8 ", b"VP8L"}]
+    if len(image_tags) != 1 or tags.count(b"ALPH") > 1:
+        errors.append("WebP must contain exactly one static image frame")
+    if tags.count(b"ALPH") and (
+        not extended
+        or b"VP8L" in tags
+        or b"VP8 " not in tags
+        or tags.index(b"ALPH") > tags.index(b"VP8 ")
+    ):
+        errors.append("WebP alpha chunk is misplaced or unsupported")
+
+    canvas_width = canvas_height = 0
+    has_alpha = False
+    if extended:
+        header = chunks[0][1]
+        if len(header) != 10:
+            errors.append("WebP extended header has an invalid length")
+        else:
+            flags = header[0]
+            if flags & 0xEF or header[1:4] != b"\x00\x00\x00":
+                errors.append("WebP metadata, animation, or reserved flags are not allowed")
+            has_alpha = bool(flags & 0x10)
+            canvas_width = int.from_bytes(header[4:7], "little") + 1
+            canvas_height = int.from_bytes(header[7:10], "little") + 1
+
+    frame_tag = image_tags[0] if image_tags else b""
+    frame = next((body for tag, body in chunks if tag == frame_tag), b"")
+    frame_width = frame_height = 0
+    frame_alpha = False
+    if frame_tag == b"VP8L":
+        if len(frame) < 5 or frame[0] != 0x2F:
+            errors.append("WebP lossless image header is malformed")
+        else:
+            bits = int.from_bytes(frame[1:5], "little")
+            frame_width = (bits & 0x3FFF) + 1
+            frame_height = ((bits >> 14) & 0x3FFF) + 1
+            frame_alpha = bool(bits & (1 << 28))
+            if bits >> 29:
+                errors.append("WebP lossless image uses an unsupported version")
+    elif frame_tag == b"VP8 ":
+        if len(frame) < 10 or frame[3:6] != b"\x9d\x01\x2a":
+            errors.append("WebP lossy image header is malformed")
+        else:
+            frame_width = int.from_bytes(frame[6:8], "little") & 0x3FFF
+            frame_height = int.from_bytes(frame[8:10], "little") & 0x3FFF
+            frame_alpha = b"ALPH" in tags
+
+    if extended and canvas_width and canvas_height:
+        if (canvas_width, canvas_height) != (frame_width, frame_height):
+            errors.append("WebP canvas and image dimensions do not match")
+        if has_alpha != frame_alpha:
+            errors.append("WebP alpha metadata does not match the image")
+    elif b"ALPH" in tags:
+        errors.append("WebP alpha requires an extended header")
+
+    width, height = (canvas_width, canvas_height) if extended else (frame_width, frame_height)
+    if (
+        width < 1
+        or height < 1
+        or width > MAX_WEBP_DIMENSION
+        or height > MAX_WEBP_DIMENSION
+        or width * height > MAX_WEBP_PIXELS
+    ):
+        errors.append("WebP dimensions exceed the supported limits")
+    return sorted(set(errors))
+
+
 def _validate_plain_text(path: str, data: bytes, kind: str) -> tuple[str | None, list[str]]:
     errors: list[str] = []
+    if path in LATO_RELEASE_FILES:
+        return None, [_file_error(path, detail) for detail in validate_institutional_asset_bytes(path, data)]
+    if kind == "asset" and PurePosixPath(path).suffix.lower() == ".webp":
+        return None, [_file_error(path, detail) for detail in validate_webp(data)]
     if len(data) > MAX_TEXT_BYTES:
         return None, [_file_error(path, "text exceeds the supported size limit")]
     if b"\x00" in data:
@@ -1092,6 +1221,147 @@ def validate_squash_rollback_policy(text: str) -> list[str]:
     return []
 
 
+def institutional_asset_type(path: str) -> str | None:
+    if path == INSTITUTIONAL_WORDMARK_PATH:
+        return "image/svg+xml"
+    if path in LATO_RELEASE_FILES:
+        return "text/plain" if path == LATO_LICENSE_PATH else "font/woff2"
+    if re.fullmatch(r"public/brand/[a-z0-9][a-z0-9-]{0,63}\.webp", path):
+        return "image/webp"
+    return None
+
+
+def validate_institutional_asset_bytes(path: str, data: bytes) -> list[str]:
+    asset_type = institutional_asset_type(path)
+    if asset_type == "image/svg+xml":
+        return validate_svg(data)
+    if asset_type == "image/webp":
+        return validate_webp(data)
+    if path in LATO_RELEASE_FILES:
+        # Only the exact bytes qualified by the isolated WOFF2 laboratory
+        # may pass. This is not a generic font validator or decoder.
+        if len(data) > 64_000 or hashlib.sha256(data).hexdigest() != LATO_RELEASE_FILES[path]:
+            return ["bytes do not match the qualified Lato release"]
+        return []
+    return ["unsupported institutional asset path"]
+
+
+def validate_institutional_manifest(
+    data: bytes | None,
+    public_paths: set[str],
+    files: Mapping[str, bytes] | None = None,
+) -> list[str]:
+    """Validate institutional visuals separately from commercial assets."""
+    assets = {
+        path for path in public_paths if path.casefold().startswith(("public/brand/", "public/fonts/"))
+    }
+    errors: list[str] = []
+    if any(path.casefold().startswith("public/fonts/") and path not in LATO_RELEASE_FILES for path in assets):
+        errors.append("institutional font paths remain reserved and unavailable")
+    present_lato = assets.intersection(LATO_RELEASE_FILES)
+    if present_lato and present_lato != set(LATO_RELEASE_FILES):
+        errors.append("Lato faces and the original license notice must be published together")
+    if data is None:
+        if assets:
+            errors.append("institutional assets require the versioned institutional manifest")
+        return errors
+    if len(data) > MAX_TEXT_BYTES:
+        return errors + [_file_error(INSTITUTIONAL_MANIFEST_PATH, "manifest exceeds size limit")]
+    try:
+        payload = _parse_json(data.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError, RecursionError):
+        return errors + [_file_error(INSTITUTIONAL_MANIFEST_PATH, "invalid institutional manifest")]
+    if (
+        not isinstance(payload, dict)
+        or payload.keys() != {"schema_version", "entries"}
+        or isinstance(payload.get("schema_version"), bool)
+        or payload.get("schema_version") != 1
+        or not isinstance(payload.get("entries"), list)
+        or len(payload["entries"]) > 32
+    ):
+        return errors + [_file_error(INSTITUTIONAL_MANIFEST_PATH, "institutional manifest schema is invalid")]
+
+    content_map = files or {}
+    records, record_errors = _parse_asset_records(content_map)
+    errors.extend(record_errors)
+    fields = {
+        "path",
+        "type",
+        "size_bytes",
+        "sha256",
+        "origin",
+        "license",
+        "metadata_review",
+        "purpose",
+        "authorization",
+    }
+    entry_paths: set[str] = set()
+    entry_hashes: set[str] = set()
+    for entry in payload["entries"]:
+        if not isinstance(entry, dict) or set(entry) != fields:
+            errors.append("institutional manifest entry has unknown or missing fields")
+            continue
+        path = entry.get("path")
+        if (
+            not isinstance(path, str)
+            or not _safe_path(path)
+            or classify_path(path) != "asset"
+            or institutional_asset_type(path) is None
+        ):
+            errors.append("institutional manifest path is unsafe or unsupported")
+            continue
+        if path in entry_paths:
+            errors.append(_file_error(path, "duplicate institutional manifest path"))
+        entry_paths.add(path)
+        asset_type = institutional_asset_type(path)
+        max_bytes = {"image/svg+xml": MAX_SVG_BYTES, "image/webp": MAX_WEBP_BYTES}.get(asset_type, 64_000)
+        if entry.get("type") != asset_type:
+            errors.append(_file_error(path, "unsupported institutional asset type"))
+        size = entry.get("size_bytes")
+        if isinstance(size, bool) or not isinstance(size, int) or size <= 0 or size > max_bytes:
+            errors.append(_file_error(path, "institutional asset size metadata is invalid"))
+        digest = entry.get("sha256")
+        if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            errors.append(_file_error(path, "institutional asset SHA-256 metadata is invalid"))
+            digest = ""
+        if digest and digest in entry_hashes:
+            errors.append(_file_error(path, "duplicate institutional asset hash"))
+        if digest:
+            entry_hashes.add(digest)
+        asset = content_map.get(path)
+        if asset is None:
+            errors.append(_file_error(path, "institutional manifest entry is orphaned"))
+        else:
+            if isinstance(size, int) and not isinstance(size, bool) and size != len(asset):
+                errors.append(_file_error(path, "institutional asset byte length does not match metadata"))
+            actual_digest = hashlib.sha256(asset).hexdigest()
+            if digest and digest != actual_digest:
+                errors.append(_file_error(path, "institutional asset SHA-256 does not match metadata"))
+            errors.extend(_file_error(path, detail) for detail in validate_institutional_asset_bytes(path, asset))
+        for field in ("origin", "license", "purpose"):
+            value = entry.get(field)
+            if (
+                not isinstance(value, str)
+                or not value.strip()
+                or len(value) > 512
+                or value.strip().lower() in {"tbd", "pending", "unknown", "none", "n/a"}
+                or any(unicodedata.category(char) in {"Cc", "Cf"} for char in value)
+            ):
+                errors.append(_file_error(path, f"institutional asset {field} metadata is incomplete"))
+        errors.extend(
+            _validate_reference("metadata review", entry.get("metadata_review"), "REVIEWED", path, digest, content_map, records)
+        )
+        errors.extend(
+            _validate_reference("authorization", entry.get("authorization"), "APPROVED", path, digest, content_map, records)
+        )
+
+    for path in sorted(assets - entry_paths):
+        errors.append(_file_error(path, "institutional asset is not manifested"))
+    for path in sorted(entry_paths - assets):
+        errors.append(_file_error(path, "institutional manifest entry is not present in the public tree"))
+    return sorted(set(errors))
+
+
 def validate_snapshot(
     snapshot: Mapping[str, SnapshotFile],
     *,
@@ -1145,9 +1415,17 @@ def validate_snapshot(
             if CHECKPOINT_DELTA_PATH_RE.fullmatch(path):
                 errors.extend(_file_error(path, detail) for detail in validate_squash_rollback_policy(text))
     manifest = contents.get(ALLOWLIST_PATH)
-    public_paths = {path for path in paths if path.startswith("public/")}
-    if manifest is not None or public_paths:
-        errors.extend(validate_allowlist(manifest, contents, public_paths))
+    public_paths = {path for path in paths if path.casefold().startswith("public/")}
+    errors.extend(
+        validate_institutional_manifest(
+            contents.get(INSTITUTIONAL_MANIFEST_PATH), public_paths, contents
+        )
+    )
+    commercial_asset_paths = {
+        path for path in public_paths if not path.casefold().startswith(("public/brand/", "public/fonts/"))
+    }
+    if manifest is not None or commercial_asset_paths:
+        errors.extend(validate_allowlist(manifest, contents, commercial_asset_paths))
     elif require_full:
         errors.append("versioned publication allowlist is missing")
 
