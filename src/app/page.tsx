@@ -19,7 +19,7 @@ const visualStudies = [
 export default function HomePage() {
   return (
     <SiteShell>
-      <main className="site-main mx-auto max-w-[1360px] px-3 pb-8 sm:px-6 lg:px-8" id="main-content" tabIndex={-1}>
+      <main className="site-main urban-home mx-auto max-w-[1400px] px-3 pb-6 sm:px-6 lg:px-8" id="main-content" tabIndex={-1}>
         <section aria-labelledby="hero-title" className="urban-hero text-cream" id="inicio">
           <Image
             alt="Arte conceitual GOODZ em cenário urbano com copos ilustrativos de açaí."
@@ -31,9 +31,6 @@ export default function HomePage() {
             width={1440}
           />
           <div className="urban-hero__content mx-auto flex w-full max-w-7xl flex-col items-start px-5 py-12 sm:px-8 sm:py-16">
-            <p className="urban-hero__eyebrow mb-5 font-bold uppercase tracking-[0.2em] text-lime">
-              GOODZ Urban
-            </p>
             <h1 className="urban-hero__title m-0 max-w-full font-black italic" id="hero-title">
               <span className="block">Bateu vontade?</span>{' '}
               <span className="block">Vai de <span className="text-lime">GOODZ.</span></span>
@@ -45,16 +42,14 @@ export default function HomePage() {
               Arte conceitual · pré-lançamento
             </p>
           </div>
-          <span aria-hidden="true" className="urban-hero__accent" />
         </section>
 
         <section
           aria-labelledby="highlights-title"
-          className="visual-showcase mt-5 grid grid-cols-3 gap-2 rounded-3xl bg-cream p-3 text-deep-plum sm:gap-5 sm:p-6 lg:grid-cols-[minmax(11rem,0.8fr)_repeat(3,minmax(0,1fr))] lg:items-center lg:gap-4 lg:p-7"
+          className="visual-showcase grid grid-cols-3 gap-2 rounded-3xl bg-cream p-3 text-deep-plum sm:gap-4 sm:p-4 lg:grid-cols-[minmax(11rem,0.72fr)_repeat(3,minmax(0,1fr))] lg:items-center"
           id="destaques"
         >
           <div className="visual-showcase__intro col-span-3 flex flex-col justify-center px-1 py-2 sm:px-3 lg:col-span-1 lg:px-1">
-            <p className="m-0 text-xs font-black uppercase tracking-[0.16em] text-berry">GOODZ Urban</p>
             <h2 className="m-0 mt-2 text-3xl font-black italic leading-none sm:text-4xl" id="highlights-title">
               Destaques visuais
             </h2>
@@ -82,7 +77,7 @@ export default function HomePage() {
           ))}
         </section>
 
-        <section aria-labelledby="about-title" className="about-panel grid rounded-3xl bg-cream text-deep-plum" id="sobre-goodz">
+        <section aria-labelledby="about-title" className="about-panel mt-4 grid rounded-3xl bg-cream text-deep-plum sm:mt-5" id="sobre-goodz">
           <div className="about-panel__image-wrap overflow-hidden rounded-2xl bg-berry">
             <Image
               alt="Arte mural conceitual com a identidade visual GOODZ."

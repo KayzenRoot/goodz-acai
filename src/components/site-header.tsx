@@ -9,7 +9,7 @@ type SiteHeaderProps = {
 export function SiteHeader({ minimalNavigation = false }: SiteHeaderProps) {
   return (
     <header className="site-header border-b bg-deep-plum text-cream">
-      <div className="site-header__inner mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-x-7 md:px-8 md:py-5">
+      <div className="site-header__inner mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 px-4 py-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-x-7 md:px-8">
         <p className="site-header__brand col-start-1 row-start-1 m-0 text-base font-black tracking-wide">
           {minimalNavigation ? (
             <Link className="inline-block text-cream underline-offset-4" href="/">

@@ -86,6 +86,7 @@ button:focus-visible {
   margin-inline: auto;
   max-width: 1400px;
   border-radius: var(--radius-24) var(--radius-24) 0 0;
+  background-image: linear-gradient(90deg, rgb(20 5 26 / 70%), transparent);
 }
 
 .site-header__inner {
@@ -166,18 +167,27 @@ body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'] {
   position: relative;
   isolation: isolate;
   display: flex;
-  min-height: clamp(27rem, 34vw, 32rem);
+  min-height: clamp(25rem, 37vw, 33rem);
   align-items: center;
   overflow: hidden;
   border-radius: var(--radius-24);
   background-color: var(--brand-deep-plum);
 }
 
+.urban-home .urban-hero {
+  border-radius: 0 0 var(--radius-24) var(--radius-24);
+}
+
+.visual-showcase {
+  position: relative;
+  margin-block-start: -0.625rem;
+}
+
 .urban-hero::before {
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: linear-gradient(90deg, rgb(20 5 26 / 94%) 0%, rgb(37 16 46 / 84%) 34%, rgb(37 16 46 / 12%) 76%, rgb(37 16 46 / 16%) 100%);
+  background: linear-gradient(90deg, rgb(20 5 26 / 94%) 0%, rgb(37 16 46 / 76%) 32%, rgb(37 16 46 / 10%) 67%, transparent 100%);
   content: '';
 }
 
@@ -197,12 +207,13 @@ body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'] {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 58% center;
+  object-position: right 37%;
 }
 
 .urban-hero__content {
   position: relative;
   z-index: 1;
+  padding-inline: clamp(1.25rem, 4.5vw, 4rem);
 }
 
 .urban-hero__title {
@@ -236,20 +247,9 @@ body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'] {
   text-shadow: 0 1px 8px rgb(20 5 26 / 70%);
 }
 
-.urban-hero__accent {
-  position: absolute;
-  right: 4%;
-  bottom: 1.5rem;
-  width: clamp(4rem, 10vw, 8.5rem);
-  height: 2px;
-  transform: rotate(-8deg);
-  background: var(--brand-lime);
-  box-shadow: 0 0 1.5rem rgb(223 255 81 / 48%);
-}
-
 .visual-card {
   border: 1px solid color-mix(in srgb, var(--brand-deep-plum) 12%, transparent);
-  box-shadow: 0 12px 28px rgb(12 3 16 / 18%);
+  box-shadow: 0 2px 8px rgb(12 3 16 / 9%);
 }
 
 .visual-card__image-wrap {
@@ -258,9 +258,9 @@ body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'] {
 
 @media (min-width: 64rem) {
   .visual-card__image-wrap {
-    width: 8rem;
-    height: 8rem;
-    aspect-ratio: auto;
+    width: clamp(6rem, 9.5vw, 9rem);
+    height: auto;
+    aspect-ratio: 1;
   }
 }
 
@@ -276,7 +276,7 @@ body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'] {
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   align-items: center;
   gap: clamp(0.75rem, 2vw, 1.5rem);
-  padding: clamp(0.75rem, 2vw, 1.5rem);
+  padding: clamp(0.75rem, 1.2vw, 1rem);
   box-shadow: 0 16px 40px rgb(12 3 16 / 20%);
 }
 
@@ -326,7 +326,11 @@ body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'] {
 
 @media (min-width: 64rem) {
   .about-panel {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.05fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+
+  .about-panel__image-wrap {
+    aspect-ratio: 2.45;
   }
 
   .about-panel__points {
@@ -347,8 +351,7 @@ body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'] {
   }
 
   .urban-hero::before,
-  .urban-hero::after,
-  .urban-hero__accent {
+  .urban-hero::after {
     display: none;
   }
 
@@ -356,12 +359,12 @@ body:has(#sobre-goodz:target) .site-header nav a[href='#sobre-goodz'] {
     position: static;
     order: 1;
     height: auto;
-    aspect-ratio: 1.4;
+    aspect-ratio: 1.48;
     object-position: 68% center;
   }
 
   .urban-hero__content {
-    padding-block: 2rem 1.25rem;
+    padding-block: 1.75rem 1rem;
   }
 
   .visual-showcase {
