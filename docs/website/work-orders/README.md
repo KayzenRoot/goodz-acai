@@ -12,4 +12,6 @@ Cada incremento exige um Work Order versionado, autorização explícita, Contex
 
 - [WEB-IMP-004 — Design System Urban e shell institucional](WEB-IMP-004.md): Work Order versionado antes da implementação. Execução técnica proposta na branch `work/WEB-IMP-004`; publicação de assets não autorizada, V04 pendente e delta de checkpoint somente proposto. Aguarda auditoria independente e aceite visual; não autoriza WEB-IMP-005.
 
+- [WEB-IMP-005 — Preview local do cardápio](WEB-IMP-005.md): incremento inicial em execução na Issue #12.
+
 Ordens futuras serão adicionadas a este índice somente após autorização própria. A conclusão de uma ordem não autoriza automaticamente a seguinte.
