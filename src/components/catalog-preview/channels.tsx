@@ -1,0 +1,34 @@
+import type { ChannelId } from '../../domain/contracts'
+
+type SimulatedChannel = { id: ChannelId; label: string }
+
+export function PreviewChannelSelection({ sku, options, selectedId }: {
+  sku: string
+  options: readonly SimulatedChannel[]
+  selectedId: string | null
+}) {
+  const selected = options.find(({ id }) => id === selectedId)
+  if (options.length === 0) return <p>Nenhum canal disponível para simulação.</p>
+
+  return (
+    <section aria-labelledby="simulated-channels">
+      <h2 id="simulated-channels">Simular escolha de canal</h2>
+      <p>Esta etapa usa opções de teste. Nenhum pedido será enviado.</p>
+      <form method="get" action="#canal-confirmado">
+        <input type="hidden" name="volume" value={sku} />
+        <fieldset>
+          <legend>Escolha um canal de teste</legend>
+          {options.map(({ id, label }) => (
+            <label key={id}>
+              <input type="radio" name="canal" value={id} required defaultChecked={selected?.id === id} />
+              {label}
+            </label>
+          ))}
+          <button type="submit">Confirmar simulação</button>
+        </fieldset>
+      </form>
+      {selected && <p id="canal-confirmado" className="confirmation" tabIndex={-1}>Canal simulado: <strong>{selected.label}</strong></p>}
+      {selectedId !== null && !selected && <p>Canal indisponível para simulação.</p>}
+    </section>
+  )
+}
