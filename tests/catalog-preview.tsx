@@ -8,7 +8,7 @@ const authorial = createSyntheticProduct(2)
 const pure = createSyntheticProduct()
 const pureId = `${pure.id}-pure`
 const products = [
-  { ...authorial, variants: authorial.variants.map((variant, index) => ({
+  { ...authorial, name: 'Açaí autoral (teste)', variants: authorial.variants.map((variant, index) => ({
     ...variant, nominalVolumeMl: index === 0 ? 300 : 500,
   })) },
   {
@@ -16,7 +16,7 @@ const products = [
     id: pureId,
     slug: `${pure.slug}-puro`,
     category: 'PURE',
-    name: `${pure.name} — Puro`,
+    name: 'Açaí puro (teste)',
     description: `${pure.description} Variante de catálogo da categoria Puros.`,
     variants: pure.variants.map((variant) => ({
       ...variant, productId: pureId, sku: `${variant.sku}-pure`,

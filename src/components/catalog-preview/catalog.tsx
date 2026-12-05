@@ -73,7 +73,7 @@ export function CatalogDetail({ product, sku, renderChannels }: {
       <ProductInformation title="Composição" value={product.composition} />
       <ProductInformation title="Alergênicos" value={product.allergens} />
       {product.variants.length > 1 && (
-        <form method="get">
+        <form method="get" action="#volume-confirmado">
           <fieldset>
             <legend>Escolha o volume</legend>
             {product.variants.map((variant) => (
@@ -86,7 +86,7 @@ export function CatalogDetail({ product, sku, renderChannels }: {
           </fieldset>
         </form>
       )}
-      {selected && <p>Volume selecionado: <strong>{selected.nominalVolumeMl} ml</strong></p>}
+      {selected && <p id="volume-confirmado" className="confirmation" tabIndex={-1}>Volume selecionado: <strong>{selected.nominalVolumeMl} ml</strong></p>}
       {selection.kind === 'not-found' && <p>Volume indisponível para este produto.</p>}
       {selected ? renderChannels(selected.sku) : <p>Selecione um volume para simular os canais.</p>}
     </>

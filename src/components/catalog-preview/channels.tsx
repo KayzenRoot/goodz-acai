@@ -14,7 +14,7 @@ export function PreviewChannelSelection({ sku, options, selectedId }: {
     <section aria-labelledby="simulated-channels">
       <h2 id="simulated-channels">Simular escolha de canal</h2>
       <p>Esta etapa usa opções de teste. Nenhum pedido será enviado.</p>
-      <form method="get">
+      <form method="get" action="#canal-confirmado">
         <input type="hidden" name="volume" value={sku} />
         <fieldset>
           <legend>Escolha um canal de teste</legend>
@@ -27,7 +27,7 @@ export function PreviewChannelSelection({ sku, options, selectedId }: {
           <button type="submit">Confirmar simulação</button>
         </fieldset>
       </form>
-      {selected && <p>Canal simulado: <strong>{selected.label}</strong></p>}
+      {selected && <p id="canal-confirmado" className="confirmation" tabIndex={-1}>Canal simulado: <strong>{selected.label}</strong></p>}
       {selectedId !== null && !selected && <p>Canal indisponível para simulação.</p>}
     </section>
   )

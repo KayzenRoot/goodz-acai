@@ -32,6 +32,37 @@ a { color: inherit; text-underline-offset: .2em; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; list-style: none; padding: 0; }
 .card { padding: 1.5rem; border-radius: var(--radius-24); color: var(--brand-cream); background: var(--brand-berry-purple); }
 .category { font-weight: 800; }
-fieldset { max-width: 24rem; border-radius: var(--radius-16); }
-label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+fieldset {
+  min-inline-size: 0;
+  max-width: 24rem;
+  margin: 0;
+  padding: .75rem;
+  border: 1px solid var(--brand-berry-purple);
+  border-radius: var(--radius-16);
+}
+
+legend { padding-inline: .4rem; font-weight: 800; }
+
+label {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  box-sizing: border-box;
+  min-height: 44px;
+  margin-block: .35rem;
+  padding: .35rem .65rem;
+  border: 1px solid var(--brand-berry-purple);
+  border-radius: var(--radius-8);
+  cursor: pointer;
+}
+
+label:has(input:checked) { background: var(--brand-lime); font-weight: 800; }
+label:has(input:focus-visible) { outline: 3px solid var(--brand-berry-purple); outline-offset: 2px; }
+input[type="radio"] { accent-color: var(--brand-berry-purple); }
+.confirmation {
+  width: fit-content;
+  padding: .5rem .75rem;
+  border-inline-start: .25rem solid var(--brand-berry-purple);
+  scroll-margin-block: 1rem;
+}
 button { margin-block: .5rem; cursor: pointer; }
