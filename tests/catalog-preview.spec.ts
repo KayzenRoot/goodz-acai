@@ -34,3 +34,54 @@ test('uses an HTTP 404 for unknown products and rejects foreign variants', async
   await expect(page.getByText('Volume indisponível para este produto.')).toBeVisible()
   await expect(page.getByText('Volume selecionado:')).toHaveCount(0)
 })
+
+test('simulates an authorized channel only after choosing a volume', async ({ page }) => {
+  const local = new URL(test.info().project.use.baseURL ?? '').origin
+  const outside: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).origin !== local) outside.push(request.url())
+  })
+
+  await page.goto('/cardapio/produto-sintetico-teste?canal=ifood')
+  await expect(page.getByRole('heading', { name: 'Simular escolha de canal' })).toHaveCount(0)
+  await page.getByRole('radio', { name: '500 ml' }).check()
+  await page.getByRole('button', { name: 'Confirmar volume' }).click()
+  const channelRadios = page.getByRole('group', { name: 'Escolha um canal de teste' }).getByRole('radio')
+  expect(await channelRadios.evaluateAll((radios) => radios.map((radio) => (radio as HTMLInputElement).value)))
+    .toEqual(['ifood', '99food', 'whatsapp'])
+  await page.getByRole('radio', { name: 'Canal sintético iFood' }).check()
+  await page.getByRole('button', { name: 'Confirmar simulação' }).click()
+  await expect(page.getByText('Canal simulado:')).toContainText('iFood')
+  await expect(page.getByText('Volume selecionado:')).toContainText('500 ml')
+  expect(await page.content()).not.toContain('-test.invalid')
+
+  await page.goto(page.url().replace('canal=ifood', 'canal=externo'))
+  await expect(page.getByText('Canal indisponível para simulação.')).toBeVisible()
+  await expect(page.getByText('Canal simulado:')).toHaveCount(0)
+
+  await page.getByRole('radio', { name: '300 ml' }).check()
+  await page.getByRole('button', { name: 'Confirmar volume' }).click()
+  await expect(page.getByText('Volume selecionado:')).toContainText('300 ml')
+  expect(new URL(page.url()).searchParams.has('canal')).toBe(false)
+  expect(outside).toEqual([])
+})
+
+test('keeps preview pages unindexed with descriptive metadata and no sitemap', async ({ page, request }) => {
+  const paths = ['/cardapio', '/cardapio/produto-sintetico-teste', '/cardapio/inexistente']
+  const titles = new Set<string>()
+  const descriptions = new Set<string>()
+  for (const [index, path] of paths.entries()) {
+    const response = await page.goto(path)
+    expect(response?.status()).toBe(index === 2 ? 404 : 200)
+    expect(response?.headers()['x-robots-tag']).toBe('noindex, nofollow')
+    titles.add(await page.title())
+    const description = await page.locator('meta[name="description"]').getAttribute('content')
+    expect(description).toBeTruthy()
+    descriptions.add(description ?? '')
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
+    await expect(page.locator('link[rel="canonical"], script[type="application/ld+json"]')).toHaveCount(0)
+  }
+  expect(titles.size).toBe(paths.length)
+  expect(descriptions.size).toBe(paths.length)
+  expect((await request.get('/sitemap.xml')).status()).toBe(404)
+})

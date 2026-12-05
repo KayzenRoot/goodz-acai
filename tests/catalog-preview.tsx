@@ -1,27 +1,44 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { CatalogDetail, CatalogList, findCatalogPreviewProduct } from '../src/components/catalog-preview/catalog'
-import { createRelease, createSyntheticProduct, resolveFixtureLaunch } from './domain-fixtures'
+import { resolveContextualChannelAction } from '../src/domain/launch-policy'
+import { createRelease, createSyntheticProduct, createTrustedAuthorizationSnapshot, resolveFixtureLaunch } from './domain-fixtures'
+import { PreviewChannelSelection } from '../src/components/catalog-preview/channels'
 
 const authorial = createSyntheticProduct(2)
 const pure = createSyntheticProduct()
 const pureId = `${pure.id}-pure`
-const context = resolveFixtureLaunch(createRelease('PREVIEW', 0, {
-  products: [
-    { ...authorial, variants: authorial.variants.map((variant, index) => ({
-      ...variant, nominalVolumeMl: index === 0 ? 300 : 500,
-    })) },
-    {
-      ...pure,
-      id: pureId,
-      slug: `${pure.slug}-puro`,
-      category: 'PURE',
-      name: `${pure.name} — Puro`,
-      variants: pure.variants.map((variant) => ({
-        ...variant, productId: pureId, sku: `${variant.sku}-pure`,
-      })),
-    },
-  ],
-}))
+const products = [
+  { ...authorial, variants: authorial.variants.map((variant, index) => ({
+    ...variant, nominalVolumeMl: index === 0 ? 300 : 500,
+  })) },
+  {
+    ...pure,
+    id: pureId,
+    slug: `${pure.slug}-puro`,
+    category: 'PURE',
+    name: `${pure.name} — Puro`,
+    description: `${pure.description} Variante de catálogo da categoria Puros.`,
+    variants: pure.variants.map((variant) => ({
+      ...variant, productId: pureId, sku: `${variant.sku}-pure`,
+    })),
+  },
+]
+const context = resolveFixtureLaunch(createRelease('PREVIEW', 0, { products }))
+
+// The ACTIVE resolver is exercised only with synthetic data inside this harness.
+// The preview release itself remains PREVIEW and exposes no real channel action.
+const simulation = resolveFixtureLaunch(
+  createRelease('ACTIVE', 0b111, { products }),
+  createTrustedAuthorizationSnapshot({ approvedProducts: products }),
+)
+
+function renderSimulatedChannels(slug: string, sku: string, selectedId: string | null) {
+  const resolved = resolveContextualChannelAction(simulation, slug, sku)
+  const action = resolved.kind === 'ready' ? resolved.action : undefined
+  const eligible = action?.kind === 'direct' ? [action.channel] : action?.channels ?? []
+  const options = eligible.map(({ id, label }) => ({ id, label }))
+  return <PreviewChannelSelection sku={sku} options={options} selectedId={selectedId} />
+}
 
 export function renderCatalogPreview(url: URL) {
   if (context.state !== 'PREVIEW') throw new Error('Configuração sintética inválida')
@@ -29,6 +46,9 @@ export function renderCatalogPreview(url: URL) {
   const match = /^\/cardapio\/([a-z0-9-]+)$/u.exec(url.pathname)
   const product = match ? findCatalogPreviewProduct(context.products, match[1]) : undefined
   const status = list || product ? 200 : 404
+  const description = product?.description ?? (list
+    ? 'Catálogo sintético para validar categorias e volumes no preview local GOODZ.'
+    : 'O endereço solicitado não está disponível no preview local GOODZ.')
   const markup = renderToStaticMarkup(
     <html lang="pt-BR">
       {/* eslint-disable-next-line @next/next/no-head-element -- Documento servido pelo harness Vite, fora do Next. */}
@@ -36,6 +56,7 @@ export function renderCatalogPreview(url: URL) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="noindex, nofollow" />
+        <meta name="description" content={description} />
         <title>{product ? `${product.name} | GOODZ Preview` : list ? 'Cardápio | GOODZ Preview' : 'Página não encontrada | GOODZ Preview'}</title>
         {/* eslint-disable-next-line @next/next/no-css-tags -- Folha local do harness Vite. */}
         <link rel="stylesheet" href="/tests/catalog-preview.css" />
@@ -44,7 +65,11 @@ export function renderCatalogPreview(url: URL) {
         <a className="skip" href="#conteudo">Pular para o conteúdo</a>
         <header><a href="/cardapio">GOODZ AÇAÍ</a><span>Preview local · dados de teste</span></header>
         <main id="conteudo" tabIndex={-1}>
-          {product ? <CatalogDetail product={product} sku={url.searchParams.get('volume') ?? undefined} />
+          {product ? <CatalogDetail
+            product={product}
+            sku={url.searchParams.get('volume') ?? undefined}
+            renderChannels={(sku) => renderSimulatedChannels(product.slug, sku, url.searchParams.get('canal'))}
+          />
             : list ? <CatalogList products={context.products} category={url.searchParams.get('categoria')} />
               : <><h1>Página não encontrada</h1><a href="/cardapio">Voltar ao cardápio</a></>}
         </main>

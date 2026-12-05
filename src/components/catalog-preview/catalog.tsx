@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import {
   findProjectedProductBySlug,
   resolveVariantSelection,
@@ -56,7 +57,11 @@ function ProductInformation({ title, value }: { title: string; value: Confirmati
   )
 }
 
-export function CatalogDetail({ product, sku }: { product: PublicProductProjection; sku?: string }) {
+export function CatalogDetail({ product, sku, renderChannels }: {
+  product: PublicProductProjection
+  sku?: string
+  renderChannels: (sku: string) => ReactNode
+}) {
   const selection = resolveVariantSelection(product, sku)
   const selected = selection.kind === 'selected' ? selection.variant : undefined
   return (
@@ -83,7 +88,7 @@ export function CatalogDetail({ product, sku }: { product: PublicProductProjecti
       )}
       {selected && <p>Volume selecionado: <strong>{selected.nominalVolumeMl} ml</strong></p>}
       {selection.kind === 'not-found' && <p>Volume indisponível para este produto.</p>}
-      <p>Pedidos indisponíveis neste preview.</p>
+      {selected ? renderChannels(selected.sku) : <p>Selecione um volume para simular os canais.</p>}
     </>
   )
 }
