@@ -141,3 +141,24 @@ test('runs the detail journey with the keyboard and labelled accessible controls
   expect(tree).toContain('group "Escolha um canal de teste"')
   expect(tree).toContain('radio "Canal sintético 99Food" [checked]')
 })
+
+test('serves only preview routes and the preview stylesheet', async ({ request }) => {
+  const redirect = await request.get('/', { maxRedirects: 0 })
+  expect(redirect.status()).toBe(302)
+  expect(redirect.headers().location).toBe('/cardapio')
+
+  const stylesheet = await request.get('/tests/catalog-preview.css')
+  expect(stylesheet.status()).toBe(200)
+  expect(stylesheet.headers()['content-type']).toContain('text/css')
+  expect((await request.head('/cardapio')).status()).toBe(200)
+
+  for (const path of ['/package.json', '/tests/catalog-preview.tsx', '/sitemap.xml']) {
+    const response = await request.get(path)
+    expect(response.status()).toBe(404)
+    expect(await response.text()).toBe('')
+  }
+
+  const unsupportedMethod = await request.post('/cardapio')
+  expect(unsupportedMethod.status()).toBe(405)
+  expect(unsupportedMethod.headers().allow).toBe('GET, HEAD')
+})
