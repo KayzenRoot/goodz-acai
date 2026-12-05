@@ -21,3 +21,7 @@ Base: a4071d61be1edd12dbfe87f0e1e6260d27898886. Issue #12. Incremento inicial au
 - docs/website/PUBLICATION_POLICY.md | blob fead77a5068a4c47c80be70df25dcb3ce1a2aeb9
 - src/content/release.ts | blob 799ee83546d2517e4763ab9a4e5b87c7647510de
 - tests/audit_static_export.py | blob 4ee3aec5b6883aeb064748016b153fa2a406bc1f
+
+## Continuação — canais simulados e SEO
+
+Na mesma PR, simular a escolha de canal no detalhe após resolver uma variante elegível. Exercitar a política existente com autorização exclusivamente sintética no harness e entregar ao componente somente IDs e rótulos. Nenhum destino sai do harness. Testar confirmação, troca de volume e valores inválidos. Verificar títulos e descrições por página, noindex/nofollow e ausência de canonical e sitemap enquanto o domínio não estiver confirmado. Preservar as mesmas fronteiras de publicação e o export institucional.
