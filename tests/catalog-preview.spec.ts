@@ -23,16 +23,26 @@ test('filters the catalog and confirms a volume without a purchase link', async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
-test('uses an HTTP 404 for unknown products and rejects foreign variants', async ({ page, request }) => {
+test('uses an HTTP 404 for unknown products and recovers from an invalid single volume', async ({ page, request }) => {
   const response = await request.get('/cardapio/inexistente')
   expect(response.status()).toBe(404)
   expect(response.headers()['x-robots-tag']).toBe('noindex, nofollow')
   await page.goto('/cardapio?categoria=PURE')
   await page.getByRole('heading', { level: 2 }).getByRole('link').click()
   await expect(page.getByText('Volume selecionado:')).toContainText('300 ml')
-  await page.goto(page.url() + '?volume=sku-inexistente')
-  await expect(page.getByText('Volume indisponível para este produto.')).toBeVisible()
+  await page.goto(page.url() + '?volume=sku-inexistente&canal=ifood#volume-confirmado')
+  const error = page.getByText('Volume indisponível para este produto.')
+  await expect(error).toBeFocused()
   await expect(page.getByText('Volume selecionado:')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Simular escolha de canal' })).toHaveCount(0)
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Usar o volume disponível de 300 ml' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  const confirmation = page.getByText('Volume selecionado:')
+  await expect(confirmation).toBeFocused()
+  await expect(confirmation).toContainText('300 ml')
+  await expect(page.getByRole('heading', { name: 'Simular escolha de canal' })).toBeVisible()
+  expect(new URL(page.url()).search).toBe('')
 })
 
 test('simulates an authorized channel only after choosing a volume', async ({ page }) => {
@@ -56,8 +66,14 @@ test('simulates an authorized channel only after choosing a volume', async ({ pa
   expect(await page.content()).not.toContain('-test.invalid')
 
   await page.goto(page.url().replace('canal=ifood', 'canal=externo'))
-  await expect(page.getByText('Canal indisponível para simulação.')).toBeVisible()
+  await expect(page.getByText('Canal indisponível para simulação.')).toBeFocused()
   await expect(page.getByText('Canal simulado:')).toHaveCount(0)
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('radio', { name: 'Canal sintético iFood' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Canal simulado:')).toContainText('99Food')
 
   await page.getByRole('radio', { name: '300 ml' }).check()
   await expect(page.getByRole('button', { name: 'Confirmar simulação' })).toBeHidden()

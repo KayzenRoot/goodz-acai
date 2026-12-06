@@ -64,6 +64,7 @@ export function CatalogDetail({ product, sku, renderChannels }: {
 }) {
   const selection = resolveVariantSelection(product, sku)
   const selected = selection.kind === 'selected' ? selection.variant : undefined
+  const singleVariant = product.variants.length === 1 ? product.variants[0] : undefined
   return (
     <>
       <a href="/cardapio">Voltar ao cardápio</a>
@@ -72,6 +73,16 @@ export function CatalogDetail({ product, sku, renderChannels }: {
       <p>{product.description}</p>
       <ProductInformation title="Composição" value={product.composition} />
       <ProductInformation title="Alergênicos" value={product.allergens} />
+      {selection.kind === 'not-found' && (
+        <>
+          <p id="volume-confirmado" tabIndex={-1}>Volume indisponível para este produto.</p>
+          {singleVariant && (
+            <a href={`/cardapio/${encodeURIComponent(product.slug)}#volume-confirmado`}>
+              Usar o volume disponível de {singleVariant.nominalVolumeMl} ml
+            </a>
+          )}
+        </>
+      )}
       {product.variants.length > 1 && (
         <form className="volume-form" method="get" action="#volume-confirmado">
           <fieldset>
@@ -93,7 +104,6 @@ export function CatalogDetail({ product, sku, renderChannels }: {
           </fieldset>
         </form>
       )}
-      {selection.kind === 'not-found' && <p>Volume indisponível para este produto.</p>}
       {selected ? (
         <>
           <div className="confirmed-volume">
@@ -104,7 +114,7 @@ export function CatalogDetail({ product, sku, renderChannels }: {
           </div>
           {product.variants.length > 1 && <p className="volume-pending">Confirme o novo volume para simular os canais.</p>}
         </>
-      ) : <p>Selecione um volume para simular os canais.</p>}
+      ) : product.variants.length > 1 && <p>Selecione um volume para simular os canais.</p>}
     </>
   )
 }
