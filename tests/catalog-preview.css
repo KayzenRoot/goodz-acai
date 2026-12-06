@@ -1,5 +1,3 @@
-@import '../src/styles/tokens.css';
-
 body {
   margin: 0;
   font: 1rem/1.55 var(--font-family-sans);
@@ -65,4 +63,7 @@ input[type="radio"] { accent-color: var(--brand-berry-purple); }
   border-inline-start: .25rem solid var(--brand-berry-purple);
   scroll-margin-block: 1rem;
 }
+.volume-pending { display: none; }
+.volume-form:has(input:checked:not([data-confirmed])) ~ .confirmed-volume { display: none; }
+.volume-form:has(input:checked:not([data-confirmed])) ~ .volume-pending { display: block; }
 button { margin-block: .5rem; cursor: pointer; }

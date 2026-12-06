@@ -40,6 +40,12 @@ function renderSimulatedChannels(slug: string, sku: string, selectedId: string |
   return <PreviewChannelSelection sku={sku} options={options} selectedId={selectedId} />
 }
 
+function readSelection(params: URLSearchParams, name: 'volume' | 'canal'): string | null {
+  const values = params.getAll(name)
+  // An empty value follows the invalid-selection path, while null means absent.
+  return values.length > 1 ? '' : values[0] ?? null
+}
+
 export function renderCatalogPreview(url: URL) {
   if (context.state !== 'PREVIEW') throw new Error('Configuração sintética inválida')
   const list = url.pathname === '/cardapio'
@@ -67,8 +73,8 @@ export function renderCatalogPreview(url: URL) {
         <main id="conteudo" tabIndex={-1}>
           {product ? <CatalogDetail
             product={product}
-            sku={url.searchParams.get('volume') ?? undefined}
-            renderChannels={(sku) => renderSimulatedChannels(product.slug, sku, url.searchParams.get('canal'))}
+            sku={readSelection(url.searchParams, 'volume') ?? undefined}
+            renderChannels={(sku) => renderSimulatedChannels(product.slug, sku, readSelection(url.searchParams, 'canal'))}
           />
             : list ? <CatalogList products={context.products} category={url.searchParams.get('categoria')} />
               : <><h1>Página não encontrada</h1><a href="/cardapio">Voltar ao cardápio</a></>}

@@ -19,7 +19,11 @@ export default defineConfig({
       if (server.config.server.host !== host) {
         throw new Error('O preview do cardápio exige loopback IPv4')
       }
-      const stylesheet = readFileSync(new URL('./catalog-preview.css', import.meta.url))
+      const stylesheet = Buffer.concat([
+        readFileSync(new URL('../src/styles/tokens.css', import.meta.url)),
+        Buffer.from('\n'),
+        readFileSync(new URL('./catalog-preview.css', import.meta.url)),
+      ])
 
       server.middlewares.use(async (request, response) => {
         const authority = `${host}:${request.socket.localPort}`

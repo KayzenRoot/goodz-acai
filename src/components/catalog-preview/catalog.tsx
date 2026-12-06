@@ -73,12 +73,19 @@ export function CatalogDetail({ product, sku, renderChannels }: {
       <ProductInformation title="Composição" value={product.composition} />
       <ProductInformation title="Alergênicos" value={product.allergens} />
       {product.variants.length > 1 && (
-        <form method="get" action="#volume-confirmado">
+        <form className="volume-form" method="get" action="#volume-confirmado">
           <fieldset>
             <legend>Escolha o volume</legend>
             {product.variants.map((variant) => (
               <label key={variant.sku}>
-                <input type="radio" name="volume" value={variant.sku} required defaultChecked={selected?.sku === variant.sku} />
+                <input
+                  type="radio"
+                  name="volume"
+                  value={variant.sku}
+                  required
+                  defaultChecked={selected?.sku === variant.sku}
+                  data-confirmed={selected?.sku === variant.sku ? '' : undefined}
+                />
                 {variant.nominalVolumeMl} ml
               </label>
             ))}
@@ -86,9 +93,18 @@ export function CatalogDetail({ product, sku, renderChannels }: {
           </fieldset>
         </form>
       )}
-      {selected && <p id="volume-confirmado" className="confirmation" tabIndex={-1}>Volume selecionado: <strong>{selected.nominalVolumeMl} ml</strong></p>}
       {selection.kind === 'not-found' && <p>Volume indisponível para este produto.</p>}
-      {selected ? renderChannels(selected.sku) : <p>Selecione um volume para simular os canais.</p>}
+      {selected ? (
+        <>
+          <div className="confirmed-volume">
+            <p id="volume-confirmado" className="confirmation" tabIndex={-1}>
+              Volume selecionado: <strong>{selected.nominalVolumeMl} ml</strong>
+            </p>
+            {renderChannels(selected.sku)}
+          </div>
+          {product.variants.length > 1 && <p className="volume-pending">Confirme o novo volume para simular os canais.</p>}
+        </>
+      ) : <p>Selecione um volume para simular os canais.</p>}
     </>
   )
 }

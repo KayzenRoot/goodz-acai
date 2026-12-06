@@ -60,10 +60,35 @@ test('simulates an authorized channel only after choosing a volume', async ({ pa
   await expect(page.getByText('Canal simulado:')).toHaveCount(0)
 
   await page.getByRole('radio', { name: '300 ml' }).check()
+  await expect(page.getByRole('button', { name: 'Confirmar simulação' })).toBeHidden()
+  await expect(page.getByText('Volume selecionado:')).toBeHidden()
+  await expect(page.getByText('Confirme o novo volume para simular os canais.')).toBeVisible()
   await page.getByRole('button', { name: 'Confirmar volume' }).click()
   await expect(page.getByText('Volume selecionado:')).toContainText('300 ml')
+  await expect(page.getByRole('button', { name: 'Confirmar simulação' })).toBeVisible()
   expect(new URL(page.url()).searchParams.has('canal')).toBe(false)
   expect(outside).toEqual([])
+})
+
+test('rejects duplicate volume and channel selections', async ({ page }) => {
+  const detail = '/cardapio/produto-sintetico-teste'
+  await page.goto(detail)
+  const volume = await page.getByRole('radio', { name: '500 ml' }).inputValue()
+  const selection = new URLSearchParams({ volume })
+  selection.append('volume', volume)
+  selection.set('canal', 'ifood')
+
+  await page.goto(`${detail}?${selection}`)
+  await expect(page.getByText('Volume indisponível para este produto.')).toBeVisible()
+  await expect(page.getByText('Volume selecionado:')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Confirmar simulação' })).toHaveCount(0)
+
+  selection.set('volume', volume)
+  selection.append('canal', '99food')
+  await page.goto(`${detail}?${selection}`)
+  await expect(page.getByText('Volume selecionado:')).toContainText('500 ml')
+  await expect(page.getByText('Canal indisponível para simulação.')).toBeVisible()
+  await expect(page.getByText('Canal simulado:')).toHaveCount(0)
 })
 
 test('keeps preview pages unindexed with descriptive metadata and no sitemap', async ({ page, request }) => {
@@ -142,7 +167,7 @@ test('runs the detail journey with the keyboard and labelled accessible controls
   expect(tree).toContain('radio "Canal sintético 99Food" [checked]')
 })
 
-test('serves only preview routes and the preview stylesheet', async ({ request }) => {
+test('serves only preview routes and the preview stylesheet', async ({ page, request }) => {
   const redirect = await request.get('/', { maxRedirects: 0 })
   expect(redirect.status()).toBe(302)
   expect(redirect.headers().location).toBe('/cardapio')
@@ -150,6 +175,10 @@ test('serves only preview routes and the preview stylesheet', async ({ request }
   const stylesheet = await request.get('/tests/catalog-preview.css')
   expect(stylesheet.status()).toBe(200)
   expect(stylesheet.headers()['content-type']).toContain('text/css')
+  expect(await stylesheet.text()).not.toContain('@import')
+  await page.goto('/cardapio')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 241, 221)')
+  await expect(page.getByRole('banner')).toHaveCSS('background-color', 'rgb(37, 16, 46)')
   expect((await request.head('/cardapio')).status()).toBe(200)
 
   for (const path of ['/package.json', '/tests/catalog-preview.tsx', '/sitemap.xml']) {
