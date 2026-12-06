@@ -30,7 +30,11 @@ test('uses an HTTP 404 for unknown products and recovers from an invalid single 
   await page.goto('/cardapio?categoria=PURE')
   await page.getByRole('heading', { level: 2 }).getByRole('link').click()
   await expect(page.getByText('Volume selecionado:')).toContainText('300 ml')
-  await page.goto(page.url() + '?volume=sku-inexistente&canal=ifood#volume-confirmado')
+  const invalid = new URL(page.url())
+  invalid.searchParams.set('volume', 'sku-inexistente')
+  invalid.searchParams.set('canal', 'ifood')
+  invalid.hash = 'volume-confirmado'
+  await page.goto(invalid.toString())
   const error = page.getByText('Volume indisponível para este produto.')
   await expect(error).toBeFocused()
   await expect(page.getByText('Volume selecionado:')).toHaveCount(0)
@@ -42,7 +46,7 @@ test('uses an HTTP 404 for unknown products and recovers from an invalid single 
   await expect(confirmation).toBeFocused()
   await expect(confirmation).toContainText('300 ml')
   await expect(page.getByRole('heading', { name: 'Simular escolha de canal' })).toBeVisible()
-  expect(new URL(page.url()).search).toBe('')
+  expect([...new URL(page.url()).searchParams]).toEqual([['categoria', 'PURE']])
 })
 
 test('simulates an authorized channel only after choosing a volume', async ({ page }) => {
@@ -105,6 +109,28 @@ test('rejects duplicate volume and channel selections', async ({ page }) => {
   await expect(page.getByText('Volume selecionado:')).toContainText('500 ml')
   await expect(page.getByText('Canal indisponível para simulação.')).toBeVisible()
   await expect(page.getByText('Canal simulado:')).toHaveCount(0)
+})
+
+test('keeps the catalog category through detail, confirmations and return', async ({ page }) => {
+  await page.goto('/cardapio?categoria=AUTHORIAL')
+  await page.getByRole('link', { name: 'Açaí autoral (teste)' }).click()
+  await expect(page.getByRole('link', { name: 'Voltar para Autorais' })).toHaveAttribute('href', '/cardapio?categoria=AUTHORIAL')
+
+  await page.getByRole('radio', { name: '500 ml' }).check()
+  await page.getByRole('button', { name: 'Confirmar volume' }).click()
+  await expect(page.getByText('Volume selecionado:')).toContainText('500 ml')
+
+  await page.getByRole('radio', { name: 'Canal sintético iFood' }).check()
+  await page.getByRole('button', { name: 'Confirmar simulação' }).click()
+  await expect(page.getByText('Canal simulado:')).toContainText('iFood')
+  await page.getByRole('link', { name: 'Voltar para Autorais' }).click()
+  await expect(page.getByRole('link', { name: 'Autorais' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(1)
+
+  for (const query of ['categoria=PURE', 'categoria=AUTHORIAL&categoria=AUTHORIAL']) {
+    await page.goto(`/cardapio/produto-sintetico-teste?${query}`)
+    await expect(page.getByRole('link', { name: 'Voltar ao cardápio' })).toHaveAttribute('href', '/cardapio')
+  }
 })
 
 test('keeps preview pages unindexed with descriptive metadata and no sitemap', async ({ page, request }) => {

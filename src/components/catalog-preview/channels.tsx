@@ -1,9 +1,10 @@
-import type { ChannelId } from '../../domain/contracts'
+import type { ChannelId, ProductCategory } from '../../domain/contracts'
 
 type SimulatedChannel = { id: ChannelId; label: string }
 
-export function PreviewChannelSelection({ sku, options, selectedId }: {
+export function PreviewChannelSelection({ sku, options, selectedId, returnCategory }: {
   sku: string
+  returnCategory?: ProductCategory
   options: readonly SimulatedChannel[]
   selectedId: string | null
 }) {
@@ -19,6 +20,7 @@ export function PreviewChannelSelection({ sku, options, selectedId }: {
       )}
       <form method="get" action="#canal-confirmado">
         <input type="hidden" name="volume" value={sku} />
+        {returnCategory && <input type="hidden" name="categoria" value={returnCategory} />}
         <fieldset>
           <legend>Escolha um canal de teste</legend>
           {options.map(({ id, label }) => (
