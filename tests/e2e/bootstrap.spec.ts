@@ -850,3 +850,11 @@ test('skip-link focus ring stays inside the viewport on Home and 404 at every re
     }
   }
 })
+
+test('pre-launch exports no catalog, product page, or unconfirmed sitemap', async ({ request }) => {
+  for (const path of ['/cardapio', '/cardapio/produto-sintetico-teste', '/sitemap.xml']) {
+    const response = await request.get(path)
+    expect(response.status()).toBe(404)
+    expect(await response.text()).toContain('Página não encontrada')
+  }
+})
